@@ -77,6 +77,7 @@ in
     };
     agentTitlesFollowAcpNaming = true;
     processExecutables = [
+      "codebuddy-acp"
       "codebuddy"
       "cbc"
     ];

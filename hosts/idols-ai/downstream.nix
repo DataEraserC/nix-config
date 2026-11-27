@@ -214,7 +214,11 @@ in
   modules.webmux.acpAgents.codebuddy-acp = {
     title = "CodeBuddy ACP";
     icon = "codebuddy";
+    # The proxy leads the list so the Agent-tools panel reports this host's
+    # actual agent process (the vendor CLI is optional here); the vendor TUI
+    # names stay in the set for terminal→chat process identity.
     processExecutables = [
+      "codebuddy-acp"
       "codebuddy"
       "cbc"
     ];
@@ -367,13 +371,17 @@ in
   # pipes. Instances 1 and 2 match `desktopAccounts.xiaohuanxiong`; each keeps
   # its own ~/.box-agent login (log in once with
   # `multi-instance xiaohuanxiong-acp N --login`), and the TUI and chat view
-  # share the same session store. The TUI process is Martty (node), so
-  # `processExecutables` names only the vendor TUI process, not the ACP-side
-  # bridge; `icon` must be a supported launch-config key.
+  # share the same session store. The bridge leads `processExecutables` so the
+  # Agent-tools panel reports the bridge's own path and version; the TUI
+  # process (Martty, node) stays in the set for terminal→chat process
+  # identity. `icon` must be a supported launch-config key.
   modules.webmux.acpAgents.xiaohuanxiong-acp = {
     title = "Raccoon Work ACP";
     icon = "terminal";
-    processExecutables = [ "node" ];
+    processExecutables = [
+      "xiaohuanxiong-acp"
+      "node"
+    ];
     commands = [
       {
         match = [ "xiaohuanxiong-acp" ];
