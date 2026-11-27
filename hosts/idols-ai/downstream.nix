@@ -511,9 +511,10 @@ in
   # Agent tools and AI IDEs from nur-DataEraserC: CodeBuddy ACP, WorkBuddy,
   # WorkBuddy International, LobsterAI, Trae CN, ZCode (one package serves the
   # CN and international editions; the region is the account you log in with),
-  # Qoder CN, Qoder CN CLI, AutoClaw CN, AutoClaw International and Raccoon Work
-  # are on. Qoder, Qoder IDE, Qoder CN IDE, Qoder CLI, Trae International and
-  # CodeArts are packaged but off. Their state (~/.codebuddy,
+  # Qoder CN, Qoder CN CLI, AutoClaw CN, AutoClaw International, Raccoon Work,
+  # MobileClaw and QwenWork are on. Qoder, Qoder IDE, Qoder CN IDE, Qoder CLI,
+  # Trae International and CodeArts are packaged but off. Their state
+  # (~/.codebuddy,
   # ~/.codeartsdoer, ~/.workbuddy, ~/.workbuddy-ai,
   # ~/.local/share/CodeBuddyExtension, ~/.config/LobsterAI, ~/lobsterai,
   # ~/.trae-cn, ~/.trae, ~/.config/Trae CN, ~/.config/Trae, ~/.zcode,
@@ -521,10 +522,12 @@ in
   # ~/.config/com.qoder.app.stable, ~/.qoder-cn, ~/.config/QoderCN,
   # ~/.config/com.qodercn.app.stable, ~/.config/autoclaw-cn,
   # ~/.config/autoclaw-intl, ~/.config/office-raccoon, ~/.box-agent,
-  # ~/RaccoonWork, ~/.openclaw, ~/.hermes) is persisted unconditionally in
+  # ~/RaccoonWork, ~/.openclaw, ~/.hermes, ~/.config/MobileClaw,
+  # ~/.config/com.cmss.mobileclaw-desktop, ~/Documents/MobileClaw,
+  # ~/.qwenworkcn, ~/.config/QwenWorkCN) is persisted unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
-  # See modules/nixos/base/custom/ai/{codebuddy-acp,codearts,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp}.nix.
+  # See modules/nixos/base/custom/ai/{codebuddy-acp,codearts,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
   modules.codebuddy-acp.enable = true;
   modules.zcode-acp.enable = true;
   modules.zcode-acp-native.enable = true;
@@ -546,6 +549,7 @@ in
   modules.xiaohuanxiong.enable = true;
   modules.xiaohuanxiong-acp.enable = true;
   modules.mobileclaw.enable = true;
+  modules.qwenwork.enable = true;
   # Office document toolchain for AI agents (shared
   # modules/nixos/base/custom/ai/office-tools.nix): headless LibreOffice +
   # poppler + one python env (openpyxl/python-docx/python-pptx/pandas/...) and
@@ -583,6 +587,7 @@ in
     autoclaw-intl = 4;
     xiaohuanxiong = 2;
     mobileclaw = 2;
+    qwenwork = 2;
   };
   # Group each program's launchers into one app-grid folder. Only the GNOME
   # variant has an app grid; the keys are GNOME dconf paths, so the other

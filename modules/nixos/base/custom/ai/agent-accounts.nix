@@ -546,6 +546,38 @@ let
         wmclass = "MobileClaw";
       };
     };
+
+    # The app splits its state in two (verified by launching 2.0.2 under xvfb):
+    # ~/.qwenworkcn is its own state root (machine-id, app-data DBs, the
+    # released builtin bins, skills) and respects $HOME, while
+    # ~/.config/QwenWorkCN is the Electron user data directory holding the
+    # single-instance lock, so without `userDataDir` a second account would
+    # just hand its window to the first. Both are created at first start.
+    qwenwork = {
+      executable = "qwenwork";
+      paths = [
+        ".qwenworkcn"
+        ".config/QwenWorkCN"
+      ];
+      userDataDir = ".config/QwenWorkCN";
+      persist = [
+        {
+          directory = ".qwenworkcn";
+          mode = "0700";
+        }
+        {
+          directory = ".config/QwenWorkCN";
+          mode = "0700";
+        }
+      ];
+      desktop = {
+        label = "QwenWork";
+        icon = "qwen-work-cn";
+        # The window class comes from the app's own desktop file
+        # (StartupWMClass=qwenworkcn), which the package's rename does not change.
+        wmclass = "qwenworkcn";
+      };
+    };
   };
 in
 {
@@ -578,7 +610,7 @@ in
         through `multi-instance` in its own state directory. Only the GUI apps
         have a launcher: workbuddy, workbuddy-ai, lobsterai, trae-cn, trae,
         zcode, qoder, qoder-ide, qoder-cn, qoder-cn-ide,
-        autoclaw-cn, autoclaw-intl, xiaohuanxiong, mobileclaw.
+        autoclaw-cn, autoclaw-intl, xiaohuanxiong, mobileclaw, qwenwork.
       '';
     };
   };
