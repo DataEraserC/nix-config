@@ -332,8 +332,12 @@ in
   };
   # Native Rust bridge over zcode-server. No TUI: the global form attaches to a
   # desktop-managed server (or starts an on-demand one at ~/.zcode/server);
-  # each multi-instance form owns an instance-local server inside bwrap. The
-  # module is off by default so this entry only appears once enabled.
+  # each multi-instance form owns an instance-local server inside bwrap.
+  # Instances 1..8 are separate accounts: log in once per instance with
+  # `multi-instance zcode-cli N login` (same state key, so the CLI, the Node
+  # bridge and this one share the instance's ~/.zcode). Each active instance
+  # costs one zcode-server + one CLI agent, and its sessions are isolated from
+  # the other instances.
   modules.webmux.acpAgents.zcode-acp-native = lib.mkIf config.modules.zcode-acp-native.enable {
     title = "ZCode ACP (native)";
     icon = "terminal";
@@ -368,7 +372,7 @@ in
         ];
         launcher = "bwrap";
       }
-    ) (lib.range 1 6);
+    ) (lib.range 1 8);
   };
   # Qoder CN CLI, the terminal client of the Qoder CN desktop app. Only the
   # wrapped forms are declared here: bare `qoderclicn` is already a built-in
