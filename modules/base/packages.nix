@@ -52,6 +52,7 @@
     duf # Disk Usage/Free Utility - a better 'df' alternative
     gdu # disk usage analyzer, non-interactive (`-n`) & JSON (`-o`)
     nix-du # visualize /nix/store disk usage as a tree, companion of gdu/duf
+    disktree # GUI disk usage treemap for finding and removing files
 
     # networking tools
     mtr # A network diagnostic tool(traceroute)
