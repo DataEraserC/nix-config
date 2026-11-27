@@ -330,6 +330,46 @@ in
       }
     ) (lib.range 1 6);
   };
+  # Native Rust bridge over zcode-server. No TUI: the global form attaches to a
+  # desktop-managed server (or starts an on-demand one at ~/.zcode/server);
+  # each multi-instance form owns an instance-local server inside bwrap. The
+  # module is off by default so this entry only appears once enabled.
+  modules.webmux.acpAgents.zcode-acp-native = lib.mkIf config.modules.zcode-acp-native.enable {
+    title = "ZCode ACP (native)";
+    icon = "terminal";
+    processExecutables = [ "zcode-acp-native" ];
+    commands = [
+      {
+        match = [ "zcode-acp-native" ];
+        acp = [ "zcode-acp-native" ];
+        resume = [ "zcode-acp-native" ];
+      }
+    ]
+    ++ map (
+      instance:
+      let
+        instanceName = toString instance;
+      in
+      {
+        match = [
+          "multi-instance"
+          "zcode-acp-native"
+          instanceName
+        ];
+        acp = [
+          "multi-instance"
+          "zcode-acp-native"
+          instanceName
+        ];
+        resume = [
+          "multi-instance"
+          "zcode-acp-native"
+          instanceName
+        ];
+        launcher = "bwrap";
+      }
+    ) (lib.range 1 6);
+  };
   # Qoder CN CLI, the terminal client of the Qoder CN desktop app. Only the
   # wrapped forms are declared here: bare `qoderclicn` is already a built-in
   # WebMux adapter (`qodercn`), and a declaration whose first matched argv names
@@ -487,6 +527,7 @@ in
   # See modules/nixos/base/custom/ai/{codebuddy-acp,codearts,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp}.nix.
   modules.codebuddy-acp.enable = true;
   modules.zcode-acp.enable = true;
+  modules.zcode-acp-native.enable = true;
   # modules.codearts.enable = true;
   modules.workbuddy.enable = true;
   modules.workbuddy-ai.enable = true;

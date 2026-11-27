@@ -277,6 +277,23 @@ let
       ];
     };
 
+    # Native Rust bridge. It has no TUI: the ACP side is the whole surface.
+    # Same state key, so its sessions stay visible to zcode-cli and the Node
+    # bridge in the same instance.
+    zcode-acp-native = {
+      executable = "zcode-acp-native";
+      stateDirectoryKey = "zcode-cli";
+      paths = [
+        ".zcode"
+      ];
+      persist = [
+        {
+          directory = ".zcode";
+          mode = "0700";
+        }
+      ];
+    };
+
     # Qoder has two product lines, each with a CN and an international build.
     # The IDE stores state in ~/.qoder(-cn) + ~/.config/Qoder(CN); the Electron
     # workbench uses ~/.qoder(-cn) + ~/.config/com.qoder(cn).app.stable. The
