@@ -13,6 +13,9 @@ let
   pinMatches =
     optionPackage: nurPackage: nurPackage != null && toString optionPackage == toString nurPackage;
   app = cfg.modules.multi-instance.apps;
+  qoderAppKeys = lib.filter (name: lib.hasPrefix "qoder" name) (
+    lib.attrNames cfg.modules.multi-instance.apps
+  );
   webmuxEnvironment = cfg.systemd.services.webmux.environment;
   agent = builtins.fromJSON webmuxEnvironment.WEBMUX_ACP_AGENTS;
   cnAgent =
@@ -90,9 +93,16 @@ in
     shareDesktopStateKeys =
       app.qodercli.stateDirectoryKey == app.qoder.stateDirectoryKey
       || app.qoderclicn.stateDirectoryKey == app.qoder-cn.stateDirectoryKey;
-    appKeys = lib.filter (name: lib.hasPrefix "qoder" name) (
-      lib.attrNames cfg.modules.multi-instance.apps
-    );
+    # The qoder* family gains a member with every new Qoder product line; gate
+    # on the keys this test owns instead of the exact set.
+    coreAppKeysPresent = lib.all (name: builtins.elem name qoderAppKeys) [
+      "qoder"
+      "qoder-cn"
+      "qoder-cn-ide"
+      "qoder-ide"
+      "qodercli"
+      "qoderclicn"
+    ];
   };
 
   spec = {

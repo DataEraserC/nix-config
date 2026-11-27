@@ -28,12 +28,12 @@ in
     version = "1.0.0";
     mainProgram = "codebuddy-acp";
     usesPinnedPackage = true;
-    installedPackages = [ "codebuddy-acp" ];
+    mainPackageInstalled = true;
     oldKeyRemoved = true;
   };
 
   multiInstance = {
-    appKeys = [ "codebuddy-acp" ];
+    coreAppKeyPresent = true;
     aliases = {
       codebuddy = "codebuddy-acp";
     };

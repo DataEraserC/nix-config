@@ -55,14 +55,7 @@ in
       desktop = null;
     };
     shareDesktopStateKeys = false;
-    appKeys = [
-      "qoder"
-      "qoder-cn"
-      "qoder-cn-ide"
-      "qoder-ide"
-      "qodercli"
-      "qoderclicn"
-    ];
+    coreAppKeysPresent = true;
   };
 
   # cli-key | resolved executable | state directory key | redirected paths

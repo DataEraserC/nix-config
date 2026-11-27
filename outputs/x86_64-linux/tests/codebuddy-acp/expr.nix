@@ -75,14 +75,18 @@ in
     version = cfg.modules.codebuddy-acp.package.version;
     mainProgram = cfg.modules.codebuddy-acp.package.meta.mainProgram;
     usesPinnedPackage = usesPinnedCodeBuddyPackage;
-    installedPackages = map (package: package.pname) codebuddyPackages;
+    # Sibling products (codebuddy-intl, ...) join the package set over time;
+    # gate on this module's package being installed, not on the whole set.
+    mainPackageInstalled = builtins.elem "codebuddy-acp" (
+      map (package: package.pname) codebuddyPackages
+    );
     oldKeyRemoved = !(builtins.hasAttr "codebuddy" cfg.modules);
   };
 
   multiInstance = {
-    appKeys = lib.filter (name: lib.hasInfix "codebuddy" name) (
-      lib.attrNames cfg.modules.multi-instance.apps
-    );
+    # The codebuddy* family grows whenever a sibling product lands, so gate on
+    # the key this test owns instead of the exact set.
+    coreAppKeyPresent = builtins.elem "codebuddy-acp" (lib.attrNames cfg.modules.multi-instance.apps);
     aliases = lib.filterAttrs (
       name: canonical: lib.hasInfix "codebuddy" name || lib.hasInfix "codebuddy" canonical
     ) accountAliases;
@@ -106,9 +110,11 @@ in
     canonicalInstances = map (command: builtins.elemAt command.match 2) canonicalCommands;
     connectorCommand = connectorTest;
     # The naming convention from "webmux: name every ACP agent" is a real
-    # invariant; the individual titles are not, so assert the shape once here
-    # instead of snapshotting per-product titles in every gate test.
-    agentTitlesFollowAcpNaming = lib.all (spec: lib.hasSuffix " ACP" spec.title or "") (
+    # invariant; the individual titles are not, and products append qualifiers
+    # after the product name ("ZCode ACP (native)"), so assert the title
+    # mentions ACP instead of pinning the suffix. Shape is asserted once here
+    # rather than snapshotting per-product titles in every gate test.
+    agentTitlesFollowAcpNaming = lib.all (spec: lib.hasInfix "ACP" spec.title or "") (
       lib.attrValues agent
     );
     inherit (codebuddy)
