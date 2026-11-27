@@ -278,68 +278,16 @@ in
       }
     ) (lib.range 1 8);
   };
-  # ZCode agent, mirroring the codebuddy-acp shape. One adapter argv serves
-  # both sides through TTY dispatch: under WebMux's PTY (the match/launch
-  # form) bin/zcode-acp opens the bridge's own Martty chat TUI, and over
-  # plain pipes (the acp form) the same command falls back to the stdio ACP
-  # server - the official AppImage-bundled zcode-cli has no TUI of its own
-  # (see ZC-02/ZC-04 in the NUR requirements doc). Resume goes through the
-  # boot-resume wrapper, which turns the appended session id into the TUI's
-  # boot-resume environment. Instances 1 through 6 keep isolated ~/.zcode logins
-  # (log in once with `multi-instance zcode-cli N login`); the chat view
-  # discovers the same session store via session/list. bin/zcode itself is
-  # the GUI launcher, so no argv here may name it, and the icon must be one
-  # of WebMux's launch-config icon keys (an unknown icon makes the loader
-  # skip the whole declaration).
-  modules.webmux.acpAgents.zcode-acp = {
-    title = "ZCode ACP";
-    icon = "terminal";
-    processExecutables = [
-      "node"
-      "bun"
-    ];
-    commands = [
-      {
-        match = [ "zcode-acp" ];
-        acp = [ "zcode-acp-server" ];
-        resume = [ "zcode-acp-resume" ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "zcode-acp"
-          instanceName
-        ];
-        acp = [
-          "multi-instance"
-          "zcode-acp"
-          instanceName
-        ];
-        resume = [
-          "multi-instance"
-          "zcode-acp-resume"
-          instanceName
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 6);
-  };
   # Native Rust bridge over zcode-server. No TUI: the global form attaches to a
   # desktop-managed server (or starts an on-demand one at ~/.zcode/server);
   # each multi-instance form owns an instance-local server inside bwrap.
   # Instances 1..8 are separate accounts: log in once per instance with
-  # `multi-instance zcode-cli N login` (same state key, so the CLI, the Node
-  # bridge and this one share the instance's ~/.zcode). Each active instance
+  # `multi-instance zcode-cli N login` (same state key, so the CLI and this
+  # bridge share the instance's ~/.zcode). Each active instance
   # costs one zcode-server + one CLI agent, and its sessions are isolated from
   # the other instances.
   modules.webmux.acpAgents.zcode-acp-native = lib.mkIf config.modules.zcode-acp-native.enable {
-    title = "ZCode ACP (native)";
+    title = "ZCode ACP";
     icon = "terminal";
     processExecutables = [ "zcode-acp-native" ];
     commands = [
@@ -533,7 +481,6 @@ in
   # already on disk.
   # See modules/nixos/base/custom/ai/{codebuddy-acp,codearts,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
   modules.codebuddy-acp.enable = true;
-  modules.zcode-acp.enable = true;
   modules.zcode-acp-native.enable = true;
   # modules.codearts.enable = true;
   modules.workbuddy.enable = true;

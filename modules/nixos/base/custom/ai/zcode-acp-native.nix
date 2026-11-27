@@ -31,6 +31,16 @@ in
       description = "Package providing `zcode-acp-native`.";
     };
 
+    cliPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = nur-DataEraserC.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zcode-cli or null;
+      description = ''
+        Vendor CLI wrapper (zcode-cli) used for per-instance login and the
+        terminal TUI. The native bridge itself only needs zcode-server; without
+        this package `multi-instance zcode-cli N login` has nothing to launch.
+      '';
+    };
+
     serverPackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
       default = nur-DataEraserC.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zcode-server or null;
@@ -64,7 +74,8 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages =
       lib.optional (cfg.package != null) cfg.package
-      ++ lib.optional (cfg.serverPackage != null) cfg.serverPackage;
+      ++ lib.optional (cfg.serverPackage != null) cfg.serverPackage
+      ++ lib.optional (cfg.cliPackage != null) cfg.cliPackage;
 
     environment.sessionVariables = lib.mkMerge [
       (lib.mkIf (cfg.serverPackage != null) {

@@ -223,13 +223,11 @@ let
       };
     };
 
-    # The ACP adapter (what WebMux drives) and the vendor TUI (what a terminal
-    # runs) are separate binaries, but both instance forms share one state key
-    # so a session created through the ACP bridge can be resumed with
-    # `zcode-cli --resume` in the TUI and the other way round. Only ~/.zcode is
-    # redirected: the GUI app above owns ~/.config/ZCode. The executable
-    # defaults to the app key: the desktop package owns bin/zcode, so the CLI
-    # wrapper is the separately named zcode-cli.
+    # The vendor CLI/TUI (what a terminal runs) and the native ACP bridge share
+    # one state key so a session created through either side can be resumed by
+    # the other. Only ~/.zcode is redirected: the GUI app above owns
+    # ~/.config/ZCode. The desktop package owns bin/zcode, so the CLI wrapper
+    # is the separately named zcode-cli.
     zcode-cli = {
       stateDirectoryKey = "zcode-cli";
       paths = [
@@ -243,43 +241,9 @@ let
       ];
     };
 
-    # The adapter's TTY dispatch makes one multi-instance entry serve both
-    # sides: under WebMux's PTY (match argv) bin/zcode-acp opens the Martty
-    # chat TUI, over plain pipes (acp argv) it falls back to the stdio ACP
-    # server. The resume entry wraps the session id into the boot-resume
-    # environment for the same instance. All three share one state key, so a
-    # session created on either side resumes on the other.
-    zcode-acp = {
-      executable = "zcode-acp";
-      stateDirectoryKey = "zcode-cli";
-      paths = [
-        ".zcode"
-      ];
-      persist = [
-        {
-          directory = ".zcode";
-          mode = "0700";
-        }
-      ];
-    };
-
-    zcode-acp-resume = {
-      executable = "zcode-acp-resume";
-      stateDirectoryKey = "zcode-cli";
-      paths = [
-        ".zcode"
-      ];
-      persist = [
-        {
-          directory = ".zcode";
-          mode = "0700";
-        }
-      ];
-    };
-
     # Native Rust bridge. It has no TUI: the ACP side is the whole surface.
-    # Same state key, so its sessions stay visible to zcode-cli and the Node
-    # bridge in the same instance.
+    # Same state key, so its sessions stay visible to zcode-cli in the same
+    # instance.
     zcode-acp-native = {
       executable = "zcode-acp-native";
       stateDirectoryKey = "zcode-cli";
