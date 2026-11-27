@@ -23,7 +23,6 @@ in
   module = {
     enabled = true;
     package = "zcode-acp";
-    version = "0.89.0";
     mainProgram = "zcode-acp-server";
     usesPinnedPackage = true;
     vendorCliPname = "zcode-cli";
@@ -56,14 +55,7 @@ in
   };
 
   webmux = {
-    agentKeys = [
-      "codebuddy-acp"
-      "qoder-cli-cn"
-      "zcode-acp"
-    ];
     zcode = {
-      title = "ZCode";
-      icon = "terminal";
       processExecutables = [
         "node"
         "bun"

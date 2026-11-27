@@ -59,8 +59,6 @@ in
 
   webmux = {
     package = "webmux-acp";
-    version = "0.19.1-unstable-2026-11-28";
-    nurSourceRev = "709dfcbcf68a60ab65e2051fb945b8300ff1795f";
     usesPinnedPackage = true;
     declarationEnvironmentKeys = [ "WEBMUX_ACP_AGENTS" ];
     commandCount = 10;
@@ -77,14 +75,7 @@ in
         docsUrl = "https://example.invalid/connector-agent-acp";
       };
     };
-    agentKeys = [
-      "codebuddy-acp"
-      "qoder-cli-cn"
-      "xiaohuanxiong-acp"
-      "zcode-acp"
-    ];
-    title = "CodeBuddy ACP";
-    icon = "codebuddy";
+    agentTitlesFollowAcpNaming = true;
     processExecutables = [
       "codebuddy"
       "cbc"

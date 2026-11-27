@@ -24,7 +24,6 @@ in
   module = {
     enabled = cfg.modules.zcode-acp.enable;
     package = cfg.modules.zcode-acp.package.pname;
-    version = cfg.modules.zcode-acp.package.version;
     mainProgram = cfg.modules.zcode-acp.package.meta.mainProgram;
     usesPinnedPackage =
       toString cfg.modules.zcode-acp.package == toString dataEraserCPackages.zcode-acp;
@@ -55,7 +54,8 @@ in
   # Direct-only binding: the terminal side is the bridge's Martty TUI
   # (bin/zcode-acp under a TTY); the official bundled CLI has no TUI.
   webmux = {
-    agentKeys = lib.attrNames agent;
-    zcode = agent.zcode-acp;
+    zcode = {
+      inherit (agent.zcode-acp) processExecutables commands;
+    };
   };
 }

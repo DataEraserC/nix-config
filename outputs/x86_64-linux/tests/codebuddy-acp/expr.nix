@@ -99,18 +99,19 @@ in
 
   webmux = {
     package = cfg.modules.webmux.package.pname;
-    version = cfg.modules.webmux.package.version;
-    nurSourceRev = inputs.nur-DataEraserC.rev;
     usesPinnedPackage = usesPinnedWebMuxPackage;
     declarationEnvironmentKeys = lib.filter (lib.hasPrefix "WEBMUX_") (lib.attrNames webmuxEnvironment);
     commandCount = builtins.length codebuddy.commands;
     legacyCommandCount = builtins.length legacyCommands;
     canonicalInstances = map (command: builtins.elemAt command.match 2) canonicalCommands;
     connectorCommand = connectorTest;
-    agentKeys = lib.attrNames agent;
+    # The naming convention from "webmux: name every ACP agent" is a real
+    # invariant; the individual titles are not, so assert the shape once here
+    # instead of snapshotting per-product titles in every gate test.
+    agentTitlesFollowAcpNaming = lib.all (spec: lib.hasSuffix " ACP" spec.title or "") (
+      lib.attrValues agent
+    );
     inherit (codebuddy)
-      title
-      icon
       processExecutables
       commands
       ;

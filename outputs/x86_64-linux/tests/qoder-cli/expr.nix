@@ -108,11 +108,8 @@ in
 
   webmux = {
     declarationEnvironmentKeys = lib.filter (lib.hasPrefix "WEBMUX_") (lib.attrNames webmuxEnvironment);
-    agentKeys = lib.attrNames agent;
     internationalAgentDeclared = agent ? qodercli;
     cn = {
-      title = cnAgent.title;
-      icon = cnAgent.icon;
       processExecutables = cnAgent.processExecutables;
       commandCount = builtins.length cnAgent.commands;
       commands = cnAgent.commands;

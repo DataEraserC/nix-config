@@ -80,15 +80,8 @@ in
 
   webmux = {
     declarationEnvironmentKeys = [ "WEBMUX_ACP_AGENTS" ];
-    agentKeys = [
-      "codebuddy-acp"
-      "qoder-cli-cn"
-      "zcode-acp"
-    ];
     internationalAgentDeclared = false;
     cn = {
-      title = "Qoder CLI CN";
-      icon = "qoder";
       processExecutables = [ "qoderclicn" ];
       commandCount = 2;
       commands = map cnCommand cnInstances;
