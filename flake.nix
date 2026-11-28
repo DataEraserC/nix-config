@@ -520,6 +520,11 @@
       inputs.deepseek-harness.follows = "deepseek-harness";
     };
 
+    zcode-acp-native = {
+      url = "github:desktop-tools-which-may-be-useful/zcode-acp-native";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # qq-bridge fork 源码（github 分支 master-downstream，flake=false）。
     # 改完 fork 仓库要先 push 到 GitHub，再 `nix flake update qq-bridge-fork`
     # 刷新 narHash 后构建/切换。
