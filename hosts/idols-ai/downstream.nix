@@ -293,15 +293,20 @@ in
   modules.webmux.acpAgents.zcode-acp-native = lib.mkIf config.modules.zcode-acp-native.enable {
     title = "ZCode ACP";
     icon = "terminal";
-    processExecutables = [ "zcode-acp-native" ];
+    processExecutables = [
+      "node"
+      "zcode-acp-native"
+    ];
     commands = [
       {
         match = [ "zcode-acp-native" ];
-        acp = [ "zcode-acp-native" ];
-        # Hybrid switch must open the vendor TUI, not another ACP bridge:
-        # the native bridge has no terminal UI of its own.
+        acp = [
+          "zcode-acp-tui"
+          "--acp"
+        ];
+        # Hybrid switch opens Martty pointed at the same native bridge.
         resume = [
-          "zcode-cli"
+          "zcode-acp-tui"
           "--resume"
         ];
       }
@@ -321,10 +326,11 @@ in
           "multi-instance"
           "zcode-acp-native"
           instanceName
+          "--acp"
         ];
         resume = [
           "multi-instance"
-          "zcode-cli"
+          "zcode-acp-native"
           instanceName
           "--resume"
         ];

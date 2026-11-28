@@ -31,6 +31,15 @@ in
       description = "Package providing `zcode-acp-native`.";
     };
 
+    tuiPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = nur-DataEraserC.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zcode-acp-tui or null;
+      description = ''
+        Martty terminal front end for the native bridge. It talks to the same
+        zcode-server sessions, so chat and terminal both use Start Plan.
+      '';
+    };
+
     cliPackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
       default = nur-DataEraserC.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zcode-cli or null;
@@ -75,7 +84,8 @@ in
     environment.systemPackages =
       lib.optional (cfg.package != null) cfg.package
       ++ lib.optional (cfg.serverPackage != null) cfg.serverPackage
-      ++ lib.optional (cfg.cliPackage != null) cfg.cliPackage;
+      ++ lib.optional (cfg.cliPackage != null) cfg.cliPackage
+      ++ lib.optional (cfg.tuiPackage != null) cfg.tuiPackage;
 
     environment.sessionVariables = lib.mkMerge [
       (lib.mkIf (cfg.serverPackage != null) {

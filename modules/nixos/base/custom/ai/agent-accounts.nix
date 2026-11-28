@@ -245,7 +245,7 @@ let
     # Same state key, so its sessions stay visible to zcode-cli in the same
     # instance.
     zcode-acp-native = {
-      executable = "zcode-acp-native";
+      executable = "zcode-acp-tui";
       stateDirectoryKey = "zcode-cli";
       paths = [
         ".zcode"
