@@ -6140,6 +6140,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-darwin_2": {
+      "locked": {
+        "lastModified": 1795774567,
+        "narHash": "sha256-Ksqf2SPSe8LX53CZAjbdjEsIK1axnzoss3oieeBZ6Hg=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "4cc4983f4b2e4722b56b917a207ed6db0266c593",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-26.05-darwin",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-docs": {
       "locked": {
         "lastModified": 1705957679,
@@ -9914,14 +9930,15 @@
         "nixpkgs": [
           "nixpkgs"
         ],
+        "nixpkgs-darwin": "nixpkgs-darwin_2",
         "nur-DataEraserC": "nur-DataEraserC_2"
       },
       "locked": {
-        "lastModified": 1795888408,
-        "narHash": "sha256-yWuP6mQZPL8uMzc9MRKTRihFX7hxkNTGwKnmfxT7Nww=",
+        "lastModified": 1795890118,
+        "narHash": "sha256-Larz3RWcGd42E/CYEYd1nwD9mSPYMgpxgydacqBPFos=",
         "owner": "desktop-tools-which-may-be-useful",
         "repo": "zcode-acp-native",
-        "rev": "fdcb45a8734f05b2b7128cc358524be1f0e9dc3e",
+        "rev": "d7b3ed261a814f6bb9a8b9c4a5b2d0075038991d",
         "type": "github"
       },
       "original": {
