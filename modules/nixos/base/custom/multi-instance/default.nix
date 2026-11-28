@@ -86,6 +86,25 @@ let
         '';
       };
 
+      env = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = { };
+        example = {
+          XDG_CONFIG_HOME = ".config";
+        };
+        description = ''
+          Environment variables naming per-instance directories, keyed by
+          variable name, with each value a directory relative to the instance
+          store. The variable is exported pointing at that directory, which the
+          launcher mounts inside the sandbox for the run. This is for programs
+          that place their user data directory under an environment location and
+          refuse to leave it: Chromium reads `appData` from `$XDG_CONFIG_HOME`,
+          so pointing it at the instance's `.config` gives every instance its own
+          user data path, and with it its own single-instance lock, without a
+          `--user-data-dir` the program may reject.
+        '';
+      };
+
       persist = lib.mkOption {
         type = lib.types.listOf lib.types.unspecified;
         default = [ ];
@@ -127,11 +146,12 @@ let
 
   # The spec is the only thing the launcher reads at runtime: each line starts
   # with the accepted CLI key, executable and stable state-directory key,
-  # followed by the canonical app's state paths and an @-prefixed user data
-  # directory when it has one. Aliases expand to the same canonical app data;
-  # they never create a second app, launcher or persistence declaration.
-  # Keeping it a file, not shell arguments, means a path with a space (`Trae CN`)
-  # never goes through desktop-entry quoting.
+  # followed by the canonical app's state paths, an @-prefixed user data
+  # directory when it has one, and =-prefixed per-instance environment
+  # variables naming state directories. Aliases expand to the same canonical
+  # app data; they never create a second app, launcher or persistence
+  # declaration. Keeping it a file, not shell arguments, means a path with a
+  # space (`Trae CN`) never goes through desktop-entry quoting.
   specLine =
     cliName: canonicalName: app:
     lib.concatStringsSep "|" (
@@ -142,6 +162,7 @@ let
       ]
       ++ app.paths
       ++ lib.optional (app.userDataDir != null) "@${app.userDataDir}"
+      ++ lib.mapAttrsToList (name: value: "=${name}=${value}") app.env
     );
   canonicalSpecLines = lib.mapAttrsToList (name: specLine name name) cfg.apps;
   aliasSpecLines = lib.concatLists (
@@ -375,6 +396,18 @@ in
             lib.attrValues cfg.apps
           );
           message = "modules.multi-instance.apps: `userDataDir` must also be one of `paths`, so the instance has a directory to mount it from";
+        }
+        {
+          assertion = lib.all (name: builtins.match "[A-Za-z_][A-Za-z0-9_]*" name != null) (
+            lib.concatMap (app: lib.attrNames app.env) (lib.attrValues cfg.apps)
+          );
+          message = "modules.multi-instance.apps: `env` keys must be valid environment variable names";
+        }
+        {
+          assertion = lib.all (value: !lib.hasPrefix "/" value && !lib.hasInfix "|" value && value != "") (
+            lib.concatMap (app: lib.attrValues app.env) (lib.attrValues cfg.apps)
+          );
+          message = "modules.multi-instance.apps: `env` values are instance-store paths relative to the instance directory and cannot be empty, start with /, or contain |";
         }
       ];
     }

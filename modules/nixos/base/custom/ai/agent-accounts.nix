@@ -514,16 +514,26 @@ let
     # The app splits its state in two (verified by launching 2.0.2 under xvfb):
     # ~/.qwenworkcn is its own state root (machine-id, app-data DBs, the
     # released builtin bins, skills) and respects $HOME, while
-    # ~/.config/QwenWorkCN is the Electron user data directory holding the
-    # single-instance lock, so without `userDataDir` a second account would
-    # just hand its window to the first. Both are created at first start.
+    # ~/.config/QwenWorkCN is the Electron user data directory. Both are created
+    # at first start.
+    #
+    # It cannot take `userDataDir`: its startup identity bootstrap pins the user
+    # data directory to `<appData>/QwenWorkCN` (XDG_CONFIG_HOME, else ~/.config)
+    # and dies with SELECTIVE_STARTUP_DIRECTORY_MISMATCH on any
+    # `--user-data-dir` that leaves that default. Redirecting $XDG_CONFIG_HOME
+    # per instance keeps the directory at the name it pins while giving every
+    # account its own path — and its own single-instance lock, which Electron
+    # names `<sha256 of the user data path>-<version>-main.sock` under
+    # XDG_RUNTIME_DIR.
     qwenwork = {
       executable = "qwenwork";
       paths = [
         ".qwenworkcn"
         ".config/QwenWorkCN"
       ];
-      userDataDir = ".config/QwenWorkCN";
+      env = {
+        XDG_CONFIG_HOME = ".config";
+      };
       persist = [
         {
           directory = ".qwenworkcn";

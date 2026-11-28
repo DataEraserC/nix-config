@@ -23,6 +23,14 @@
 # under a per-instance path and passed as --user-data-dir, so the name differs
 # while the data does not.
 #
+# One field may start with =: "VAR=relpath" exports VAR pointing at the
+# instance's own relpath directory, mounted inside the sandbox at
+# $dir/env/VAR. For programs that place their user data directory under an
+# environment location — Chromium reads appData from $XDG_CONFIG_HOME, and a
+# program may refuse a --user-data-dir that leaves that default — this moves
+# the location per instance, which changes the user data path and the lock
+# name derived from it without touching the program's arguments.
+#
 # /tmp is a fresh tmpfs per instance, not the host's: a program that derives a
 # lock or socket name from a state path gets the same name in every instance —
 # the path is redirected, not rewritten — so on a shared /tmp the second instance
@@ -94,9 +102,11 @@ executable=${fields[1]}
 state_key=${fields[2]}
 data=
 paths=()
+env_dirs=()
 for field in "${fields[@]:3}"; do
   case $field in
     @*) data=${field#@} ;;
+    =*) env_dirs+=("${field#=}") ;;
     *) paths+=("$field") ;;
   esac
 done
@@ -127,6 +137,22 @@ data_args=()
 if [ -n "$data" ]; then
   data_mounts=(--dir "$dir/data" --bind "$dir/$data" "$dir/data")
   data_args=(--user-data-dir="$dir/data")
+fi
+
+# Environment variables naming per-instance directories; see the header. Each
+# directory is mounted inside the sandbox at $dir/env/VAR, because the instance
+# store is tmpfs there, and VAR points at that path.
+env_mounts=()
+env_args=()
+if [ ${#env_dirs[@]} -gt 0 ]; then
+  env_mounts=(--dir "$dir/env")
+  for pair in "${env_dirs[@]}"; do
+    var=${pair%%=*}
+    rel=${pair#*=}
+    install -d -m 700 "$dir/$rel"
+    env_mounts+=(--bind "$dir/$rel" "$dir/env/$var")
+    env_args+=(--setenv "$var" "$dir/env/$var")
+  done
 fi
 
 runtime=()
@@ -169,7 +195,9 @@ exec bwrap \
   "${mounts[@]}" \
   --tmpfs "$root" \
   "${data_mounts[@]}" \
+  "${env_mounts[@]}" \
   --chdir "$PWD" \
   --setenv MULTI_INSTANCE "$app/$instance" \
+  "${env_args[@]}" \
   "${runtime[@]}" \
   -- "$bin" "${data_args[@]}" "$@"

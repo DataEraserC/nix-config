@@ -30,6 +30,12 @@
           mode = "0700";
         }
       ];
+      # The identity bootstrap pins the user data directory to
+      # <appData>/QwenWorkCN, so the redirect goes through appData
+      # ($XDG_CONFIG_HOME), never through userDataDir.
+      env = {
+        XDG_CONFIG_HOME = ".config";
+      };
       desktop = {
         label = "QwenWork";
         icon = "qwen-work-cn";
@@ -39,7 +45,8 @@
       };
     };
     instances = 2;
-    specLine = "qwenwork|qwenwork|qwenwork|.qwenworkcn|.config/QwenWorkCN|@.config/QwenWorkCN";
+    userDataDir = null;
+    specLine = "qwenwork|qwenwork|qwenwork|.qwenworkcn|.config/QwenWorkCN|=XDG_CONFIG_HOME=.config";
     preserved = [
       ".local/state/multi-instance"
       ".qwenworkcn"
