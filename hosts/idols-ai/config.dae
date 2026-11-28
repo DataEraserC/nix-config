@@ -450,14 +450,6 @@ routing {
     # below, which would otherwise win.
     domain(suffix: codebuddy.ai) -> proxy
 
-    # Z.ai international OAuth/API: z.ai and its subdomains (chat.z.ai,
-    # zcode.z.ai, api.z.ai, cdn-zcode.z.ai) can be classified as CN by
-    # geoip/geosite, and the auth page then redirects an exit in the China
-    # region to zchat.z.ai. Pin the whole suffix to the Singapore group so
-    # browser logins for the international account stay on chat.z.ai.
-    # This must stay above dip(geoip:cn)/domain(geosite:cn) below.
-    domain(suffix: z.ai) -> sg
-
     # agentrouter.org: an LLM API relay (new-api) on an Aliyun Singapore ALB
     # (8.214.161.192), fronted by the Aliyun WAF, which sets acw_tc. The GFW
     # blocks the site in both layers: every plain resolver returns a poison
