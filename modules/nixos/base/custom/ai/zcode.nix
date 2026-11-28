@@ -22,7 +22,7 @@
   config,
   lib,
   pkgs,
-  nur-DataEraserC,
+  inputs,
   ...
 }:
 let
@@ -33,7 +33,7 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [
-      nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.zcode
+      inputs.zcode-acp-native.packages.${pkgs.stdenv.hostPlatform.system}.zcode
     ];
   };
 }
