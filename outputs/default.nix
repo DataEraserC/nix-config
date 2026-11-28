@@ -285,7 +285,7 @@ rec {
               configPath = ".typos.toml"; # relative to the flake root
               # git-hooks passes paths on the command line, which makes typos
               # ignore .typos.toml's extend-exclude, so repeat it here
-              exclude = "rime-data/|home/base/gui/rime/flypy_user.txt|docs/sync/|noctalia/config/plugins/|fcitx5/pinyin.conf|\\.patch$";
+              exclude = "rime-data/|home/base/gui/rime/flypy_user.txt|docs/sync/|noctalia/config/plugins/|fcitx5/pinyin.conf";
             };
           };
           prettier = {

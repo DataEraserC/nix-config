@@ -40,10 +40,9 @@ in
       protonup-qt
       wineWow64Packages.waylandFull
 
-      # Switch related — parked: ryubing cannot be rebuilt (its pinned
-      # Ryujinx.*.nupkg registry is gone upstream, DS-019), suyu parked with it
-      # suyu.packages.${pkgs.system}.suyu # Switch games
-      # ryubing # Switch games
+      # Switch related
+      suyu.packages.${pkgs.system}.suyu # Switch games
+      ryubing # Switch games
 
       # Steam related
       steamcmd # steam command line

@@ -12,10 +12,6 @@ extend-exclude = [
   # archived sync diff (a git patch snapshot); its bytes must stay exact, and
   # patch content (index hashes, code being patched) is not prose
   "docs/sync/",
-  # patch files: their bytes feed derivation hashes (and spell-fixing the prose
-  # above a hunk still churns the hash), and rewording inside a hunk could
-  # break the patch itself
-  "*.patch",
   # vendored noctalia plugins (third-party): translations are real words in
   # their languages ("sie", "ist", "Alle"), and spell-fixing identifiers in
   # the QML sources would silently break the plugins
