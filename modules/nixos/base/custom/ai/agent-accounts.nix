@@ -480,6 +480,31 @@ let
       ];
     };
 
+    # The MobileClaw ACP bridge keeps the engine's whole XDG tree plus its
+    # own engine.json and QR-login token store under ~/.mobileclaw-acp (see
+    # modules.mobileclaw-acp). The desktop client's config directory is
+    # mounted read-only-able because the headless engine falls back to its
+    # config.json token when the bridge has no login of its own; a separate
+    # stateDirectoryKey keeps ACP accounts independent from the desktop
+    # `mobileclaw` accounts. CLI-only: no launcher entry.
+    mobileclaw-acp = {
+      stateDirectoryKey = "mobileclaw-acp";
+      paths = [
+        ".mobileclaw-acp"
+        ".config/com.cmss.mobileclaw-desktop"
+      ];
+      persist = [
+        {
+          directory = ".mobileclaw-acp";
+          mode = "0700";
+        }
+        {
+          directory = ".config/com.cmss.mobileclaw-desktop";
+          mode = "0700";
+        }
+      ];
+    };
+
     # ~/.config/com.cmss.mobileclaw-desktop holds the config, device ID and auth
     # token; ~/.config/MobileClaw is the Electron userData directory, whose
     # single-instance lock is named after that path, so without `userDataDir`
