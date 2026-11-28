@@ -6793,11 +6793,11 @@
         "treefmt-nix": "treefmt-nix_6"
       },
       "locked": {
-        "lastModified": 1795856086,
-        "narHash": "sha256-8A+F+zZfEjO2u3RPRUxjNPj/9yirxKZzQq3vEWDq2UQ=",
+        "lastModified": 1795856488,
+        "narHash": "sha256-i1WlFBfroNmEX/a5wZMoNb+pzxXvg1BX4iJzNCC1GNA=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "7c88be3e526abd1c7c7394309cf0c4e5e8a8e558",
+        "rev": "7cc63ea753f8ab25afbb15ec3f4a195509f43370",
         "type": "github"
       },
       "original": {
