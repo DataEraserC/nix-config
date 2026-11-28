@@ -298,7 +298,12 @@ in
       {
         match = [ "zcode-acp-native" ];
         acp = [ "zcode-acp-native" ];
-        resume = [ "zcode-acp-native" ];
+        # Hybrid switch must open the vendor TUI, not another ACP bridge:
+        # the native bridge has no terminal UI of its own.
+        resume = [
+          "zcode-cli"
+          "--resume"
+        ];
       }
     ]
     ++ map (
@@ -319,8 +324,9 @@ in
         ];
         resume = [
           "multi-instance"
-          "zcode-acp-native"
+          "zcode-cli"
           instanceName
+          "--resume"
         ];
         launcher = "bwrap";
       }
