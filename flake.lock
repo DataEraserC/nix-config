@@ -9934,11 +9934,11 @@
         "nur-DataEraserC": "nur-DataEraserC_2"
       },
       "locked": {
-        "lastModified": 1795891976,
-        "narHash": "sha256-0ugQsgWEZ2FU51p/wEVZgZ7wrV/zIapX3tzRvcb6LCI=",
+        "lastModified": 1795892229,
+        "narHash": "sha256-Y4gKbgo8sIEF5SeeIJWV1DNyQR+chfxj1tX+ycJjicw=",
         "owner": "desktop-tools-which-may-be-useful",
         "repo": "zcode-acp-native",
-        "rev": "910a294f64f04cb081669c9edfd34aca2d896122",
+        "rev": "7f56e94df7faa9425e6f8c935407a3e0365cbbc0",
         "type": "github"
       },
       "original": {
