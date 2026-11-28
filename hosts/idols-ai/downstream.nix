@@ -434,63 +434,69 @@ in
       }
     ) (lib.range 1 2);
   };
-  # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
-  # from the desktop deb fully headless (one engine per --acp run on
-  # loopback behind a per-run token) and speaks ACP over stdio; Martty is
-  # the TUI for the bare/resume paths. Instances 1 and 2 match
-  # `desktopAccounts.mobileclaw` numbering but keep their own state under
-  # the "mobileclaw-acp" stateDirectoryKey (~/.mobileclaw-acp plus the
-  # desktop config dir for the engine's token fallback); log in once with
-  # `multi-instance mobileclaw-acp N --login`. The bridge leads
-  # `processExecutables` for the Agent-tools panel; the engine's node
-  # interpreter stays in the set for terminal→chat process identity.
-  modules.webmux.acpAgents.mobileclaw-acp = {
-    title = "MobileClaw ACP";
-    icon = "terminal";
-    processExecutables = [
-      "mobileclaw-acp"
-      "node"
-    ];
-    commands = [
-      {
-        match = [ "mobileclaw-acp" ];
-        acp = [
-          "mobileclaw-acp"
-          "--acp"
-        ];
-        resume = [
-          "mobileclaw-acp"
-          "--resume"
-        ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "mobileclaw-acp"
-          instanceName
-        ];
-        acp = [
-          "multi-instance"
-          "mobileclaw-acp"
-          instanceName
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "mobileclaw-acp"
-          instanceName
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 2);
-  };
+  # Parked: the locked nur-DataEraserC input predates mobileclaw-acp, so the
+  # module's package option is null and enabling it fails evaluation. Push
+  # nur-packages, run `just upp nur-DataEraserC`, then uncomment this block
+  # and the `modules.mobileclaw-acp.enable` line below.
+  /*
+    # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
+    # from the desktop deb fully headless (one engine per --acp run on
+    # loopback behind a per-run token) and speaks ACP over stdio; Martty is
+    # the TUI for the bare/resume paths. Instances 1 and 2 match
+    # `desktopAccounts.mobileclaw` numbering but keep their own state under
+    # the "mobileclaw-acp" stateDirectoryKey (~/.mobileclaw-acp plus the
+    # desktop config dir for the engine's token fallback); log in once with
+    # `multi-instance mobileclaw-acp N --login`. The bridge leads
+    # `processExecutables` for the Agent-tools panel; the engine's node
+    # interpreter stays in the set for terminal→chat process identity.
+    modules.webmux.acpAgents.mobileclaw-acp = {
+      title = "MobileClaw ACP";
+      icon = "terminal";
+      processExecutables = [
+        "mobileclaw-acp"
+        "node"
+      ];
+      commands = [
+        {
+          match = [ "mobileclaw-acp" ];
+          acp = [
+            "mobileclaw-acp"
+            "--acp"
+          ];
+          resume = [
+            "mobileclaw-acp"
+            "--resume"
+          ];
+        }
+      ]
+      ++ map (
+        instance:
+        let
+          instanceName = toString instance;
+        in
+        {
+          match = [
+            "multi-instance"
+            "mobileclaw-acp"
+            instanceName
+          ];
+          acp = [
+            "multi-instance"
+            "mobileclaw-acp"
+            instanceName
+            "--acp"
+          ];
+          resume = [
+            "multi-instance"
+            "mobileclaw-acp"
+            instanceName
+            "--resume"
+          ];
+          launcher = "bwrap";
+        }
+      ) (lib.range 1 2);
+    };
+  */
   # opencode2api gateway, bound to 0.0.0.0:1101 (API) and 0.0.0.0:1102 (WebUI).
   modules.opencode2api.enable = (svc "opencode2api").enable;
   modules.opencode2api.port = (svc "opencode2api").port;
@@ -577,7 +583,7 @@ in
   modules.xiaohuanxiong.enable = true;
   modules.xiaohuanxiong-acp.enable = true;
   modules.mobileclaw.enable = true;
-  modules.mobileclaw-acp.enable = true;
+  # modules.mobileclaw-acp.enable = true;  # parked until the NUR input bump
   modules.qwenwork.enable = true;
   # Office document toolchain for AI agents (shared
   # modules/nixos/base/custom/ai/office-tools.nix): headless LibreOffice +
