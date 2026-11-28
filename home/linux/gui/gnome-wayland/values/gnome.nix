@@ -118,6 +118,11 @@ in
       switch-applications-backward = [ "<Shift><Super>Tab" ];
     };
 
+    # Super+V 打开剪贴板历史菜单（clipboard-indicator，类似 Windows 的 Win+V）
+    settings."org/gnome/shell/extensions/clipboard-indicator" = {
+      toggle-menu = [ "<Super>v" ];
+    };
+
     settings."org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
       "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/"
       "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom1/"
