@@ -81,32 +81,22 @@ let
   # 判据是 store 路径而不是 package.json 的 version：store 路径由内容决定，内容
   # 一变就变，连「改了 fork 但忘了 bump qqBridgeVersion」也一并抓到（version 比对
   # 会漏这种）。戳记写在 home 里，跟着数据目录一起被 impermanence 保留。
-  qqBridgeLauncher =
-    let
-      nurWrapper = nur-DataEraserC.packages.${pkgs.system}.qq-bridge.override {
+  # qq-bridge.sh 的占位符由 replaceVars 在构建期填入：@coreutilsPath@ 是
+  # runtime PATH 前缀，@storeTree@/@nurWrapperBin@ 是两个 store 派生物。
+  qqBridgeScript = pkgs.replaceVars ./qq-bridge.sh {
+    shell = pkgs.runtimeShell;
+    coreutilsPath = lib.makeBinPath [ pkgs.coreutils ];
+    storeTree = qqBridgeForkUnwrapped;
+    nurWrapperBin = "${
+      nur-DataEraserC.packages.${pkgs.system}.qq-bridge.override {
         unwrapped = qqBridgeForkUnwrapped;
-      };
-    in
-    pkgs.writeShellScriptBin "qq-bridge" ''
-      set -e
+      }
+    }/bin/qq-bridge";
+  };
 
-      export PATH="${lib.makeBinPath [ pkgs.coreutils ]}:$PATH"
-
-      # 数据目录解析顺序与 nur wrapper 保持一致，两层必须指向同一目录。
-      QQ_BRIDGE_HOME="''${QQ_BRIDGE_HOME:-''${XDG_DATA_HOME:-$HOME/.local/share}/qq-bridge}"
-      storeTree=${qqBridgeForkUnwrapped}/lib/node_modules/qq-bridge
-      stamp="$QQ_BRIDGE_HOME/.nix-store-tree"
-
-      mkdir -p "$QQ_BRIDGE_HOME"
-
-      if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$storeTree" ]; then
-        cp -r "$storeTree"/* "$QQ_BRIDGE_HOME/"
-        chmod -R u+w "$QQ_BRIDGE_HOME"
-        printf '%s\n' "$storeTree" > "$stamp"
-      fi
-
-      exec ${nurWrapper}/bin/qq-bridge "$@"
-    '';
+  qqBridgeLauncher = pkgs.runCommandLocal "qq-bridge" { } ''
+    install -Dm755 ${qqBridgeScript} $out/bin/qq-bridge
+  '';
 
   # TEMP: modlens 3.26.5 的反向 MiMo 门（issue #80：裸 ID 视为原生 omni、须带
   # -pro 段）把 mimo-v2.6-flash-free 挡在 (modlens vision) 变体之外，路由即使

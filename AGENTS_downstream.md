@@ -127,6 +127,16 @@ the exceptions are in
 revision with `nix eval` rather than by grepping `flake.lock`, because a `follows` chain can hide
 it.
 
+## 不要在 Nix 字符串里内嵌长代码
+
+heredoc 写脚本依赖 Nix 缩进串的公共缩进剥离，代码稍长就踩缩进与语法渲染坑。下游模块里把
+长 bash/python/perl/JS 拆成模块旁的独立脚本文件，插值改传参：构建期占位符（`@var@`）用
+`pkgs.replaceVars` 显式替换（`pkgs.substituteAll` 已被 nixpkgs 移除）或 builder 内
+`substituteInPlace --replace-fail`，运行期参数走 argv。短一行赋值（如 `preBackupCommand`）
+豁免。只改下游新增的文件——上游模块（ryan4yin 作者的提交，如 mihomo 的 config.js 注入）
+不顺手重构，避免合并冲突。实例：dsh 的 `qq-bridge.sh`（replaceVars 传 store 路径）；
+反例里已经外置的 `notify-me.sh`/`power-event-notify.sh`/`multi-instance.sh` 是目标形态。
+
 ## WebMux / CodeBuddy ACP 下游升级闸门
 
 修改 `modules.webmux`、`codebuddy-acp`、agent accounts、multi-instance 或对应 NUR pin 前，先读
