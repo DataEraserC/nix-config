@@ -71,3 +71,7 @@ modules/nixos/desktop/networking/mihomo/snapshots/
 
 # local review notes
 /issues.txt
+
+# CodeArts agent per-project state (seeded in every workspace it opens)
+.codeartsdoer/
+.security/
