@@ -1560,11 +1560,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795936808,
-        "narHash": "sha256-ToGAfCaBBX38Ws2tdVwJ5n5RvpqBs+CsibbD9BryyEU=",
+        "lastModified": 1795940079,
+        "narHash": "sha256-+ByQBaTgMQHEGCqPbWffZajWcdRXWbkmcxUb5JezKp8=",
         "owner": "DataEraserC",
         "repo": "dsh-settings-persist",
-        "rev": "7a99e5b19cd6e569c9bd811e71304a895365f2cf",
+        "rev": "96b6e2d19782a29e2caaa65e218af825e08b01ff",
         "type": "github"
       },
       "original": {
