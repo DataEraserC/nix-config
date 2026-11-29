@@ -990,11 +990,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795934935,
-        "narHash": "sha256-Yr3kQGuDNYtAcq++eOOUGrrWk6ysAw0Z+UMJaneUXhw=",
+        "lastModified": 1795949399,
+        "narHash": "sha256-0aTVf3IwLQ5FP9SsCsNOFH831TLWJTrd+QTCyl0uTL4=",
         "owner": "DataEraserC",
         "repo": "content-extractor",
-        "rev": "09ae6605d5c7d1ec4523740c6480a7a0c18c299b",
+        "rev": "37961bb9e1c7271ebfa7c623074de6d81d2e4638",
         "type": "github"
       },
       "original": {
