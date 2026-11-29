@@ -31,6 +31,15 @@
 # the location per instance, which changes the user data path and the lock
 # name derived from it without touching the program's arguments.
 #
+# One field may start with ^: "state-key:relpath" read-only binds another
+# app's SAME-INSTANCE directory over $HOME/relpath. The instance store keeps
+# every app's state under one tree — <root>/<state-key>/<instance> — so
+# instance numbers already line up across apps: instance "1" of one app pairs
+# with instance "1" of the other. This is for a CLI companion that reuses the
+# GUI app's login (a bridge reading the GUI's token file) instead of holding
+# its own: the GUI instance logs in, the paired CLI instance of the same
+# number follows. Read-only, because the path belongs to the other app.
+#
 # /tmp is a fresh tmpfs per instance, not the host's: a program that derives a
 # lock or socket name from a state path gets the same name in every instance —
 # the path is redirected, not rewritten — so on a shared /tmp the second instance
@@ -103,10 +112,12 @@ state_key=${fields[2]}
 data=
 paths=()
 env_dirs=()
+paired=()
 for field in "${fields[@]:3}"; do
   case $field in
     @*) data=${field#@} ;;
     =*) env_dirs+=("${field#=}") ;;
+    ^*) paired+=("${field#^}") ;;
     *) paths+=("$field") ;;
   esac
 done
@@ -155,6 +166,22 @@ if [ ${#env_dirs[@]} -gt 0 ]; then
   done
 fi
 
+# Read-only binds of the paired apps' same-instance directories; see the
+# header. Mounted after the per-instance paths so a paired path that also
+# appears in `paths` ends up shadowed by the pair — the owner is the other
+# app. The host directory is created here so the bind has a source even when
+# the paired instance has never run.
+paired_mounts=()
+if [ ${#paired[@]} -gt 0 ]; then
+  for entry in "${paired[@]}"; do
+    pair_key=${entry%%:*}
+    pair_rel=${entry#*:}
+    pair_dir=$root/$pair_key/$instance/$pair_rel
+    install -d -m 700 "$pair_dir"
+    paired_mounts+=(--ro-bind "$pair_dir" "$HOME/$pair_rel")
+  done
+fi
+
 runtime=()
 if [ -d "/run/user/$(id -u)" ]; then
   runtime=(--bind "/run/user/$(id -u)" "/run/user/$(id -u)")
@@ -196,6 +223,7 @@ exec bwrap \
   --tmpfs "$root" \
   "${data_mounts[@]}" \
   "${env_mounts[@]}" \
+  "${paired_mounts[@]}" \
   --chdir "$PWD" \
   --setenv MULTI_INSTANCE "$app/$instance" \
   "${env_args[@]}" \

@@ -105,6 +105,49 @@ let
         '';
       };
 
+      pair = lib.mkOption {
+        type = lib.types.listOf (
+          lib.types.submodule {
+            options = {
+              stateKey = lib.mkOption {
+                type = lib.types.str;
+                description = ''
+                  The `stateDirectoryKey` of the app whose same-instance directory
+                  is mounted. Instance numbers pair by name: this app's instance
+                  "1" sees that app's instance "1".
+                '';
+              };
+              path = lib.mkOption {
+                type = lib.types.str;
+                description = ''
+                  Directory relative to the paired instance store, also the mount
+                  destination relative to $HOME in this app's sandbox.
+                '';
+              };
+            };
+          }
+        );
+        default = [ ];
+        example = [
+          {
+            stateKey = "mobileclaw";
+            path = ".config/com.cmss.mobileclaw-desktop";
+          }
+        ];
+        description = ''
+          Read-only binds of another app's same-instance directories into this
+          app's sandbox, keyed by the other app's `stateDirectoryKey`. The
+          instance store keeps every app under
+          `<stateRoot>/<stateDirectoryKey>/<instance>`, so instance numbers
+          already pair up across apps: instance "1" of this app sees instance
+          "1" of the paired app. This is for a CLI companion that reuses the
+          GUI app's login — the GUI instance logs in, the paired CLI instance
+          of the same number follows through its own fallback path. A path
+          listed here should not stay in `paths`: the pair owns it, read-only,
+          and the mount is applied after the per-instance paths.
+        '';
+      };
+
       persist = lib.mkOption {
         type = lib.types.listOf lib.types.unspecified;
         default = [ ];
@@ -147,8 +190,9 @@ let
   # The spec is the only thing the launcher reads at runtime: each line starts
   # with the accepted CLI key, executable and stable state-directory key,
   # followed by the canonical app's state paths, an @-prefixed user data
-  # directory when it has one, and =-prefixed per-instance environment
-  # variables naming state directories. Aliases expand to the same canonical
+  # directory when it has one, =-prefixed per-instance environment variables
+  # naming state directories, and ^-prefixed pairings that read-only bind
+  # another app's same-instance directory. Aliases expand to the same canonical
   # app data; they never create a second app, launcher or persistence
   # declaration. Keeping it a file, not shell arguments, means a path with a
   # space (`Trae CN`) never goes through desktop-entry quoting.
@@ -163,6 +207,7 @@ let
       ++ app.paths
       ++ lib.optional (app.userDataDir != null) "@${app.userDataDir}"
       ++ lib.mapAttrsToList (name: value: "=${name}=${value}") app.env
+      ++ lib.concatMap (p: [ "^${p.stateKey}:${p.path}" ]) app.pair
     );
   canonicalSpecLines = lib.mapAttrsToList (name: specLine name name) cfg.apps;
   aliasSpecLines = lib.concatLists (
@@ -408,6 +453,21 @@ in
             lib.concatMap (app: lib.attrValues app.env) (lib.attrValues cfg.apps)
           );
           message = "modules.multi-instance.apps: `env` values are instance-store paths relative to the instance directory and cannot be empty, start with /, or contain |";
+        }
+        {
+          assertion = lib.all (
+            p:
+            lib.any (name: resolvedStateDirectoryKey name cfg.apps.${name} == p.stateKey) (
+              lib.attrNames cfg.apps
+            )
+          ) (lib.concatMap (app: app.pair) (lib.attrValues cfg.apps));
+          message = "modules.multi-instance.apps: `pair` stateKey must be the resolved stateDirectoryKey of a declared app";
+        }
+        {
+          assertion = lib.all (
+            p: !lib.hasPrefix "/" p.path && !lib.hasInfix "|" p.path && !lib.hasInfix ":" p.path && p.path != ""
+          ) (lib.concatMap (app: app.pair) (lib.attrValues cfg.apps));
+          message = "modules.multi-instance.apps: `pair` paths are instance-store paths relative to the paired instance and cannot be empty, start with /, or contain | or :";
         }
       ];
     }
