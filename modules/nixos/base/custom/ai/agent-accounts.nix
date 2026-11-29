@@ -64,6 +64,48 @@ let
       ];
     };
 
+    # The desktop IDE of the same vendor (nur-DataEraserC.codearts-agent, a
+    # VS Code fork), wired as an app of its own: the default state-directory
+    # key keeps its accounts separate from the CLI's `codearts` ones. Its
+    # `dataFolderName` puts argv.json and the extensions directory in
+    # ~/.codearts-doer-for-coding, and ~/.config/codearts-agent is the user
+    # data directory holding the single-instance lock plus the bundled
+    # kernel's vscode-data database under globalStorage (verified by
+    # launching 26.11.200 under Xvfb). The kernel keeps its config root in
+    # ~/.codeartsdoer - the same root the CLI uses, so the persist entry
+    # collapses into the `codearts` declaration above - and provisions its
+    # OMO plugin into ~/vscode-plugins, which is redirected per instance but
+    # not preserved because it is re-extracted from the bundled zip.
+    codearts-agent = {
+      executable = "codearts-agent";
+      paths = [
+        ".codearts-doer-for-coding"
+        ".config/codearts-agent"
+        ".codeartsdoer"
+        "vscode-plugins"
+      ];
+      userDataDir = ".config/codearts-agent";
+      persist = [
+        {
+          directory = ".codearts-doer-for-coding";
+          mode = "0700";
+        }
+        {
+          directory = ".config/codearts-agent";
+          mode = "0700";
+        }
+        {
+          directory = ".codeartsdoer";
+          mode = "0700";
+        }
+      ];
+      desktop = {
+        label = "CodeArts Agent";
+        icon = "codearts-agent";
+        wmclass = "codearts-agent";
+      };
+    };
+
     # The shared Tencent auth (codebuddy-acp + workbuddy) is built from os.homedir(),
     # so no environment variable reaches it; mounting over each path redirects
     # all of them the same way. ~/.sheetagent holds logs only and ~/WorkBuddy is
@@ -609,7 +651,8 @@ in
         through `multi-instance` in its own state directory. Only the GUI apps
         have a launcher: workbuddy, workbuddy-ai, lobsterai, trae-cn, trae,
         zcode, qoder, qoder-ide, qoder-cn, qoder-cn-ide,
-        autoclaw-cn, autoclaw-intl, xiaohuanxiong, mobileclaw, qwenwork.
+        autoclaw-cn, autoclaw-intl, xiaohuanxiong, mobileclaw, qwenwork,
+        codearts-agent.
       '';
     };
   };

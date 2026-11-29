@@ -541,10 +541,13 @@ in
   # WorkBuddy International, LobsterAI, Trae CN, ZCode (one package serves the
   # CN and international editions; the region is the account you log in with),
   # Qoder CN, Qoder CN CLI, AutoClaw CN, AutoClaw International, Raccoon Work,
-  # MobileClaw and QwenWork are on. Qoder, Qoder IDE, Qoder CN IDE, Qoder CLI,
-  # Trae International and CodeArts are packaged but off. Their state
+  # MobileClaw, QwenWork and the CodeArts Agent desktop IDE are on. Qoder,
+  # Qoder IDE, Qoder CN IDE, Qoder CLI, Trae International and the CodeArts
+  # terminal CLI are packaged but off (the IDE is wired as its own app, not
+  # through the CLI's module or agent-accounts key). Their state
   # (~/.codebuddy,
-  # ~/.codeartsdoer, ~/.workbuddy, ~/.workbuddy-ai,
+  # ~/.codeartsdoer, ~/.codearts-doer-for-coding, ~/.config/codearts-agent,
+  # ~/.workbuddy, ~/.workbuddy-ai,
   # ~/.local/share/CodeBuddyExtension, ~/.config/LobsterAI, ~/lobsterai,
   # ~/.trae-cn, ~/.trae, ~/.config/Trae CN, ~/.config/Trae, ~/.zcode,
   # ~/.config/ZCode, ~/.qoder, ~/.config/Qoder,
@@ -556,10 +559,11 @@ in
   # ~/.qwenworkcn, ~/.config/QwenWorkCN) is persisted unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
-  # See modules/nixos/base/custom/ai/{codebuddy-acp,codearts,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
+  # See modules/nixos/base/custom/ai/{codebuddy-acp,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
   modules.codebuddy-acp.enable = true;
   modules.zcode-acp-native.enable = true;
   # modules.codearts.enable = true;
+  modules.codearts-agent.enable = true;
   modules.workbuddy.enable = true;
   modules.workbuddy-ai.enable = true;
   modules.lobsterai.enable = true;
@@ -617,6 +621,7 @@ in
     xiaohuanxiong = 2;
     mobileclaw = 2;
     qwenwork = 2;
+    codearts-agent = 2;
   };
   # Group each program's launchers into one app-grid folder. Only the GNOME
   # variant has an app grid; the keys are GNOME dconf paths, so the other
