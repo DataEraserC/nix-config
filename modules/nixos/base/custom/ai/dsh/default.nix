@@ -2,6 +2,10 @@
   pkgs,
   deepseek-harness,
   nur-DataEraserC,
+  # 打包已移回项目仓的自有项目（详见 flake.nix 的同名根输入）：bundle 直接
+  # 从项目 flake 消费，deepseek-harness follow 根 pin 保持内核一致。
+  bas-remote,
+  content-extractor,
   # qq-bridge fork 源码的 path input（详见 flake.nix 的 qq-bridge-fork）
   qq-bridge-fork,
   acb,
@@ -333,7 +337,7 @@ let
     # Archived: dsh ships a built-in navbar implementation now.
     # pkgs.dsh.bundles.navbar
     opencode2dsh
-    nur-DataEraserC.packages.${pkgs.system}.bas-remote
+    bas-remote.packages.${pkgs.system}.default
     # nur-DataEraserC.packages.${pkgs.system}.dsh-git-worktree
     nur-DataEraserC.packages.${pkgs.system}.dsh-worktree
     modlensPatched
@@ -431,9 +435,10 @@ let
     # send an article down the video path. Per-site login (bilibili QR / cookie
     # import) raises quality and unlocks gated content for every extractor that
     # benefits, not only video. Server-only — no dsh.client half, so tui and web
-    # profiles both get it. yt-dlp/ffmpeg arrive via the package's own runtimeDeps,
+    # profiles both get it. yt-dlp/ffmpeg arrive via the package's own runtimeDeps
+    # (declared in the project flake now that packaging lives there),
     # no PATH wiring needed here.
-    nur-DataEraserC.packages.${pkgs.system}.dsh-content-extractor
+    content-extractor.packages.${pkgs.system}.dsh
     # Drive the local ComfyUI (image / video / audio generation) with the whole
     # workflow adjustable from the dsh side: parameter snapshots per saved
     # workflow plus user-added advanced parameters covering any node input,

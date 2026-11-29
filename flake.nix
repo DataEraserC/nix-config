@@ -520,6 +520,20 @@
       inputs.deepseek-harness.follows = "deepseek-harness";
     };
 
+    # Own projects consumed directly from their own flakes (packaging lives in
+    # the project repo, not the NUR). deepseek-harness follows the root pin so
+    # every bundle is built against the same kernel as the running harness.
+    bas-remote = {
+      url = "github:DataEraserC/bas-remote";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.deepseek-harness.follows = "deepseek-harness";
+    };
+    content-extractor = {
+      url = "github:DataEraserC/content-extractor";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.deepseek-harness.follows = "deepseek-harness";
+    };
+
     zcode-acp-native = {
       url = "github:desktop-tools-which-may-be-useful/zcode-acp-native";
       inputs.nixpkgs.follows = "nixpkgs";
