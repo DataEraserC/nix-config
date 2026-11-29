@@ -440,8 +440,10 @@ in
   # the TUI for the bare/resume paths. Instances 1 and 2 match
   # `desktopAccounts.mobileclaw` numbering but keep their own state under
   # the "mobileclaw-acp" stateDirectoryKey (~/.mobileclaw-acp plus the
-  # desktop config dir for the engine's token fallback); log in once with
-  # `multi-instance mobileclaw-acp N --login`. The bridge leads
+  # desktop config dir for the engine's token fallback); the pair mount
+  # (`^mobileclaw:` in the multi-instance spec) follows the same-numbered
+  # desktop instance's login, so `--login` is only needed to override the
+  # account or when the paired GUI instance is logged out. The bridge leads
   # `processExecutables` for the Agent-tools panel; the engine's node
   # interpreter stays in the set for terminal→chat process identity.
   modules.webmux.acpAgents.mobileclaw-acp = {
