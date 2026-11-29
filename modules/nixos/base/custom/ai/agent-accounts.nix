@@ -528,13 +528,21 @@ let
     # mounted read-only-able because the headless engine falls back to its
     # config.json token when the bridge has no login of its own; a separate
     # stateDirectoryKey keeps ACP accounts independent from the desktop
-    # `mobileclaw` accounts. CLI-only: no launcher entry.
+    # `mobileclaw` accounts. The `shared` entry moves the bridge's login
+    # token store (MOBILECLAW_ACP_AUTH_HOME, read by the bridge's
+    # prepareState) to one directory per user, so `multi-instance
+    # mobileclaw-acp 1 --login` (QR, SMS or password) logs every account in
+    # at once; engine state and model selection stay per account. CLI-only:
+    # no launcher entry.
     mobileclaw-acp = {
       stateDirectoryKey = "mobileclaw-acp";
       paths = [
         ".mobileclaw-acp"
         ".config/com.cmss.mobileclaw-desktop"
       ];
+      shared = {
+        MOBILECLAW_ACP_AUTH_HOME = "auth";
+      };
       persist = [
         {
           directory = ".mobileclaw-acp";
