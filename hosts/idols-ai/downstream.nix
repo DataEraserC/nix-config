@@ -516,9 +516,11 @@ in
     processExecutables = [ "codearts-acp" ];
     commands = [
       {
+        # The sentinel wrapper (modules.codearts-acp) seeds the credentials
+        # the kernel's acp gate checks before its auth.json restore.
         match = [ "codearts-acp" ];
         acp = [
-          "codearts-acp"
+          "codearts-acp-chat"
           "acp"
         ];
         resume = [
@@ -562,7 +564,7 @@ in
       {
         match = [ "codearts-intl-acp" ];
         acp = [
-          "codearts-intl-acp"
+          "codearts-intl-acp-chat"
           "acp"
         ];
         resume = [
