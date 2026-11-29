@@ -6,6 +6,7 @@
   # 从项目 flake 消费，deepseek-harness follow 根 pin 保持内核一致。
   bas-remote,
   content-extractor,
+  dsh-settings-persist,
   # qq-bridge fork 源码的 path input（详见 flake.nix 的 qq-bridge-fork）
   qq-bridge-fork,
   acb,
@@ -326,7 +327,7 @@ let
     # while the .nix-managed fingerprint still matches, so a `just local`
     # nix change still wins. Headless and zero-dependency, but kept out of
     # the *-failsafe profiles so the escape hatch stays a pure baseline.
-    nur-DataEraserC.packages.${pkgs.system}.dsh-settings-persist
+    dsh-settings-persist.packages.${pkgs.system}.default
     nur-DataEraserC.packages.${pkgs.system}.dsh-turn-rewind
     # Retired: cliproxyapi is no longer deployed.
     # pkgs.dsh.bundles.cpa

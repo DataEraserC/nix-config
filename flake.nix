@@ -533,6 +533,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.deepseek-harness.follows = "deepseek-harness";
     };
+    dsh-settings-persist = {
+      url = "github:DataEraserC/dsh-settings-persist";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.deepseek-harness.follows = "deepseek-harness";
+    };
 
     zcode-acp-native = {
       url = "github:desktop-tools-which-may-be-useful/zcode-acp-native";
