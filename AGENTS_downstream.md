@@ -32,6 +32,11 @@ history caused by concurrent edits to one working tree, make changes in a dedica
 result back into the main repository, rather than touching the main working tree directly. Editing
 the main working tree directly is acceptable only when no concurrent modification is expected.
 
+History rewriting stays inside the worktree too: never run bare `git reset HEAD~1`, `git rebase`, or
+`commit --amend` against the shared main checkout — the tip it names may be another session's commit
+that just landed. Undo your own landed commit with `git revert` instead, and look at `git log
+--oneline -3` before committing so you know whose commit the tip is.
+
 ## Maintained hosts and deploy recipes
 
 Downstream actively maintains **exactly** these hosts, and nothing else:
