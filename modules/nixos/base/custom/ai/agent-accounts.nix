@@ -72,9 +72,7 @@ let
     # channels authenticate against different regional portals, which is
     # also why they are separate apps.
     codearts-acp = {
-      # The sentinel wrapper (modules.codearts-acp) so the chat-side acp
-      # spawn passes the kernel's pre-restore auth gate.
-      executable = "codearts-acp-chat";
+      executable = "codearts-acp";
       paths = [ ".codeartsdoer" ];
       persist = [
         {
@@ -85,7 +83,7 @@ let
     };
 
     codearts-intl-acp = {
-      executable = "codearts-intl-acp-chat";
+      executable = "codearts-intl-acp";
       paths = [ ".codeartsdoer" ];
       persist = [
         {
