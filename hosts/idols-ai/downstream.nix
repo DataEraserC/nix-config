@@ -515,7 +515,12 @@ in
   modules.webmux.acpAgents.codearts-acp = lib.mkIf config.modules.codearts-acp.enable {
     title = "CodeArts ACP";
     icon = "terminal";
-    processExecutables = [ "codearts-acp" ];
+    # The kernel is one process through two exec'd bash scripts (bin/codearts
+    # -> libexec/codearts/codearts -> libexec/codearts/bin/codearts), so the
+    # name webmux must match is the vendor ELF's basename "codearts", not the
+    # "codearts-acp" command name; WM-ACP-05 needs exactly one matching direct
+    # child of the launcher's bwrap for the terminal->chat switch.
+    processExecutables = [ "codearts" ];
     commands = [
       {
         match = [ "codearts-acp" ];
@@ -559,7 +564,10 @@ in
   modules.webmux.acpAgents.codearts-intl-acp = lib.mkIf config.modules.codearts-intl-acp.enable {
     title = "CodeArts ACP International";
     icon = "terminal";
-    processExecutables = [ "codearts-intl-acp" ];
+    # Same kernel process identity as codearts-acp: the intl ELF is also
+    # installed as libexec/codearts-intl/bin/codearts, so the matchable name
+    # is "codearts".
+    processExecutables = [ "codearts" ];
     commands = [
       {
         match = [ "codearts-intl-acp" ];
