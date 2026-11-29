@@ -64,6 +64,35 @@ let
       ];
     };
 
+    # The acp-enabled overlays of the same CLI (nur-DataEraserC
+    # codearts-acp / codearts-intl-acp): one kernel, the launcher's QP
+    # command blacklist patched out. Same state root as the CLI, but each
+    # variant keeps its own state-directory key, so a `codearts-acp` account
+    # never sees the CLI's or the international variant's sessions. The two
+    # channels authenticate against different regional portals, which is
+    # also why they are separate apps.
+    codearts-acp = {
+      executable = "codearts-acp";
+      paths = [ ".codeartsdoer" ];
+      persist = [
+        {
+          directory = ".codeartsdoer";
+          mode = "0700";
+        }
+      ];
+    };
+
+    codearts-intl-acp = {
+      executable = "codearts-intl-acp";
+      paths = [ ".codeartsdoer" ];
+      persist = [
+        {
+          directory = ".codeartsdoer";
+          mode = "0700";
+        }
+      ];
+    };
+
     # The desktop IDE of the same vendor (nur-DataEraserC.codearts-agent, a
     # VS Code fork), wired as an app of its own: the default state-directory
     # key keeps its accounts separate from the CLI's `codearts` ones. Its

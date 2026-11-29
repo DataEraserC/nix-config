@@ -491,33 +491,35 @@ in
       }
     ) (lib.range 1 2);
   };
-  # CodeArts ACP: the terminal CLI (`codearts`) runs the TUI, and the same
-  # binary serves `acp` now that the launcher's QP command blacklist is
-  # patched out in nur-DataEraserC. Both forms share ~/.codeartsdoer, so a
-  # login made in the TUI (portal flow, or the CODEARTS_CLI_AK/SK
-  # environment variables) authorizes the chat side too - the ACP auth gate
-  # runs before initialize, so log in through the TUI once before using the
-  # chat view, and headless ACP runs also need the workspace in the
-  # folderTrust list (`~/.codeartsdoer/cli-data/settings.json`). Sessions
-  # land in one opencode.db per state key, and the TUI resumes them with
-  # `--session`. The bare form is the global account; instances 1 and 2 keep
-  # their own state under the default "codearts" stateDirectoryKey. `icon`
-  # must be a supported launch-config key and WebMux has no codearts one, so
-  # use the terminal icon like the other vendor bridges without a built-in
-  # adapter.
-  modules.webmux.acpAgents.codearts-acp = lib.mkIf config.modules.codearts.enable {
+  # CodeArts ACP: the acp-enabled CLI overlay (nur-DataEraserC
+  # codearts-acp) runs the TUI, and the same binary serves `acp` with the
+  # launcher's QP command blacklist patched out. Both forms share
+  # ~/.codeartsdoer, so a login made in the TUI (portal flow, or the
+  # CODEARTS_CLI_AK/SK environment variables) authorizes the chat side too -
+  # the ACP auth gate runs before initialize, so log in through the TUI once
+  # before using the chat view, and headless ACP runs also need the
+  # workspace in the folderTrust list
+  # (`~/.codeartsdoer/cli-data/settings.json`). Sessions land in one
+  # opencode.db per state key, and the TUI resumes them with `--session`.
+  # The bare form is the global account; instances 1 and 2 keep their own
+  # state under the default "codearts-acp" stateDirectoryKey. The
+  # international variant below is the same kernel against a different
+  # regional portal, with six accounts. `icon` must be a supported
+  # launch-config key and WebMux has no codearts one, so use the terminal
+  # icon like the other vendor bridges without a built-in adapter.
+  modules.webmux.acpAgents.codearts-acp = lib.mkIf config.modules.codearts-acp.enable {
     title = "CodeArts ACP";
     icon = "terminal";
-    processExecutables = [ "codearts" ];
+    processExecutables = [ "codearts-acp" ];
     commands = [
       {
-        match = [ "codearts" ];
+        match = [ "codearts-acp" ];
         acp = [
-          "codearts"
+          "codearts-acp"
           "acp"
         ];
         resume = [
-          "codearts"
+          "codearts-acp"
           "--session"
         ];
       }
@@ -530,24 +532,68 @@ in
       {
         match = [
           "multi-instance"
-          "codearts"
+          "codearts-acp"
           instanceName
         ];
         acp = [
           "multi-instance"
-          "codearts"
+          "codearts-acp"
           instanceName
           "acp"
         ];
         resume = [
           "multi-instance"
-          "codearts"
+          "codearts-acp"
           instanceName
           "--session"
         ];
         launcher = "bwrap";
       }
     ) (lib.range 1 2);
+  };
+  modules.webmux.acpAgents.codearts-intl-acp = lib.mkIf config.modules.codearts-intl-acp.enable {
+    title = "CodeArts ACP International";
+    icon = "terminal";
+    processExecutables = [ "codearts-intl-acp" ];
+    commands = [
+      {
+        match = [ "codearts-intl-acp" ];
+        acp = [
+          "codearts-intl-acp"
+          "acp"
+        ];
+        resume = [
+          "codearts-intl-acp"
+          "--session"
+        ];
+      }
+    ]
+    ++ map (
+      instance:
+      let
+        instanceName = toString instance;
+      in
+      {
+        match = [
+          "multi-instance"
+          "codearts-intl-acp"
+          instanceName
+        ];
+        acp = [
+          "multi-instance"
+          "codearts-intl-acp"
+          instanceName
+          "acp"
+        ];
+        resume = [
+          "multi-instance"
+          "codearts-intl-acp"
+          instanceName
+          "--session"
+        ];
+        launcher = "bwrap";
+      }
+    ) (lib.range 1 6);
   };
   # opencode2api gateway, bound to 0.0.0.0:1101 (API) and 0.0.0.0:1102 (WebUI).
   modules.opencode2api.enable = (svc "opencode2api").enable;
@@ -599,11 +645,12 @@ in
   # WorkBuddy International, LobsterAI, Trae CN, ZCode (one package serves the
   # CN and international editions; the region is the account you log in with),
   # Qoder CN, Qoder CN CLI, AutoClaw CN, AutoClaw International, Raccoon Work,
-  # MobileClaw, QwenWork, the CodeArts terminal CLI (whose ACP needs the
-  # blacklist patch the package carries) and the CodeArts Agent desktop IDE
-  # are on. Qoder, Qoder IDE, Qoder CN IDE, Qoder CLI and Trae International
-  # are packaged but off (the IDE is wired as its own app, not through the
-  # CLI's module or agent-accounts key). Their state
+  # MobileClaw, QwenWork, the acp-enabled CodeArts CLI overlays (CN and
+  # international, each its own package and module) and the CodeArts Agent
+  # desktop IDE are on. The pristine CodeArts terminal CLI stays packaged in
+  # the NUR but off here. Qoder, Qoder IDE, Qoder CN IDE, Qoder CLI and Trae
+  # International are packaged but off (the IDE is wired as its own app, not
+  # through the CLI's module or agent-accounts key). Their state
   # (~/.codebuddy,
   # ~/.codeartsdoer, ~/.codearts-doer-for-coding, ~/.config/codearts-agent,
   # ~/.workbuddy, ~/.workbuddy-ai,
@@ -621,7 +668,9 @@ in
   # See modules/nixos/base/custom/ai/{codebuddy-acp,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
   modules.codebuddy-acp.enable = true;
   modules.zcode-acp-native.enable = true;
-  modules.codearts.enable = true;
+  # modules.codearts.enable = true;
+  modules.codearts-acp.enable = true;
+  modules.codearts-intl-acp.enable = true;
   modules.codearts-agent.enable = true;
   modules.workbuddy.enable = true;
   modules.workbuddy-ai.enable = true;
