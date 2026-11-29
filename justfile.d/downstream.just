@@ -1,7 +1,8 @@
 # Downstream-only just recipes, imported at the end of Justfile.
-# Keep Justfile byte-identical to upstream (a tiny niri default-mode delta
-# excepted): upstream additions or edits merge cleanly, and downstream
-# recipes live here instead of colliding with them.
+# Keep Justfile byte-identical to upstream (two tiny downstream deltas
+# excepted: the niri default-mode and the evalTests memory guard in `test`):
+# upstream additions or edits merge cleanly, and downstream recipes live
+# here instead of colliding with them.
 
 ############################################################################
 #

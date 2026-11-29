@@ -14,6 +14,16 @@ it actually ran. For example, use `Assisted-by: WorkBuddy (<model>)`; for DeepSe
 bare `Assisted-by: AI`, a harness with no model, or a guessed model - violates the upstream rule
 rather than being a formatting preference.
 
+## evalTests memory guard
+
+`just test` evaluates every host on every supported system in one nix process;
+on the idols-ai desktop this OOM-killed the machine once (2026-11-30). The
+downstream `test` recipe therefore refuses to run unless `/proc/meminfo`
+reports at least 16 GiB MemAvailable (measured, not total). Lower the bar for
+one run with `EVAL_TESTS_MIN_GB=n just test`; use `just build-host
+ai-gnome-wayland` (one host) as the light validation while a machine is under
+memory pressure.
+
 ## Concurrent edits: prefer worktrees
 
 Several agents may modify this repository at the same time. To avoid commit conflicts or a corrupted

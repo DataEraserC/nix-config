@@ -21,7 +21,20 @@ default:
 # Run eval tests
 [group('nix')]
 test:
-  let result = (nix eval .#evalTests --json --show-trace --print-build-logs --verbose | str trim); if $result != "true" { error make { msg: $"eval tests failed: evalTests returned ($result)" } }
+  #!/usr/bin/env nu
+  # Downstream delta: evaluating every host on every supported system in one
+  # nix process spikes RSS into the tens of GB and OOM-killed the idols-ai
+  # desktop once (2026-11-30), so refuse to run unless the machine currently
+  # reports enough MemAvailable. EVAL_TESTS_MIN_GB moves the bar per run.
+  let line = (^cat /proc/meminfo | lines | where $it =~ "^MemAvailable:" | first)
+  let available_gb = (($line | split words | get 1 | into int) / 1048576 | math round --precision 1)
+  let threshold_gb = ($env.EVAL_TESTS_MIN_GB? | default 16 | into int)
+  if $available_gb < $threshold_gb {
+    error make { msg: $"evalTests evaluates every host on every supported system and needs at least ($threshold_gb) GiB MemAvailable; this machine reports ($available_gb) GiB. Free memory first, run it on a beefier machine, or lower the guard with EVAL_TESTS_MIN_GB." }
+  }
+  print $"evalTests memory guard passed: ($available_gb) GiB MemAvailable"
+  let result = (nix eval .#evalTests --json --show-trace --print-build-logs --verbose | str trim)
+  if $result != "true" { error make { msg: $"eval tests failed: evalTests returned ($result)" } }
 
 # Build and run the runtime security VM test (needs /dev/kvm; not run by just test)
 [linux]
