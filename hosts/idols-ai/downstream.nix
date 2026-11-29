@@ -499,7 +499,10 @@ in
   # the ACP auth gate runs before initialize, so log in through the TUI once
   # before using the chat view, and headless ACP runs also need the
   # workspace in the folderTrust list
-  # (`~/.codeartsdoer/cli-data/settings.json`). Sessions land in one
+  # (`~/.codeartsdoer/cli-data/settings.json`) - the gate prefix-matches
+  # (`cwd.startsWith(entry + "/")`), so trusting `/home/nixos/Documents/code`
+  # once covers every project under it, and `folderTrust.enabled = false`
+  # skips the gate entirely. Sessions land in one
   # opencode.db per state key, and the TUI resumes them with `--session`.
   # The bare form is the global account; instances 1 and 2 keep their own
   # state under the default "codearts-acp" stateDirectoryKey. The
