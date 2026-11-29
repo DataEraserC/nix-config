@@ -455,13 +455,16 @@ routing {
     # blocks the site in both layers: every plain resolver returns a poison
     # answer (2026-11-27: alidns 199.59.148.20, router 104.244.46.208, 8.8.8.8
     # 108.160.172.1, all in foreign CDN ranges) and a direct TLS handshake to
-    # the real IP is reset on SNI, so `direct` cannot work at all. It used to
-    # fall through to `proxy`, whose min_moving_avg swaps exits mid-page-load:
-    # a fresh handshake per asset, and the likely trigger for the WAF's human
-    # verification on every visit. Pin it to the Singapore group: same country
-    # as the origin, and min_avg10 holds one exit instead of chasing the
-    # fastest node.
-    domain(suffix: agentrouter.org) -> sg
+    # the real IP is reset on SNI, so `direct` cannot work at all. The WAF
+    # serves its sliding-captcha challenge whenever the exit IP rotates or is
+    # a flagged shared airport IP; a single stable exit passes. The sg pin
+    # (2026-11-27) failed at that: min_avg10 over the whole Singapore pool
+    # still hopped - 22 distinct dialers selected within 3h, exit IP changing
+    # between consecutive requests (2026-11-30), and every request through sg
+    # got the captcha page while proxy's then-held exit returned the real
+    # JSON. Back to `proxy`; if its min_moving_avg starts swapping exits and
+    # the captcha returns, pin one specific node instead of a group.
+    domain(suffix: agentrouter.org) -> proxy
 
     # Direct access to all Chinese mainland-related IP addresses
     dip(geoip:cn) -> direct
