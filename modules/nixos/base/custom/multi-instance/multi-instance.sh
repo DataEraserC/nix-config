@@ -31,14 +31,6 @@
 # the location per instance, which changes the user data path and the lock
 # name derived from it without touching the program's arguments.
 #
-# One field may start with +: "VAR=relpath" exports VAR pointing at a
-# directory shared by every instance of the same state key, mounted inside
-# the sandbox at $dir/shared/VAR. It lives at
-# $MULTI_INSTANCE_ROOT/shared/<state-key>/<relpath> on the host — outside the
-# per-instance tree, so every instance binds the same bytes. This is for
-# state that is one login or one credential store per user, not per account:
-# the program decides what to do with it through the variable.
-#
 # /tmp is a fresh tmpfs per instance, not the host's: a program that derives a
 # lock or socket name from a state path gets the same name in every instance —
 # the path is redirected, not rewritten — so on a shared /tmp the second instance
@@ -111,12 +103,10 @@ state_key=${fields[2]}
 data=
 paths=()
 env_dirs=()
-shared_dirs=()
 for field in "${fields[@]:3}"; do
   case $field in
     @*) data=${field#@} ;;
     =*) env_dirs+=("${field#=}") ;;
-    +*) shared_dirs+=("${field#+}") ;;
     *) paths+=("$field") ;;
   esac
 done
@@ -165,23 +155,6 @@ if [ ${#env_dirs[@]} -gt 0 ]; then
   done
 fi
 
-# Environment variables naming directories shared by every instance of the
-# state key; see the header. The host directory lives outside the per-instance
-# tree and is mounted into the sandbox the same way env_dirs are: over the
-# tmpfs that covers the instance store.
-shared_mounts=()
-shared_args=()
-if [ ${#shared_dirs[@]} -gt 0 ]; then
-  shared_mounts=(--dir "$dir/shared")
-  for pair in "${shared_dirs[@]}"; do
-    var=${pair%%=*}
-    rel=${pair#*=}
-    install -d -m 700 "$root/shared/$state_key/$rel"
-    shared_mounts+=(--bind "$root/shared/$state_key/$rel" "$dir/shared/$var")
-    shared_args+=(--setenv "$var" "$dir/shared/$var")
-  done
-fi
-
 runtime=()
 if [ -d "/run/user/$(id -u)" ]; then
   runtime=(--bind "/run/user/$(id -u)" "/run/user/$(id -u)")
@@ -223,10 +196,8 @@ exec bwrap \
   --tmpfs "$root" \
   "${data_mounts[@]}" \
   "${env_mounts[@]}" \
-  "${shared_mounts[@]}" \
   --chdir "$PWD" \
   --setenv MULTI_INSTANCE "$app/$instance" \
   "${env_args[@]}" \
-  "${shared_args[@]}" \
   "${runtime[@]}" \
   -- "$bin" "${data_args[@]}" "$@"

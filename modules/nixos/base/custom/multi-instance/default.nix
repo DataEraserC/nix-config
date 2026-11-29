@@ -98,29 +98,10 @@ let
           store. The variable is exported pointing at that directory, which the
           launcher mounts inside the sandbox for the run. This is for programs
           that place their user data directory under an environment location and
-          refuse to leave it: Chromium reads `appData` from $XDG_CONFIG_HOME,
+          refuse to leave it: Chromium reads `appData` from `$XDG_CONFIG_HOME`,
           so pointing it at the instance's `.config` gives every instance its own
           user data path, and with it its own single-instance lock, without a
           `--user-data-dir` the program may reject.
-        '';
-      };
-
-      shared = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = { };
-        example = {
-          APP_AUTH_HOME = "auth";
-        };
-        description = ''
-          Environment variables naming directories shared by every instance of
-          the same `stateDirectoryKey`, keyed by variable name, with each value
-          a directory relative to the shared root. The directory lives at
-          `<stateRoot>/shared/<stateDirectoryKey>/<value>` on the host — one
-          store for all instances — and the launcher mounts it into the sandbox
-          and exports the variable pointing at it. This is for state that is
-          one login per user rather than one per account, so the instances stay
-          isolated where they must be and share only what the program moves
-          into the variable's directory.
         '';
       };
 
@@ -166,10 +147,9 @@ let
   # The spec is the only thing the launcher reads at runtime: each line starts
   # with the accepted CLI key, executable and stable state-directory key,
   # followed by the canonical app's state paths, an @-prefixed user data
-  # directory when it has one, =-prefixed per-instance environment variables
-  # naming state directories, and +-prefixed variables naming directories
-  # shared by every instance of the state key. Aliases expand to the same
-  # canonical app data; they never create a second app, launcher or persistence
+  # directory when it has one, and =-prefixed per-instance environment
+  # variables naming state directories. Aliases expand to the same canonical
+  # app data; they never create a second app, launcher or persistence
   # declaration. Keeping it a file, not shell arguments, means a path with a
   # space (`Trae CN`) never goes through desktop-entry quoting.
   specLine =
@@ -183,7 +163,6 @@ let
       ++ app.paths
       ++ lib.optional (app.userDataDir != null) "@${app.userDataDir}"
       ++ lib.mapAttrsToList (name: value: "=${name}=${value}") app.env
-      ++ lib.mapAttrsToList (name: value: "+${name}=${value}") app.shared
     );
   canonicalSpecLines = lib.mapAttrsToList (name: specLine name name) cfg.apps;
   aliasSpecLines = lib.concatLists (
@@ -429,18 +408,6 @@ in
             lib.concatMap (app: lib.attrValues app.env) (lib.attrValues cfg.apps)
           );
           message = "modules.multi-instance.apps: `env` values are instance-store paths relative to the instance directory and cannot be empty, start with /, or contain |";
-        }
-        {
-          assertion = lib.all (name: builtins.match "[A-Za-z_][A-Za-z0-9_]*" name != null) (
-            lib.concatMap (app: lib.attrNames app.shared) (lib.attrValues cfg.apps)
-          );
-          message = "modules.multi-instance.apps: `shared` keys must be valid environment variable names";
-        }
-        {
-          assertion = lib.all (value: !lib.hasPrefix "/" value && !lib.hasInfix "|" value && value != "") (
-            lib.concatMap (app: lib.attrValues app.shared) (lib.attrValues cfg.apps)
-          );
-          message = "modules.multi-instance.apps: `shared` values are paths relative to the state key's shared root and cannot be empty, start with /, or contain |";
         }
       ];
     }
