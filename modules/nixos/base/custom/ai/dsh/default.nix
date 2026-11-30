@@ -108,8 +108,11 @@ let
   # 只在 modality 缺失时按名字判。上游发布含该修复的版本后，删掉本绑定并把两处
   # 引用改回 nur 包。
   modlensPatched = nur-DataEraserC.packages.${pkgs.system}.modlens.overrideAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      patch --no-backup-if-mismatch -p1 < ${./modlens-mimo-gate.patch}
+    # The wrapper derivation has no source (dontUnpack = 1); patch the
+    # installed module tree instead of postPatch.
+    postInstall = (old.postInstall or "") + ''
+      modlensRoot=$out/lib/node_modules/@liustack/modlens
+      patch --no-backup-if-mismatch -p1 -d "$modlensRoot" < ${./modlens-mimo-gate.patch}
     '';
   });
 
