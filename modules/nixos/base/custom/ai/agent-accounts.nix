@@ -551,6 +551,20 @@ let
       ];
     };
 
+    # Headless ACP bridge for the open-source Box-Agent. Its own state key
+    # keeps the login/session store independent from both the desktop
+    # `xiaohuanxiong` app and the `xiaohuanxiong-acp` bridge. CLI-only.
+    box-agent-acp = {
+      stateDirectoryKey = "box-agent-acp";
+      paths = [ ".box-agent" ];
+      persist = [
+        {
+          directory = ".box-agent";
+          mode = "0700";
+        }
+      ];
+    };
+
     # The MobileClaw ACP bridge keeps the engine's whole XDG tree plus its
     # own engine.json and login token store under ~/.mobileclaw-acp (see
     # modules.mobileclaw-acp). A separate stateDirectoryKey keeps ACP accounts

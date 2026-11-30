@@ -434,6 +434,58 @@ in
       }
     ) (lib.range 1 2);
   };
+  # Box Agent ACP: headless Go bridge over the source-built open-source
+  # Box-Agent runtime. No Martty TUI, so the bridge binary itself is the PTY
+  # root; `processExecutables` must name only that binary. Login is one-time
+  # per instance via `multi-instance box-agent-acp N --login-code <code>`.
+  # The bridge publishes `model` and `permission_mode` config options; the
+  # latter maps to Box-Agent's `_meta.permission_mode` (Standard/Extended/Full).
+  modules.webmux.acpAgents.box-agent-acp = {
+    title = "Box Agent ACP";
+    icon = "terminal";
+    processExecutables = [ "box-agent-acp" ];
+    commands = [
+      {
+        match = [ "box-agent-acp" ];
+        acp = [
+          "box-agent-acp"
+          "--acp"
+        ];
+        resume = [
+          "box-agent-acp"
+          "--acp"
+          "--resume"
+        ];
+      }
+    ]
+    ++ map (
+      instance:
+      let
+        instanceName = toString instance;
+      in
+      {
+        match = [
+          "multi-instance"
+          "box-agent-acp"
+          instanceName
+        ];
+        acp = [
+          "multi-instance"
+          "box-agent-acp"
+          instanceName
+          "--acp"
+        ];
+        resume = [
+          "multi-instance"
+          "box-agent-acp"
+          instanceName
+          "--acp"
+          "--resume"
+        ];
+        launcher = "bwrap";
+      }
+    ) (lib.range 1 2);
+  };
   # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
   # from the desktop deb fully headless (one engine per --acp run on
   # loopback behind a per-run token) and speaks ACP over stdio; Martty is
@@ -701,6 +753,7 @@ in
   modules.autoclaw-intl.enable = true;
   modules.xiaohuanxiong.enable = true;
   modules.xiaohuanxiong-acp.enable = true;
+  modules.box-agent-acp.enable = true;
   modules.mobileclaw.enable = true;
   modules.mobileclaw-acp.enable = true;
   modules.qwenwork.enable = true;
