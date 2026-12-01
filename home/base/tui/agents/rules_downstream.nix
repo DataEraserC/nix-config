@@ -13,6 +13,7 @@ let
   # Fork-specific AI contribution attribution. It lives in a downstream file
   # upstream does not carry (agents/global-rules_downstream.md), so project it
   # separately with alwaysApply so it is in every CodeBuddy session.
+  downstreamPath = "${config.home.homeDirectory}/nix-config/agents/global-rules_downstream.md";
   downstreamRules = builtins.readFile ../../../../agents/global-rules_downstream.md;
 in
 {
@@ -26,5 +27,17 @@ in
 
       ${downstreamRules}
     '';
+
+    # dsh loads every entry in instructionFileCandidates (default
+    # ["AGENTS.md","CLAUDE.md"]) rather than the first match, so the fork rule
+    # rides the CLAUDE.md slot in both scopes dsh reads while AGENTS.md keeps
+    # carrying global-rules.md — no settings.yaml edit needed.
+    ".dsh/CLAUDE.md".source = config.lib.file.mkOutOfStoreSymlink downstreamPath;
+    ".agents/CLAUDE.md".source = config.lib.file.mkOutOfStoreSymlink downstreamPath;
   };
+
+  # opencode reads extra instruction files listed in opencode.json's
+  # `instructions`; project the downstream rule to a stable path it points at.
+  xdg.configFile."opencode/rules/global-rules_downstream.md".source =
+    config.lib.file.mkOutOfStoreSymlink downstreamPath;
 }
