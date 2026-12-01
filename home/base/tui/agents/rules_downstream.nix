@@ -11,9 +11,9 @@ let
   rules = "${config.home.homeDirectory}/nix-config/agents/global-rules.md";
 
   # Fork-specific AI contribution attribution. It lives in a downstream file
-  # upstream does not carry (agents/evals/global-rules_downstream.md), so
-  # project it separately with alwaysApply so it is in every CodeBuddy session.
-  downstreamRules = builtins.readFile ../../../../agents/evals/global-rules_downstream.md;
+  # upstream does not carry (agents/global-rules_downstream.md), so project it
+  # separately with alwaysApply so it is in every CodeBuddy session.
+  downstreamRules = builtins.readFile ../../../../agents/global-rules_downstream.md;
 in
 {
   home.file = {
