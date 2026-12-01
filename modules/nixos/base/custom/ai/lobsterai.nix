@@ -3,15 +3,20 @@
 # LobsterAI - NetEase Youdao's open-source desktop-grade AI agent.
 #
 # The derivation lives in nur-DataEraserC (pkgs/uncategorized-DataEraserC/
-# lobsterai-wrapper, which wraps lobsterai-unwrapped) but has no update script,
-# so its version tag is bumped by hand; this file only wires it up.
+# lobsterai-dsh-wrapper, which wraps lobsterai-dsh-unwrapped) but has no update
+# script, so its version tag is bumped by hand; this file only wires it up.
 # nur-DataEraserC exports no nixosModule for it, so the enable option below is
 # the only switch (there is no upstream module to import).
 #
+# Since 2026.11.27 upstream embeds the dsh engine (not OpenClaw); the bundled
+# dsh runtime lives inside the app and uses its own DSH_HOME, so it never
+# touches a system dsh install. (The openclaw build is still available as
+# lobsterai-openclaw-wrapper for the pre-switch version.)
+#
 # State lives in ~/.config/LobsterAI (Electron userData: lobsterai.sqlite with
-# sessions, SKILLs, dsh/ and openclaw/ runtimes, logs) and ~/lobsterai/project
-# (default working directory, created at startup). On a tmpfs root,
-# modules.agent-accounts preserves both.
+# sessions, SKILLs, dsh-profile/, logs) and ~/lobsterai/project (default working
+# directory, created at startup). On a tmpfs root, modules.agent-accounts
+# preserves both.
 #
 # Check
 #   command -v lobsterai   # GUI app, there is no --version CLI
@@ -31,7 +36,7 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [
-      nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.lobsterai-wrapper
+      nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.lobsterai-dsh-wrapper
     ];
   };
 }
