@@ -1,11 +1,14 @@
 # ===============================================================================
 #
-# Box Agent ACP - headless ACP bridge for the open-source Box-Agent.
+# Box Agent ACP - ACP bridge and Martty terminal UI for the open-source
+# Box-Agent.
 #
 # The derivation lives in nur-DataEraserC (pkgs/uncategorized-DataEraserC/
-# box-agent-acp). It installs only the `box-agent-acp` command; the source-built
-# Python runtime is injected at build time and is deliberately NOT installed
-# system-wide (same bin name). No Martty TUI is involved.
+# box-agent-acp). It installs `box-agent-acp` and `box-agent-acp-resume`; the
+# source-built Python runtime and Martty are injected at build time, and the
+# runtime is deliberately NOT installed system-wide (same bin name). The
+# terminal view is Martty (`node`), the chat view is `--acp`, and both share the
+# same agent session store.
 #
 # The bridge keeps its own agent home under ~/.box-agent in the instance HOME.
 # modules.agent-accounts gives each `multi-instance box-agent-acp N` account

@@ -434,16 +434,22 @@ in
       }
     ) (lib.range 1 2);
   };
-  # Box Agent ACP: headless Go bridge over the source-built open-source
-  # Box-Agent runtime. No Martty TUI, so the bridge binary itself is the PTY
-  # root; `processExecutables` must name only that binary. Login is one-time
-  # per instance via `multi-instance box-agent-acp N --login-code <code>`.
-  # The bridge publishes `model` and `permission_mode` config options; the
-  # latter maps to Box-Agent's `_meta.permission_mode` (Standard/Extended/Full).
+  # Box Agent ACP: Go bridge over the source-built open-source Box-Agent
+  # runtime, with the same Martty TUI as xiaohuanxiong-acp. `--acp` runs the
+  # stdio ACP server; `--resume` opens Martty on the same session. The TUI is
+  # the PTY root (node) and the bridge is its ACP child, so both stay in
+  # `processExecutables` for the Agent-tools panel and terminal→chat identity.
+  # Login is one-time per instance via
+  # `multi-instance box-agent-acp N --login-code <code>`.
+  # The bridge publishes `model`, `permission_mode` (Standard/Extended/Full)
+  # and `thought_level` config options.
   modules.webmux.acpAgents.box-agent-acp = {
     title = "Box Agent ACP";
     icon = "terminal";
-    processExecutables = [ "box-agent-acp" ];
+    processExecutables = [
+      "box-agent-acp"
+      "node"
+    ];
     commands = [
       {
         match = [ "box-agent-acp" ];
@@ -453,7 +459,6 @@ in
         ];
         resume = [
           "box-agent-acp"
-          "--acp"
           "--resume"
         ];
       }
@@ -479,7 +484,6 @@ in
           "multi-instance"
           "box-agent-acp"
           instanceName
-          "--acp"
           "--resume"
         ];
         launcher = "bwrap";
