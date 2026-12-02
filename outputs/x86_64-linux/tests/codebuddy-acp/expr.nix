@@ -93,6 +93,7 @@ in
     legacyAppKeyRemoved = !(builtins.hasAttr "codebuddy" cfg.modules.multi-instance.apps);
     inherit (accountApp) executable stateDirectoryKey;
     inherit stateRoot;
+    hideInstanceStore = cfg.modules.multi-instance.hideInstanceStore;
     instanceOneStatePath = "${stateRoot}/${accountApp.stateDirectoryKey}/1";
     paths = accountApp.paths;
     persist = persistedDirectories;

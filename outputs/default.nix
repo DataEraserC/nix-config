@@ -340,6 +340,8 @@ rec {
             ];
           }).config;
         pkgs = nixpkgs.legacyPackages.${system};
+        inherit lib;
+        outputs = { inherit nixosConfigurations; };
       };
     }
   );

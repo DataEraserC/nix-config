@@ -230,8 +230,11 @@ let
     ];
     text = ''
       export MULTI_INSTANCE_SPEC=${spec}
-      export MULTI_INSTANCE_ROOT="$HOME/${cfg.stateRoot}"
+      export MULTI_INSTANCE_ROOT="''${MULTI_INSTANCE_ROOT:-$HOME/${cfg.stateRoot}}"
       export MULTI_INSTANCE_SHARED_ROOT=${lib.escapeShellArg cfg.sharedRoot}
+      export MULTI_INSTANCE_HIDE_STORE="''${MULTI_INSTANCE_HIDE_STORE:-${
+        if cfg.hideInstanceStore then "1" else "0"
+      }}"
     ''
     + builtins.readFile ./multi-instance.sh;
   };
@@ -315,6 +318,22 @@ in
         `<stateRoot>/<stateDirectoryKey>/<instance>`; a null
         `stateDirectoryKey` uses the app key. Owner-only: instances hold
         credentials and history.
+      '';
+    };
+
+    hideInstanceStore = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Replace the instance store with a tmpfs inside the sandbox, so one
+        account cannot see another's state. Set to false to bind the host store
+        at its real path: useful for debugging this launcher and for a launcher
+        started inside another launcher, whose state then lands on the host.
+
+        Runtime override `MULTI_INSTANCE_HIDE_STORE=0` wins over this default.
+        WARNING: false weakens isolation — every instance can read and write
+        every other instance's credentials, and the read-only guarantee of
+        `pair` can be bypassed. Keep true on multi-account hosts.
       '';
     };
 

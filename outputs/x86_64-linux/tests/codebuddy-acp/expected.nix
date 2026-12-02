@@ -41,6 +41,7 @@ in
     executable = "codebuddy-acp";
     stateDirectoryKey = "codebuddy";
     stateRoot = ".local/state/multi-instance";
+    hideInstanceStore = true;
     instanceOneStatePath = ".local/state/multi-instance/codebuddy/1";
     paths = [
       ".codebuddy"

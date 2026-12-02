@@ -1,5 +1,7 @@
 {
   config,
+  lib,
+  outputs,
   pkgs,
 }:
 let
@@ -44,6 +46,16 @@ let
       done
       return 1
     }
+    find_flagarg() {
+      local flag=$1 want=$2 i
+      for ((i = 0; i < ''${#args[@]}; i++)); do
+        if [ "''${args[$i]}" = "$flag" ] && [ "''${args[$((i + 1))]:-}" = "$want" ]; then
+          printf '%s\n' "$i"
+          return 0
+        fi
+      done
+      return 1
+    }
 
     case "''${BWRAP_CASE:?BWRAP_CASE must name the expected invocation}" in
       canonical-1 | canonical-8 | legacy-1)
@@ -71,6 +83,26 @@ let
         test "$2" = "--user-data-dir=$MULTI_INSTANCE_ROOT/trae-cn/profile/data"
         test "$3" = --inspect
         ;;
+      hide-on)
+        test -n "$(find_flagarg --tmpfs "$MULTI_INSTANCE_ROOT")"
+        if find_mount --bind "$MULTI_INSTANCE_ROOT" "$MULTI_INSTANCE_ROOT"; then
+          exit 1
+        fi
+        ;;
+      hide-off)
+        test "$(find_mount --bind "$MULTI_INSTANCE_ROOT" "$MULTI_INSTANCE_ROOT")" = "$MULTI_INSTANCE_ROOT"
+        if find_flagarg --tmpfs "$MULTI_INSTANCE_ROOT" >/dev/null; then
+          exit 1
+        fi
+        test "$(find_index --bind "$HOME" "$HOME")" -lt \
+          "$(find_index --bind "$MULTI_INSTANCE_ROOT" "$MULTI_INSTANCE_ROOT")"
+        # data/env mounts create directories inside $root, so the store mount
+        # must also precede them or they would be shadowed (launcher comment).
+        if [ -n "$(find_flagarg --dir "$MULTI_INSTANCE_ROOT/codebuddy/1/env")" ]; then
+          test "$(find_index --bind "$MULTI_INSTANCE_ROOT" "$MULTI_INSTANCE_ROOT")" -lt \
+            "$(find_index --dir "$MULTI_INSTANCE_ROOT/codebuddy/1/env")"
+        fi
+        ;;
       *)
         exit 2
         ;;
@@ -79,12 +111,31 @@ let
     printf '%s\n' "$BWRAP_CASE" >> "$BWRAP_TRACE"
   '';
   launcher = ../../../../modules/nixos/base/custom/multi-instance/multi-instance.sh;
+  # Prints the wrapper's MULTI_INSTANCE_* export preamble: the only lines the
+  # wrapper adds to the launcher. Evaluated by the tests below so the fake
+  # bwrap stays first on PATH (the real wrapper prepends real bubblewrap).
+  wrapperExports = pkgs.writeText "wrapper-exports.sh" ''
+    sed -n '/^export MULTI_INSTANCE_/p' "$1"
+  '';
+  # The deployed wrapper: the launcher plus the four export lines Nix prepends.
+  # Tests below run it to prove runtime overrides survive those exports.
+  wrapper = lib.findFirst (p: (p.name or "") == "multi-instance") null (
+    outputs.nixosConfigurations.ai-niri.config.environment.systemPackages
+  );
+  wrapperOff = lib.findFirst (p: (p.name or "") == "multi-instance") null (
+    (outputs.nixosConfigurations.ai-niri.extendModules {
+      modules = [ { modules.multi-instance.hideInstanceStore = false; } ];
+    }).config.environment.systemPackages
+  );
 in
+assert wrapper != null && wrapperOff != null;
 pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
   {
     nativeBuildInputs = [
       pkgs.bash
       pkgs.coreutils
+      wrapper
+      wrapperOff
       fakeCodeBuddy
       fakeCodeArts
       fakeTrae
@@ -109,7 +160,55 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
     BWRAP_CASE=alias-default ${pkgs.bash}/bin/bash ${launcher} codearts-old compat --version
     BWRAP_CASE=trae-cn ${pkgs.bash}/bin/bash ${launcher} trae-cn profile --inspect
 
-    expected=$(printf 'canonical-1\ncanonical-8\nlegacy-1\ncodearts\nalias-default\ntrae-cn')
+    BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    BWRAP_CASE=hide-off env MULTI_INSTANCE_HIDE_STORE=0 \
+      ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    # errexit stays active inside an `if` condition, and the launcher itself runs
+    # set -euo pipefail, so its intended exit 2 would abort the builder there.
+    # Disable errexit just for the negative case and assert the exit status.
+    set +e
+    env MULTI_INSTANCE_HIDE_STORE=yes ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    rc=$?
+    set -e
+    if [ "$rc" -ne 2 ]; then
+      echo "invalid MULTI_INSTANCE_HIDE_STORE accepted (exit $rc)" >&2
+      exit 1
+    fi
+
+    # The deployed wrapper prepends the real bubblewrap to PATH, which would
+    # shadow the fake bwrap. Evaluate the wrapper's own export preamble (the
+    # lines under test) and run the launcher with the fake still first on PATH.
+    # 1) Nix default hide=1 reaches the launcher even with the env var unset.
+    (
+      unset MULTI_INSTANCE_HIDE_STORE
+      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
+      export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
+      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    )
+    # 2) Runtime override beats the Nix default without a rebuild.
+    (
+      export MULTI_INSTANCE_HIDE_STORE=0
+      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
+      export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
+      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    )
+    # 3) Nix default hide=0 when the option is false.
+    (
+      unset MULTI_INSTANCE_HIDE_STORE
+      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapperOff}/bin/multi-instance)"
+      export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
+      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    )
+    # 4) An explicit root survives the wrapper's export (nested launchers).
+    (
+      export MULTI_INSTANCE_ROOT="$PWD/other-state"
+      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
+      export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
+      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    )
+    test -d "$PWD/other-state/codebuddy/1/.codebuddy"
+
+    expected=$(printf 'canonical-1\ncanonical-8\nlegacy-1\ncodearts\nalias-default\ntrae-cn\nhide-on\nhide-off\nhide-on\nhide-off\nhide-off\nhide-on')
     test "$(cat "$BWRAP_TRACE")" = "$expected"
 
     test -d "$MULTI_INSTANCE_ROOT/codebuddy/1/.codebuddy"

@@ -11,6 +11,9 @@
 #   MULTI_INSTANCE_SHARED_ROOT  read-only files to inject into every instance
 #                               of a state key, laid out as
 #                               <shared-root>/<state-key>/<path relative to $HOME>
+#   MULTI_INSTANCE_HIDE_STORE   "1" (default) hides the instance store behind a
+#                               tmpfs; "0" binds the host store at its real
+#                               path for debugging and nested launchers
 # bubblewrap and coreutils are on PATH via the wrapper's runtimeInputs.
 #
 # Each path on the line is a location the program hardcodes under $HOME with no
@@ -42,6 +45,14 @@
 # GUI app's login (a bridge reading the GUI's token file) instead of holding
 # its own: the GUI instance logs in, the paired CLI instance of the same
 # number follows. Read-only, because the path belongs to the other app.
+#
+# By default the whole instance store is a tmpfs inside the sandbox, so an
+# instance never sees another's state and a launcher started inside another
+# launcher gets an empty store. With MULTI_INSTANCE_HIDE_STORE=0 the host store
+# is bound at its real path instead: visible and writable, which makes bugs in
+# this launcher and in multi-opened programs inspectable and lets a nested
+# launcher persist its state. That mode weakens isolation; keep the default on
+# hosts that really do run several accounts at once.
 #
 # A state path hides everything under it, including config files deployed into
 # $HOME by another module (e.g. an agent's global rules at
@@ -146,6 +157,17 @@ root=${MULTI_INSTANCE_ROOT:-$HOME/.local/state/multi-instance}
 dir=$root/$state_key/$instance
 mkdir -p "$dir"
 
+# Only the two documented values; a typo must not silently pick the wrong
+# isolation mode.
+hide_store=${MULTI_INSTANCE_HIDE_STORE:-1}
+case $hide_store in
+  0 | 1) ;;
+  *)
+    echo "multi-instance: MULTI_INSTANCE_HIDE_STORE must be 0 or 1, got: $hide_store" >&2
+    exit 2
+    ;;
+esac
+
 mounts=()
 for rel in "${paths[@]}"; do
   # Owner-only: some programs (Raccoon Work) refuse a profile directory that
@@ -168,9 +190,20 @@ for src in "$shared_dir"/**; do
   shared_mounts+=(--ro-bind "$src" "$HOME/$rel")
 done
 
+# How the instance store appears inside the sandbox. Keep this mount after the
+# HOME and /tmp mounts and before data/env/pair mounts: data mounts create
+# directories inside $root, and pair sources are resolved from the host tree.
+# --dir makes the destination exist when $root lives under a tmpfs-covered path.
+root_mount=()
+case $hide_store in
+  1) root_mount=(--tmpfs "$root") ;;
+  0) root_mount=(--dir "$root" --bind "$root" "$root") ;;
+esac
+
 # The same directory under a per-instance path, for the user data directory
 # whose name the program's single-instance lock is derived from; see the header.
-# It is created inside the tmpfs below, so it exists nowhere on the host.
+# It lives inside the instance-store mount below: a tmpfs by default, or the
+# host store when MULTI_INSTANCE_HIDE_STORE=0.
 data_mounts=()
 data_args=()
 if [ -n "$data" ]; then
@@ -180,7 +213,7 @@ fi
 
 # Environment variables naming per-instance directories; see the header. Each
 # directory is mounted inside the sandbox at $dir/env/VAR, because the instance
-# store is tmpfs there, and VAR points at that path.
+# store has a dedicated mount there, and VAR points at that path.
 env_mounts=()
 env_args=()
 if [ ${#env_dirs[@]} -gt 0 ]; then
@@ -249,7 +282,7 @@ exec bwrap \
   "${cwd[@]}" \
   "${mounts[@]}" \
   "${shared_mounts[@]}" \
-  --tmpfs "$root" \
+  "${root_mount[@]}" \
   "${data_mounts[@]}" \
   "${env_mounts[@]}" \
   "${paired_mounts[@]}" \
