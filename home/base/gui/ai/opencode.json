@@ -1,7 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "shell": "nu",
-  "instructions": ["~/.config/opencode/rules/global-rules_downstream.md"],
   "provider": {
     "agentrouter-openai": {
       "npm": "@ai-sdk/openai-compatible",

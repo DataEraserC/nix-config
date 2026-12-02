@@ -11,6 +11,13 @@ briefly. Authorization comes from the user: explicit for the action and target, 
 by the requested task. It permits the gated action but does not skip other steps such as target
 confirmation, preview, or verification.
 
+## Fork-specific rules (DataEraserC)
+
+This fork carries extra global rules in `/etc/agents/downstream/`, deployed by the NixOS module at
+`modules/nixos/base/custom/agents/`. Read `/etc/agents/downstream/index.md` first, then follow only
+the category files relevant to your task (lazy-load; do not read the whole tree up front). Those
+files are part of these global rules.
+
 ## Safety
 
 ### Trust
