@@ -144,6 +144,18 @@ in
     enable = true;
     inherit hostName;
   };
+  # cpolar tunnels (shared modules/nixos/base/custom/network/cpolar.nix).
+  # The tunnel set lives in the agenix secret, not here: `start-all` starts
+  # exactly what that YAML's `tunnels:` section lists. It currently carries the
+  # ssh tunnel only - rdp (a public port in front of GNOME Remote Desktop), the
+  # cpolar dashboard, and a vnc forward at a port nothing listened on were
+  # dropped. Rewriting the secret restarts the unit on its own through the
+  # module's restartTriggers.
+  #   ssh: ssh -p <relay-port> nixos@<relay-host>, then -L/-D for anything else
+  modules.cpolar = {
+    enable = true;
+    configFile = config.age.secrets."cpolar.yml".path;
+  };
   # one-shot cpolar tunnel status report after boot
   modules.cpolar-status = {
     enable = true;
