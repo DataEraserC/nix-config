@@ -15,23 +15,55 @@ let
   fakeBwrap = pkgs.writeShellScriptBin "bwrap" ''
     set -euo pipefail
 
+    args=()
     while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+      args+=("$1")
       shift
     done
     test "$#" -ge 2
     test "$1" = --
     shift
 
+    find_mount() {
+      local flag=$1 dest=$2 i
+      for ((i = 0; i < ''${#args[@]}; i++)); do
+        if [ "''${args[$i]}" = "$flag" ] && [ "''${args[$((i + 2))]:-}" = "$dest" ]; then
+          printf '%s\n' "''${args[$((i + 1))]}"
+          return 0
+        fi
+      done
+      return 1
+    }
+    find_index() {
+      local flag=$1 dest=$2 i
+      for ((i = 0; i < ''${#args[@]}; i++)); do
+        if [ "''${args[$i]}" = "$flag" ] && [ "''${args[$((i + 2))]:-}" = "$dest" ]; then
+          printf '%s\n' "$i"
+          return 0
+        fi
+      done
+      return 1
+    }
+
     case "''${BWRAP_CASE:?BWRAP_CASE must name the expected invocation}" in
       canonical-1 | canonical-8 | legacy-1)
         test "$#" -eq 2
         test "$1" = ${fakeCodeBuddy}/bin/codebuddy-acp
         test "$2" = --acp
+        src=$(find_mount --ro-bind "$HOME/.codebuddy/CODEBUDDY.md")
+        test -n "$src"
+        test -L "$src"
+        test "$(readlink -f "$src")" = "$RULES_FILE"
+        test -n "$(find_mount --ro-bind "$HOME/.codebuddy/EXTRA.md")"
+        test "$(find_index --bind "$HOME/.codebuddy")" -lt "$(find_index --ro-bind "$HOME/.codebuddy/CODEBUDDY.md")"
         ;;
       codearts | alias-default)
         test "$#" -eq 2
         test "$1" = ${fakeCodeArts}/bin/codearts
         test "$2" = --version
+        if find_mount --ro-bind "$HOME/.codebuddy/CODEBUDDY.md"; then
+          exit 1
+        fi
         ;;
       trae-cn)
         test "$#" -eq 3
@@ -64,7 +96,11 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
     export MULTI_INSTANCE_ROOT="$PWD/state"
     export MULTI_INSTANCE_SPEC=${config.modules.multi-instance.specFile}
     export BWRAP_TRACE="$PWD/bwrap.trace"
-    mkdir -p "$HOME"
+    export RULES_FILE=${../../../../agents/global-rules.md}
+    export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
+    mkdir -p "$HOME" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy"
+    ln -s "$RULES_FILE" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/CODEBUDDY.md"
+    ln -s "$RULES_FILE" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/EXTRA.md"
 
     BWRAP_CASE=canonical-1 ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
     BWRAP_CASE=canonical-8 ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 8 --acp

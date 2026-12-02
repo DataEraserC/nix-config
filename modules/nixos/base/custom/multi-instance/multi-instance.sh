@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Run one program under bubblewrap with a per-instance state directory.
 #
-# This file holds no program-specific data. Nix supplies the two inputs it
-# needs from modules.multi-instance:
-#   MULTI_INSTANCE_SPEC  one "cli-key|executable|state-key|path|path..." line
-#                        per canonical app or compatibility alias, with state
-#                        paths relative to $HOME
-#   MULTI_INSTANCE_ROOT  instance store, one directory per
-#                        <state-key>/<instance>
+# This file holds no program-specific data. Nix supplies the inputs it needs
+# from modules.multi-instance:
+#   MULTI_INSTANCE_SPEC         one "cli-key|executable|state-key|path|path..."
+#                               line per canonical app or compatibility alias,
+#                               with state paths relative to $HOME
+#   MULTI_INSTANCE_ROOT         instance store, one directory per
+#                               <state-key>/<instance>
+#   MULTI_INSTANCE_SHARED_ROOT  read-only files to inject into every instance
+#                               of a state key, laid out as
+#                               <shared-root>/<state-key>/<path relative to $HOME>
 # bubblewrap and coreutils are on PATH via the wrapper's runtimeInputs.
 #
 # Each path on the line is a location the program hardcodes under $HOME with no
@@ -39,6 +42,17 @@
 # GUI app's login (a bridge reading the GUI's token file) instead of holding
 # its own: the GUI instance logs in, the paired CLI instance of the same
 # number follows. Read-only, because the path belongs to the other app.
+#
+# A state path hides everything under it, including config files deployed into
+# $HOME by another module (e.g. an agent's global rules at
+# ~/.codebuddy/CODEBUDDY.md). For files that must be visible in every instance,
+# NixOS places them under <shared-root>/<state-key>/<path relative to $HOME> and
+# this launcher binds each one read-only at the matching $HOME path, after the
+# per-instance state mounts. Sources are deployment facts in /etc, not writable
+# state: instances share the file but cannot change it. The target's parent
+# directory must come from one of the app's `paths`, otherwise bwrap has no
+# directory to mount the file into. Keying by state key means aliases and
+# renamed apps inherit the same injection.
 #
 # /tmp is a fresh tmpfs per instance, not the host's: a program that derives a
 # lock or socket name from a state path gets the same name in every instance —
@@ -140,6 +154,20 @@ for rel in "${paths[@]}"; do
   mounts+=(--bind "$dir/$rel" "$HOME/$rel")
 done
 
+# Read-only deployment files for this state key. dotglob is required: the
+# targets live under dotted directories such as .codebuddy. nullglob keeps a
+# missing convention directory from producing a literal "**". Only files are
+# injected; directories are the app's own state and stay per-instance.
+shared_root=${MULTI_INSTANCE_SHARED_ROOT:-/etc/multi-instance/shared}
+shared_dir=$shared_root/$state_key
+shared_mounts=()
+shopt -s globstar nullglob dotglob
+for src in "$shared_dir"/**; do
+  [[ -f "$src" ]] || continue
+  rel=${src#"$shared_dir"/}
+  shared_mounts+=(--ro-bind "$src" "$HOME/$rel")
+done
+
 # The same directory under a per-instance path, for the user data directory
 # whose name the program's single-instance lock is derived from; see the header.
 # It is created inside the tmpfs below, so it exists nowhere on the host.
@@ -220,6 +248,7 @@ exec bwrap \
   "${tmp[@]}" \
   "${cwd[@]}" \
   "${mounts[@]}" \
+  "${shared_mounts[@]}" \
   --tmpfs "$root" \
   "${data_mounts[@]}" \
   "${env_mounts[@]}" \

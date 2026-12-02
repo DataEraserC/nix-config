@@ -231,6 +231,7 @@ let
     text = ''
       export MULTI_INSTANCE_SPEC=${spec}
       export MULTI_INSTANCE_ROOT="$HOME/${cfg.stateRoot}"
+      export MULTI_INSTANCE_SHARED_ROOT=${lib.escapeShellArg cfg.sharedRoot}
     ''
     + builtins.readFile ./multi-instance.sh;
   };
@@ -317,6 +318,19 @@ in
       '';
     };
 
+    sharedRoot = lib.mkOption {
+      type = lib.types.str;
+      default = "/etc/multi-instance/shared";
+      description = ''
+        Read-only root of files injected into every instance of a state key.
+        Layout: `<sharedRoot>/<stateDirectoryKey>/<path relative to $HOME>`.
+        NixOS deploys the tree with `environment.etc`; the launcher binds each
+        file read-only at the matching $HOME path after the per-instance
+        mounts, so a program cannot write through it. Unlike `pair`, this is a
+        deployment fact, not cross-account writable state.
+      '';
+    };
+
     apps = lib.mkOption {
       type = lib.types.attrsOf appType;
       default = { };
@@ -396,6 +410,10 @@ in
   config = lib.mkMerge [
     {
       assertions = [
+        {
+          assertion = lib.hasPrefix "/" cfg.sharedRoot;
+          message = "modules.multi-instance.sharedRoot: must be an absolute path";
+        }
         {
           assertion = lib.all (name: cfg.apps ? ${name} && cfg.apps.${name}.desktop != null) (
             lib.attrNames cfg.instances
