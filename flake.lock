@@ -8375,6 +8375,7 @@
         "vscode-remote-workaround": "vscode-remote-workaround",
         "vscode-server": "vscode-server",
         "wallpapers": "wallpapers",
+        "webmux-acp": "webmux-acp",
         "winpodx": "winpodx",
         "wpsFonts": "wpsFonts",
         "zcode-acp-native": "zcode-acp-native"
@@ -9887,6 +9888,30 @@
       "original": {
         "owner": "ryan4yin",
         "repo": "wallpapers",
+        "type": "github"
+      }
+    },
+    "webmux-acp": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796180847,
+        "narHash": "sha256-yM2gQDX0q2nKa5q5P9GPgKn73rNItmdiYClHOsmC/Ks=",
+        "owner": "desktop-tools-which-may-be-useful",
+        "repo": "webmux",
+        "rev": "35ea34d36164e75ab213f0d2148d93c7b002a4c7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "desktop-tools-which-may-be-useful",
+        "ref": "feat/external-acp-commands-v0.20.0",
+        "repo": "webmux",
         "type": "github"
       }
     },

@@ -4,10 +4,9 @@
 # agents (Claude Code, Codex, omp, ...) from another device:
 # https://github.com/mzdluo123/webmux
 #
-# The package comes from the DataEraserC NUR
-# (`nur-DataEraserC.legacyPackages.<system>.webmux-acp`); this module owns the
-# unit, the service account and the whole state layout, so no NUR module is
-# involved.
+# The package comes from the `webmux-acp` flake input (the downstream fork's
+# own packaging); this module owns the unit, the service account and the whole
+# state layout.
 #
 # Runs as the LOGIN user on purpose, not as a dedicated account: WebMux starts
 # every session as its own service user, so only the login user's HOME has the
@@ -85,7 +84,7 @@
   pkgs,
   utils,
   myvars,
-  nur-DataEraserC,
+  webmux-acp,
   ...
 }:
 let
@@ -279,10 +278,10 @@ in
 
     package = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
-      default = nur-DataEraserC.legacyPackages.${system}.webmux-acp or null;
+      default = webmux-acp.packages.${system}.webmux-acp or null;
       description = ''
-        WebMux package. Defaults to the ACP-capable test build from the pinned
-        DataEraserC NUR package set.
+        WebMux package. Defaults to the ACP-capable build from the pinned
+        `webmux-acp` flake input.
       '';
     };
 
@@ -364,7 +363,7 @@ in
     assertions = [
       {
         assertion = cfg.package != null;
-        message = "modules.webmux.package must be set when the service is enabled (the DataEraserC NUR is not providing `webmux-acp`).";
+        message = "modules.webmux.package must be set when the service is enabled (the `webmux-acp` flake input is not providing a package).";
       }
       {
         assertion = builtins.hasAttr cfg.user config.users.users;

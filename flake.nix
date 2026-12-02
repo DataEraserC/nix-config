@@ -523,6 +523,11 @@
     # Own projects consumed directly from their own flakes (packaging lives in
     # the project repo, not the NUR). deepseek-harness follows the root pin so
     # every bundle is built against the same kernel as the running harness.
+    webmux-acp = {
+      url = "github:desktop-tools-which-may-be-useful/webmux/feat/external-acp-commands-v0.20.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
+    };
     bas-remote = {
       url = "github:DataEraserC/bas-remote";
       inputs.nixpkgs.follows = "nixpkgs";
