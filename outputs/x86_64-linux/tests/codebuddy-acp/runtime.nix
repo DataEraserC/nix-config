@@ -122,20 +122,22 @@ let
   wrapper = lib.findFirst (p: (p.name or "") == "multi-instance") null (
     outputs.nixosConfigurations.ai-niri.config.environment.systemPackages
   );
-  wrapperOff = lib.findFirst (p: (p.name or "") == "multi-instance") null (
+  # A build with the module default (true): idols-ai sets false, so force the
+  # option back to its default to keep testing the default-value path.
+  wrapperDefault = lib.findFirst (p: (p.name or "") == "multi-instance") null (
     (outputs.nixosConfigurations.ai-niri.extendModules {
-      modules = [ { modules.multi-instance.hideInstanceStore = false; } ];
+      modules = [ { modules.multi-instance.hideInstanceStore = lib.mkForce true; } ];
     }).config.environment.systemPackages
   );
 in
-assert wrapper != null && wrapperOff != null;
+assert wrapper != null && wrapperDefault != null;
 pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
   {
     nativeBuildInputs = [
       pkgs.bash
       pkgs.coreutils
       wrapper
-      wrapperOff
+      wrapperDefault
       fakeCodeBuddy
       fakeCodeArts
       fakeTrae
@@ -178,37 +180,39 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
     # The deployed wrapper prepends the real bubblewrap to PATH, which would
     # shadow the fake bwrap. Evaluate the wrapper's own export preamble (the
     # lines under test) and run the launcher with the fake still first on PATH.
-    # 1) Nix default hide=1 reaches the launcher even with the env var unset.
+    # 1) The host's Nix value reaches the launcher with the env var unset.
+    #    idols-ai sets hideInstanceStore = false, so its wrapper bakes in 0.
     (
       unset MULTI_INSTANCE_HIDE_STORE
+      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
+      export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
+      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    )
+    # 2) Runtime override beats the Nix value without a rebuild: hide again.
+    (
+      export MULTI_INSTANCE_HIDE_STORE=1
       eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
       export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
       BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
     )
-    # 2) Runtime override beats the Nix default without a rebuild.
-    (
-      export MULTI_INSTANCE_HIDE_STORE=0
-      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
-      export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
-    )
-    # 3) Nix default hide=0 when the option is false.
+    # 3) A build with the module default (true) bakes in 1; extendModules keeps
+    #    the host's false from leaking into the default-value check.
     (
       unset MULTI_INSTANCE_HIDE_STORE
-      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapperOff}/bin/multi-instance)"
+      eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapperDefault}/bin/multi-instance)"
       export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
     )
     # 4) An explicit root survives the wrapper's export (nested launchers).
     (
       export MULTI_INSTANCE_ROOT="$PWD/other-state"
       eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
       export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
     )
     test -d "$PWD/other-state/codebuddy/1/.codebuddy"
 
-    expected=$(printf 'canonical-1\ncanonical-8\nlegacy-1\ncodearts\nalias-default\ntrae-cn\nhide-on\nhide-off\nhide-on\nhide-off\nhide-off\nhide-on')
+    expected=$(printf 'canonical-1\ncanonical-8\nlegacy-1\ncodearts\nalias-default\ntrae-cn\nhide-on\nhide-off\nhide-off\nhide-on\nhide-on\nhide-off')
     test "$(cat "$BWRAP_TRACE")" = "$expected"
 
     test -d "$MULTI_INSTANCE_ROOT/codebuddy/1/.codebuddy"

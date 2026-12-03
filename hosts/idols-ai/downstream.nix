@@ -813,6 +813,14 @@ in
     qwenwork = 2;
     codearts-agent = 2;
   };
+  # Debugging/nesting on this desktop: bind the host instance store at its
+  # real path inside the sandbox instead of hiding it behind a tmpfs, so
+  # sandboxed sessions can inspect sibling instances and a launcher started
+  # inside another launcher persists its state. Trade-off: instances can read
+  # and write each other's credentials and the read-only `pair` guarantee is
+  # bypassed — acceptable on this single-user machine. Runtime
+  # MULTI_INSTANCE_HIDE_STORE=1 restores the hiding per invocation.
+  modules.multi-instance.hideInstanceStore = false;
   # Group each program's launchers into one app-grid folder. Only the GNOME
   # variant has an app grid; the keys are GNOME dconf paths, so the other
   # variants have nothing to do with them.

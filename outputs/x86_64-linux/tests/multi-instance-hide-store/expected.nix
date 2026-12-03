@@ -1,8 +1,9 @@
 {
   defaultHides = true;
-  overrideHides = true;
+  hostOptsOut = true;
   stateRootUnchanged = true;
   specUnchanged = true;
   rootOverrideKept = true;
-  hideOverrideKept = true;
+  hostBakesZero = true;
+  defaultBakesOne = true;
 }

@@ -41,7 +41,9 @@ in
     executable = "codebuddy-acp";
     stateDirectoryKey = "codebuddy";
     stateRoot = ".local/state/multi-instance";
-    hideInstanceStore = true;
+    # idols-ai opts out of the tmpfs hiding (debugging/nesting); the module
+    # default stays true and is pinned by the multi-instance-hide-store test.
+    hideInstanceStore = false;
     instanceOneStatePath = ".local/state/multi-instance/codebuddy/1";
     paths = [
       ".codebuddy"
