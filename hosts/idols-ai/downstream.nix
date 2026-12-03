@@ -23,6 +23,99 @@ let
       exec ${pkgs.iputils}/bin/ping -c 1 -W 2 ${ip}
     '';
   };
+  # One wrapped account form: `multi-instance <app> <instance> <exe> [args]`.
+  # `launcher` names bwrap, the root process WebMux keeps so the chat view can
+  # switch back to the terminal.
+  instanceCommand =
+    {
+      app,
+      instance,
+      exe,
+      acpArgs ? [ "--acp" ],
+      resumeArgs ? [ "--resume" ],
+    }:
+    let
+      prefix = [
+        "multi-instance"
+        app
+        (toString instance)
+        exe
+      ];
+    in
+    {
+      match = prefix;
+      acp = prefix ++ acpArgs;
+      resume = prefix ++ resumeArgs;
+      launcher = "bwrap";
+    };
+
+  # WebMux renders one title per agent, so every account declared on one agent
+  # shows the same label in session lists. Declare one agent per account
+  # instead, titled "<title> <n>". The family's base key keeps the direct form
+  # (or account 1 when there is none) so hybrid-session records written before
+  # the split still resolve; the other accounts get "<key>-<n>".
+  acpAgentFamily =
+    {
+      key,
+      title,
+      icon ? "terminal",
+      processExecutables,
+      app,
+      exe,
+      acpArgs ? [ "--acp" ],
+      resumeArgs ? [ "--resume" ],
+      count,
+      direct ? [ ],
+      extraFirstCommands ? [ ],
+    }:
+    let
+      agent = agentTitle: commands: {
+        title = agentTitle;
+        inherit
+          icon
+          processExecutables
+          commands
+          ;
+      };
+      numbered = instance: {
+        name = "${key}-${toString instance}";
+        value = agent "${title} ${toString instance}" (
+          [
+            (instanceCommand {
+              inherit
+                app
+                exe
+                acpArgs
+                resumeArgs
+                instance
+                ;
+            })
+          ]
+          ++ lib.optionals (instance == 1) extraFirstCommands
+        );
+      };
+      firstCommands =
+        if direct == [ ] then
+          [
+            (instanceCommand {
+              inherit
+                app
+                exe
+                acpArgs
+                resumeArgs
+                ;
+              instance = 1;
+            })
+          ]
+          ++ extraFirstCommands
+        else
+          direct;
+    in
+    {
+      ${key} = agent (if direct == [ ] then "${title} 1" else title) firstCommands;
+    }
+    // lib.listToAttrs (map numbered (lib.range (if direct == [ ] then 2 else 1) count));
+
 in
 {
   # Boot-menu name for this generation. systemd-boot/lanzaboote builds the entry
@@ -217,492 +310,279 @@ in
   modules.webmux.enable = (svc "webmux").enable;
   modules.webmux.host = (svc "webmux").host;
   modules.webmux.port = (svc "webmux").port;
-  # Stable agent key with direct and wrapped command forms. The legacy
-  # `multi-instance codebuddy 1 codebuddy-acp` binding remains because launch-configs.json is
-  # seeded once; canonical accounts 1 through 8 all reuse the historical
-  # codebuddy/<instance> state directories. The title names the proxy, not the
-  # vendor CLI: plain `codebuddy` lacks ACP session/list, so only this -acp
-  # command actually supports the chat view.
-  modules.webmux.acpAgents.codebuddy-acp = {
-    title = "CodeBuddy ACP";
-    icon = "codebuddy";
-    # The proxy leads the list so the Agent-tools panel reports this host's
-    # actual agent process (the vendor CLI is optional here); the vendor TUI
-    # names stay in the set for terminal→chat process identity.
-    processExecutables = [
-      "codebuddy-acp"
-      "codebuddy"
-      "cbc"
-    ];
-    commands = [
-      {
-        match = [ "codebuddy-acp" ];
-        acp = [
-          "codebuddy-acp"
-          "--acp"
-        ];
-        resume = [
-          "codebuddy-acp"
-          "--resume"
-        ];
-      }
-      {
-        match = [
-          "multi-instance"
-          "codebuddy"
-          "1"
-          "codebuddy-acp"
-        ];
-        acp = [
-          "multi-instance"
-          "codebuddy"
-          "1"
-          "codebuddy-acp"
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "codebuddy"
-          "1"
-          "codebuddy-acp"
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "codebuddy-acp"
-          instanceName
-          "codebuddy-acp"
-        ];
-        acp = [
-          "multi-instance"
-          "codebuddy-acp"
-          instanceName
-          "codebuddy-acp"
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "codebuddy-acp"
-          instanceName
-          "codebuddy-acp"
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 8);
-  };
-  # Native Rust bridge over zcode-server. No TUI: the global form attaches to a
-  # desktop-managed server (or starts an on-demand one at ~/.zcode/server);
-  # each multi-instance form owns an instance-local server inside bwrap.
-  # Instances 1..8 are separate accounts: log in once per instance with
-  # `multi-instance zcode-cli N zcode-cli login` (same state key, so the CLI and this
-  # bridge share the instance's ~/.zcode). Each active instance
-  # costs one zcode-server + one CLI agent, and its sessions are isolated from
-  # the other instances.
-  modules.webmux.acpAgents.zcode-acp-native = lib.mkIf config.modules.zcode-acp-native.enable {
-    title = "ZCode ACP";
-    icon = "terminal";
-    processExecutables = [
-      "node"
-      "zcode-acp-native"
-    ];
-    commands = [
-      {
-        match = [ "zcode-acp-native" ];
-        acp = [
-          "zcode-acp-tui"
-          "--acp"
-        ];
-        # Hybrid switch opens Martty pointed at the same native bridge.
-        resume = [
-          "zcode-acp-tui"
-          "--resume"
-        ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "zcode-acp-native"
-          instanceName
-          "zcode-acp-tui"
-        ];
-        acp = [
-          "multi-instance"
-          "zcode-acp-native"
-          instanceName
-          "zcode-acp-tui"
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "zcode-acp-native"
-          instanceName
-          "zcode-acp-tui"
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 8);
-  };
-  # Qoder CN CLI, the terminal client of the Qoder CN desktop app. Only the
-  # wrapped forms are declared here: bare `qoderclicn` is already a built-in
-  # WebMux adapter (`qodercn`), and a declaration whose first matched argv names
-  # a built-in executable is dropped for shadowing it, so adding a direct form
-  # would delete this agent rather than extend it. Instances 1 and 2 match
-  # `desktopAccounts.qoder-cn`, each with its own ~/.qoder-cn login (log in once
-  # with `multi-instance qoderclicn N qoderclicn login`); the CLI serves ACP session/list, so
-  # the chat view finds and resumes the sessions the terminal form creates.
-  # International `qodercli` is packaged but off, like `modules.qoder`.
-  modules.webmux.acpAgents.qoder-cli-cn = {
-    title = "Qoder CLI CN ACP";
-    icon = "qoder";
-    processExecutables = [ "qoderclicn" ];
-    commands = map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "qoderclicn"
-          instanceName
-          "qoderclicn"
-        ];
-        acp = [
-          "multi-instance"
-          "qoderclicn"
-          instanceName
-          "qoderclicn"
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "qoderclicn"
-          instanceName
-          "qoderclicn"
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 2);
-  };
-  # Raccoon Work ACP: the Go bridge answers session/list and serves the Martty
-  # chat TUI under WebMux's PTY; `--acp` runs the stdio ACP server over plain
-  # pipes. Instances 1 and 2 match `desktopAccounts.xiaohuanxiong`; each keeps
-  # its own ~/.box-agent login (log in once with
-  # `multi-instance xiaohuanxiong-acp N xiaohuanxiong-acp --login`), and the TUI and chat view
-  # share the same session store. The bridge leads `processExecutables` so the
-  # Agent-tools panel reports the bridge's own path and version; the TUI
-  # process (Martty, node) stays in the set for terminal→chat process
-  # identity. `icon` must be a supported launch-config key.
-  modules.webmux.acpAgents.xiaohuanxiong-acp = {
-    title = "Raccoon Work ACP";
-    icon = "terminal";
-    processExecutables = [
-      "xiaohuanxiong-acp"
-      "node"
-    ];
-    commands = [
-      {
-        match = [ "xiaohuanxiong-acp" ];
-        acp = [
-          "xiaohuanxiong-acp"
-          "--acp"
-        ];
-        resume = [
-          "xiaohuanxiong-acp"
-          "--resume"
-        ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "xiaohuanxiong-acp"
-          instanceName
-          "xiaohuanxiong-acp"
-        ];
-        acp = [
-          "multi-instance"
-          "xiaohuanxiong-acp"
-          instanceName
-          "xiaohuanxiong-acp"
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "xiaohuanxiong-acp"
-          instanceName
-          "xiaohuanxiong-acp"
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 2);
-  };
-  # Box Agent ACP: Go bridge over the source-built open-source Box-Agent
-  # runtime, with the same Martty TUI as xiaohuanxiong-acp. `--acp` runs the
-  # stdio ACP server; `--resume` opens Martty on the same session. The TUI is
-  # the PTY root (node) and the bridge is its ACP child, so both stay in
-  # `processExecutables` for the Agent-tools panel and terminal→chat identity.
-  # Login is one-time per instance via
-  # `multi-instance box-agent-acp N box-agent-acp --login-code <code>`.
-  # The bridge publishes `model`, `permission_mode` (Standard/Extended/Full)
-  # and `thought_level` config options.
-  modules.webmux.acpAgents.box-agent-acp = {
-    title = "Box Agent ACP";
-    icon = "terminal";
-    processExecutables = [
-      "box-agent-acp"
-      "node"
-    ];
-    commands = [
-      {
-        match = [ "box-agent-acp" ];
-        acp = [
-          "box-agent-acp"
-          "--acp"
-        ];
-        resume = [
-          "box-agent-acp"
-          "--resume"
-        ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "box-agent-acp"
-          instanceName
-          "box-agent-acp"
-        ];
-        acp = [
-          "multi-instance"
-          "box-agent-acp"
-          instanceName
-          "box-agent-acp"
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "box-agent-acp"
-          instanceName
-          "box-agent-acp"
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 2);
-  };
-  # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
-  # from the desktop deb fully headless (one engine per --acp run on
-  # loopback behind a per-run token) and speaks ACP over stdio; Martty is
-  # the TUI for the bare/resume paths. Instances 1 and 2 match
-  # `desktopAccounts.mobileclaw` numbering but keep their own state under
-  # the "mobileclaw-acp" stateDirectoryKey (~/.mobileclaw-acp plus the
-  # desktop config dir for the engine's token fallback); the pair mount
-  # (`^mobileclaw:` in the multi-instance spec) follows the same-numbered
-  # desktop instance's login, so `--login` is only needed to override the
-  # account or when the paired GUI instance is logged out. The bridge leads
-  # `processExecutables` for the Agent-tools panel; the engine's node
-  # interpreter stays in the set for terminal→chat process identity.
-  modules.webmux.acpAgents.mobileclaw-acp = {
-    title = "MobileClaw ACP";
-    icon = "terminal";
-    processExecutables = [
-      "mobileclaw-acp"
-      "node"
-    ];
-    commands = [
-      {
-        match = [ "mobileclaw-acp" ];
-        acp = [
-          "mobileclaw-acp"
-          "--acp"
-        ];
-        resume = [
-          "mobileclaw-acp"
-          "--resume"
-        ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "mobileclaw-acp"
-          instanceName
-          "mobileclaw-acp"
-        ];
-        acp = [
-          "multi-instance"
-          "mobileclaw-acp"
-          instanceName
-          "mobileclaw-acp"
-          "--acp"
-        ];
-        resume = [
-          "multi-instance"
-          "mobileclaw-acp"
-          instanceName
-          "mobileclaw-acp"
-          "--resume"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 2);
-  };
-  # CodeArts ACP: the acp-enabled CLI overlay (nur-DataEraserC
-  # codearts-acp) runs the TUI, and the same binary serves `acp` with the
-  # launcher's QP command blacklist patched out. Both forms share
-  # ~/.codeartsdoer, so a login made in the TUI (portal flow, or the
-  # CODEARTS_CLI_AK/SK environment variables) authorizes the chat side too -
-  # the ACP auth gate runs before initialize, so log in through the TUI once
-  # before using the chat view, and headless ACP runs also need the
-  # workspace in the folderTrust list
-  # (`~/.codeartsdoer/cli-data/settings.json`) - the gate prefix-matches
-  # (`cwd.startsWith(entry + "/")`), so trusting `/home/nixos/Documents/code`
-  # once covers every project under it, and `folderTrust.enabled = false`
-  # skips the gate entirely. Sessions land in one
-  # opencode.db per state key, and the TUI resumes them with `--session`.
-  # The bare form is the global account; instances 1 and 2 keep their own
-  # state under the default "codearts-acp" stateDirectoryKey. The
-  # international variant below is the same kernel against a different
-  # regional portal, with six accounts. `icon` must be a supported
-  # launch-config key and WebMux has no codearts one, so use the terminal
-  # icon like the other vendor bridges without a built-in adapter.
-  modules.webmux.acpAgents.codearts-acp = lib.mkIf config.modules.codearts-acp.enable {
-    title = "CodeArts ACP";
-    icon = "terminal";
-    # The kernel is one process through two exec'd bash scripts (bin/codearts
-    # -> libexec/codearts/codearts -> libexec/codearts/bin/codearts), so the
-    # name webmux must match is the vendor ELF's basename "codearts", not the
-    # "codearts-acp" command name; WM-ACP-05 needs exactly one matching direct
-    # child of the launcher's bwrap for the terminal->chat switch.
-    processExecutables = [ "codearts" ];
-    commands = [
-      {
-        match = [ "codearts-acp" ];
-        acp = [
-          "codearts-acp"
-          "acp"
-        ];
-        resume = [
-          "codearts-acp"
-          "--session"
-        ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "codearts-acp"
-          instanceName
-          "codearts-acp"
-        ];
-        acp = [
-          "multi-instance"
-          "codearts-acp"
-          instanceName
-          "codearts-acp"
-          "acp"
-        ];
-        resume = [
-          "multi-instance"
-          "codearts-acp"
-          instanceName
-          "codearts-acp"
-          "--session"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 2);
-  };
-  modules.webmux.acpAgents.codearts-intl-acp = lib.mkIf config.modules.codearts-intl-acp.enable {
-    title = "CodeArts ACP International";
-    icon = "terminal";
-    # Same kernel process identity as codearts-acp: the intl ELF is also
-    # installed as libexec/codearts-intl/bin/codearts, so the matchable name
-    # is "codearts".
-    processExecutables = [ "codearts" ];
-    commands = [
-      {
-        match = [ "codearts-intl-acp" ];
-        acp = [
-          "codearts-intl-acp"
-          "acp"
-        ];
-        resume = [
-          "codearts-intl-acp"
-          "--session"
-        ];
-      }
-    ]
-    ++ map (
-      instance:
-      let
-        instanceName = toString instance;
-      in
-      {
-        match = [
-          "multi-instance"
-          "codearts-intl-acp"
-          instanceName
-          "codearts-intl-acp"
-        ];
-        acp = [
-          "multi-instance"
-          "codearts-intl-acp"
-          instanceName
-          "codearts-intl-acp"
-          "acp"
-        ];
-        resume = [
-          "multi-instance"
-          "codearts-intl-acp"
-          instanceName
-          "codearts-intl-acp"
-          "--session"
-        ];
-        launcher = "bwrap";
-      }
-    ) (lib.range 1 6);
-  };
+  modules.webmux.acpAgents = lib.mkMerge [
+    # Stable agent key with direct and wrapped command forms. The legacy
+    # `multi-instance codebuddy 1 codebuddy-acp` binding remains because
+    # launch-configs.json is seeded once; canonical accounts 1 through 8 all
+    # reuse the historical codebuddy/<instance> state directories. The title
+    # names the proxy, not the vendor CLI: plain `codebuddy` lacks ACP
+    # session/list, so only this -acp command actually supports the chat view.
+    (acpAgentFamily {
+      key = "codebuddy-acp";
+      title = "CodeBuddy ACP";
+      icon = "codebuddy";
+      # The proxy leads the list so the Agent-tools panel reports this host's
+      # actual agent process (the vendor CLI is optional here); the vendor TUI
+      # names stay in the set for terminal→chat process identity.
+      processExecutables = [
+        "codebuddy-acp"
+        "codebuddy"
+        "cbc"
+      ];
+      app = "codebuddy-acp";
+      exe = "codebuddy-acp";
+      count = 8;
+      direct = [
+        {
+          match = [ "codebuddy-acp" ];
+          acp = [
+            "codebuddy-acp"
+            "--acp"
+          ];
+          resume = [
+            "codebuddy-acp"
+            "--resume"
+          ];
+        }
+      ];
+      extraFirstCommands = [
+        (instanceCommand {
+          app = "codebuddy";
+          instance = 1;
+          exe = "codebuddy-acp";
+        })
+      ];
+    })
+    # Native Rust bridge over zcode-server. No TUI: the global form attaches to
+    # a desktop-managed server (or starts an on-demand one at ~/.zcode/server);
+    # each multi-instance form owns an instance-local server inside bwrap.
+    # Instances 1..8 are separate accounts: log in once per instance with
+    # `multi-instance zcode-cli N zcode-cli login` (same state key, so the CLI
+    # and this bridge share the instance's ~/.zcode). Each active instance
+    # costs one zcode-server + one CLI agent, and its sessions are isolated from
+    # the other instances.
+    (lib.mkIf config.modules.zcode-acp-native.enable (acpAgentFamily {
+      key = "zcode-acp-native";
+      title = "ZCode ACP";
+      processExecutables = [
+        "node"
+        "zcode-acp-native"
+      ];
+      app = "zcode-acp-native";
+      exe = "zcode-acp-tui";
+      count = 8;
+      direct = [
+        {
+          match = [ "zcode-acp-native" ];
+          acp = [
+            "zcode-acp-tui"
+            "--acp"
+          ];
+          # Hybrid switch opens Martty pointed at the same native bridge.
+          resume = [
+            "zcode-acp-tui"
+            "--resume"
+          ];
+        }
+      ];
+    }))
+    # Qoder CN CLI, the terminal client of the Qoder CN desktop app. Only the
+    # wrapped forms are declared here: bare `qoderclicn` is already a built-in
+    # WebMux adapter (`qodercn`), and a declaration whose first matched argv
+    # names a built-in executable is dropped for shadowing it, so adding a
+    # direct form would delete this agent rather than extend it. Instances 1 and
+    # 2 match `desktopAccounts.qoder-cn`, each with its own ~/.qoder-cn login
+    # (log in once with `multi-instance qoderclicn N qoderclicn login`); the CLI
+    # serves ACP session/list, so the chat view finds and resumes the sessions
+    # the terminal form creates. International `qodercli` is packaged but off,
+    # like `modules.qoder`.
+    (acpAgentFamily {
+      key = "qoder-cli-cn";
+      title = "Qoder CLI CN ACP";
+      icon = "qoder";
+      processExecutables = [ "qoderclicn" ];
+      app = "qoderclicn";
+      exe = "qoderclicn";
+      count = 2;
+    })
+    # Raccoon Work ACP: the Go bridge answers session/list and serves the Martty
+    # chat TUI under WebMux's PTY; `--acp` runs the stdio ACP server over plain
+    # pipes. Instances 1 and 2 match `desktopAccounts.xiaohuanxiong`; each keeps
+    # its own ~/.box-agent login (log in once with
+    # `multi-instance xiaohuanxiong-acp N xiaohuanxiong-acp --login`), and the
+    # TUI and chat view share the same session store. The bridge leads
+    # `processExecutables` so the Agent-tools panel reports the bridge's own path
+    # and version; the TUI process (Martty, node) stays in the set for
+    # terminal→chat process identity. `icon` must be a supported launch-config
+    # key.
+    (acpAgentFamily {
+      key = "xiaohuanxiong-acp";
+      title = "Raccoon Work ACP";
+      processExecutables = [
+        "xiaohuanxiong-acp"
+        "node"
+      ];
+      app = "xiaohuanxiong-acp";
+      exe = "xiaohuanxiong-acp";
+      count = 2;
+      direct = [
+        {
+          match = [ "xiaohuanxiong-acp" ];
+          acp = [
+            "xiaohuanxiong-acp"
+            "--acp"
+          ];
+          resume = [
+            "xiaohuanxiong-acp"
+            "--resume"
+          ];
+        }
+      ];
+    })
+    # Box Agent ACP: Go bridge over the source-built open-source Box-Agent
+    # runtime, with the same Martty TUI as xiaohuanxiong-acp. `--acp` runs the
+    # stdio ACP server; `--resume` opens Martty on the same session. The TUI is
+    # the PTY root (node) and the bridge is its ACP child, so both stay in
+    # `processExecutables` for the Agent-tools panel and terminal→chat identity.
+    # Login is one-time per instance via
+    # `multi-instance box-agent-acp N box-agent-acp --login-code <code>`.
+    # The bridge publishes `model`, `permission_mode` (Standard/Extended/Full)
+    # and `thought_level` config options.
+    (acpAgentFamily {
+      key = "box-agent-acp";
+      title = "Box Agent ACP";
+      processExecutables = [
+        "box-agent-acp"
+        "node"
+      ];
+      app = "box-agent-acp";
+      exe = "box-agent-acp";
+      count = 2;
+      direct = [
+        {
+          match = [ "box-agent-acp" ];
+          acp = [
+            "box-agent-acp"
+            "--acp"
+          ];
+          resume = [
+            "box-agent-acp"
+            "--resume"
+          ];
+        }
+      ];
+    })
+    # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
+    # from the desktop deb fully headless (one engine per --acp run on
+    # loopback behind a per-run token) and speaks ACP over stdio; Martty is
+    # the TUI for the bare/resume paths. Instances 1 and 2 match
+    # `desktopAccounts.mobileclaw` numbering but keep their own state under
+    # the "mobileclaw-acp" stateDirectoryKey (~/.mobileclaw-acp plus the
+    # desktop config dir for the engine's token fallback); the pair mount
+    # (`^mobileclaw:` in the multi-instance spec) follows the same-numbered
+    # desktop instance's login, so `--login` is only needed to override the
+    # account or when the paired GUI instance is logged out. The bridge leads
+    # `processExecutables` for the Agent-tools panel; the engine's node
+    # interpreter stays in the set for terminal→chat process identity.
+    (acpAgentFamily {
+      key = "mobileclaw-acp";
+      title = "MobileClaw ACP";
+      processExecutables = [
+        "mobileclaw-acp"
+        "node"
+      ];
+      app = "mobileclaw-acp";
+      exe = "mobileclaw-acp";
+      count = 2;
+      direct = [
+        {
+          match = [ "mobileclaw-acp" ];
+          acp = [
+            "mobileclaw-acp"
+            "--acp"
+          ];
+          resume = [
+            "mobileclaw-acp"
+            "--resume"
+          ];
+        }
+      ];
+    })
+    # CodeArts ACP: the acp-enabled CLI overlay (nur-DataEraserC
+    # codearts-acp) runs the TUI, and the same binary serves `acp` with the
+    # launcher's QP command blacklist patched out. Both forms share
+    # ~/.codeartsdoer, so a login made in the TUI (portal flow, or the
+    # CODEARTS_CLI_AK/SK environment variables) authorizes the chat side too -
+    # the ACP auth gate runs before initialize, so log in through the TUI once
+    # before using the chat view, and headless ACP runs also need the
+    # workspace in the folderTrust list
+    # (`~/.codeartsdoer/cli-data/settings.json`) - the gate prefix-matches
+    # (`cwd.startsWith(entry + "/")`), so trusting `/home/nixos/Documents/code`
+    # once covers every project under it, and `folderTrust.enabled = false`
+    # skips the gate entirely. Sessions land in one
+    # opencode.db per state key, and the TUI resumes them with `--session`.
+    # The bare form is the global account; instances 1 and 2 keep their own
+    # state under the default "codearts-acp" stateDirectoryKey. The
+    # international variant below is the same kernel against a different
+    # regional portal, with six accounts. `icon` must be a supported
+    # launch-config key and WebMux has no codearts one, so use the terminal
+    # icon like the other vendor bridges without a built-in adapter.
+    (lib.mkIf config.modules.codearts-acp.enable (acpAgentFamily {
+      key = "codearts-acp";
+      title = "CodeArts ACP";
+      # The kernel is one process through two exec'd bash scripts (bin/codearts
+      # -> libexec/codearts/codearts -> libexec/codearts/bin/codearts), so the
+      # name webmux must match is the vendor ELF's basename "codearts", not the
+      # "codearts-acp" command name; WM-ACP-05 needs exactly one matching direct
+      # child of the launcher's bwrap for the terminal->chat switch.
+      processExecutables = [ "codearts" ];
+      app = "codearts-acp";
+      exe = "codearts-acp";
+      count = 2;
+      acpArgs = [ "acp" ];
+      resumeArgs = [ "--session" ];
+      direct = [
+        {
+          match = [ "codearts-acp" ];
+          acp = [
+            "codearts-acp"
+            "acp"
+          ];
+          resume = [
+            "codearts-acp"
+            "--session"
+          ];
+        }
+      ];
+    }))
+    (lib.mkIf config.modules.codearts-intl-acp.enable (acpAgentFamily {
+      key = "codearts-intl-acp";
+      title = "CodeArts ACP International";
+      # Same kernel process identity as codearts-acp: the intl ELF is also
+      # installed as libexec/codearts-intl/bin/codearts, so the matchable name
+      # is "codearts".
+      processExecutables = [ "codearts" ];
+      app = "codearts-intl-acp";
+      exe = "codearts-intl-acp";
+      count = 6;
+      acpArgs = [ "acp" ];
+      resumeArgs = [ "--session" ];
+      direct = [
+        {
+          match = [ "codearts-intl-acp" ];
+          acp = [
+            "codearts-intl-acp"
+            "acp"
+          ];
+          resume = [
+            "codearts-intl-acp"
+            "--session"
+          ];
+        }
+      ];
+    }))
+  ];
+
   # opencode2api gateway, bound to 0.0.0.0:1101 (API) and 0.0.0.0:1102 (WebUI).
   modules.opencode2api.enable = (svc "opencode2api").enable;
   modules.opencode2api.port = (svc "opencode2api").port;
