@@ -5,9 +5,8 @@
 # Registers the rules kept in ./rules as entries of the `modules.agent-docs`
 # generator (modules/nixos/base/custom/agents/) under the `downstream/`
 # namespace, keeping the historical /etc/agents/downstream/ path. This module
-# holds only data and metadata; generation and installation belong to the
-# generator. Enabling this module without the generator warns instead of
-# deploying anything.
+# holds only data and metadata; generation, installation, and the
+# generator-disabled warning belong to the generator.
 # ===============================================================================
 {
   config,
@@ -51,10 +50,5 @@ in
         body = ./rules/workspace/concurrent-edits.md;
       };
     };
-
-    warnings = lib.optional (!config.modules.agent-docs.enable) (
-      "modules.agent-docs-downstream is enabled and registered the fork-only rules, "
-      + "but modules.agent-docs.enable is false: nothing is generated or installed."
-    );
   };
 }

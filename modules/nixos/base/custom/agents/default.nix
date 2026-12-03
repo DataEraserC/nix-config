@@ -112,16 +112,34 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    # Root index header: the tree-wide reading contract, owned by the
-    # generator; registrants own their namespace subtrees.
-    modules.agent-docs.entries.".".body = lib.mkDefault ''
-      Machine-wide agent documentation, generated from the `modules.agent-docs`
-      registry in the nix-config repository. Read this index first, then open
-      only the files relevant to your task; do not load the whole tree up front.
-    '';
+  config = {
+    # Registrants write entries unconditionally; without the generator nothing
+    # is built. Warn generically so any data module is covered, not just the
+    # fork rules.
+    warnings =
+      lib.optional (cfg.entries != { } && !cfg.enable)
+        "modules.agent-docs: ${toString (lib.length (lib.attrNames cfg.entries))} entries are registered but modules.agent-docs.enable is false: nothing is generated or installed.";
 
-    assertions = [
+    modules.agent-docs = lib.mkIf cfg.enable {
+      # Root index header: the tree-wide reading contract, owned by the
+      # generator; registrants own their namespace subtrees.
+      entries.".".body = lib.mkDefault ''
+        Machine-wide agent documentation, generated from the `modules.agent-docs`
+        registry in the nix-config repository. Read this index first, then open
+        only the files relevant to your task; do not load the whole tree up front.
+      '';
+
+      package =
+        pkgs.runCommand "agent-docs"
+          {
+            nativeBuildInputs = [ pkgs.python3 ];
+          }
+          ''
+            python3 ${./builder/build.py} --manifest ${manifest} --out $out
+          '';
+    };
+
+    assertions = lib.mkIf cfg.enable [
       {
         assertion = lib.hasPrefix "/etc/" cfg.target && !(lib.hasSuffix "/" cfg.target);
         message = "modules.agent-docs.target must be an absolute path under /etc/ without a trailing slash";
@@ -140,15 +158,8 @@ in
       }
     ];
 
-    modules.agent-docs.package =
-      pkgs.runCommand "agent-docs"
-        {
-          nativeBuildInputs = [ pkgs.python3 ];
-        }
-        ''
-          python3 ${./builder/build.py} --manifest ${manifest} --out $out
-        '';
-
-    environment.etc."${lib.removePrefix "/etc/" cfg.target}".source = cfg.package;
+    environment.etc = lib.mkIf cfg.enable {
+      "${lib.removePrefix "/etc/" cfg.target}".source = cfg.package;
+    };
   };
 }
