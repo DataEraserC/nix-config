@@ -217,6 +217,9 @@ in
   modules.webmux.enable = (svc "webmux").enable;
   modules.webmux.host = (svc "webmux").host;
   modules.webmux.port = (svc "webmux").port;
+  # Each multi-instance command becomes its own agent with the instance number
+  # in the title, so WebMux session lists can tell instances apart.
+  modules.webmux.splitInstanceTitles = true;
   # Stable agent key with direct and wrapped command forms. The legacy
   # `multi-instance codebuddy 1 codebuddy-acp` binding remains because launch-configs.json is
   # seeded once; canonical accounts 1 through 8 all reuse the historical

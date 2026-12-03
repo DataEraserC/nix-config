@@ -203,6 +203,66 @@ let
       }
     );
 
+  # WebMux renders one title per agent, so every command of a multi-instance
+  # agent would share one label. When `splitInstanceTitles` is on, a
+  # `multi-instance <app> <instance> ...` command becomes its own agent titled
+  # "<title> <instance>". An agent that also has a non-instance command keeps
+  # its key for those commands; one with only instance commands keeps its key
+  # for the first instance, so records written before the split still resolve.
+  isInstanceCommand =
+    command:
+    let
+      match = command.match;
+      instance = if builtins.length match >= 4 then builtins.elemAt match 2 else "";
+    in
+    builtins.length match >= 4
+    && builtins.elemAt match 0 == "multi-instance"
+    && builtins.match "[0-9]+" instance != null;
+
+  splitAgent =
+    key: agent:
+    let
+      parts = lib.partition isInstanceCommand agent.commands;
+      groups = lib.groupBy (command: builtins.elemAt command.match 2) parts.right;
+      instances = lib.sort (a: b: builtins.fromJSON a < builtins.fromJSON b) (builtins.attrNames groups);
+      instanceAgent = instance: {
+        name = "${key}-${instance}";
+        value = agent // {
+          title = "${agent.title} ${instance}";
+          commands = groups.${instance};
+        };
+      };
+    in
+    if parts.right == [ ] then
+      { ${key} = agent; }
+    else if parts.wrong != [ ] then
+      {
+        ${key} = agent // {
+          commands = parts.wrong;
+        };
+      }
+      // lib.listToAttrs (map instanceAgent instances)
+    else
+      let
+        first = builtins.head instances;
+        rest = builtins.tail instances;
+      in
+      {
+        ${key} = agent // {
+          title = "${agent.title} ${first}";
+          commands = groups.${first};
+        };
+      }
+      // lib.listToAttrs (map instanceAgent rest);
+
+  acpAgents =
+    if cfg.splitInstanceTitles then
+      lib.foldl' (acc: key: acc // splitAgent key cfg.acpAgents.${key}) { } (
+        builtins.attrNames cfg.acpAgents
+      )
+    else
+      cfg.acpAgents;
+
   acpAgentsJSON = builtins.toJSON (
     lib.mapAttrs (
       _: agent:
@@ -210,7 +270,7 @@ let
       // {
         commands = map cleanCommand agent.commands;
       }
-    ) cfg.acpAgents
+    ) acpAgents
   );
 
   # Seed the token-bearing config exactly once: `webmux config init` writes the
@@ -342,6 +402,19 @@ in
         per command; null or omitted means no installation check, and it never
         participates in argv inference. WebMux appends the session ID to each
         `resume` array.
+      '';
+    };
+
+    splitInstanceTitles = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Split every `multi-instance <app> <instance> ...` command into its own
+        agent titled "<title> <instance>". WebMux shows one title per agent, so
+        without this every instance of one agent renders the same label and
+        cannot be told apart in session lists. The original key keeps the
+        agent's non-instance commands, or the first instance's commands when it
+        has no other form; the remaining instances get "<key>-<instance>".
       '';
     };
 
