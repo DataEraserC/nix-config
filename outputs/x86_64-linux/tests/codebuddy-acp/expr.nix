@@ -11,56 +11,24 @@ let
   webmuxEnvironment = cfg.systemd.services.webmux.environment;
   agent = builtins.fromJSON webmuxEnvironment.WEBMUX_ACP_AGENTS;
   codebuddy = agent.codebuddy-acp;
-  canonicalInstances = builtins.genList (index: toString (index + 1)) 8;
-  instanceAgent = instance: agent."codebuddy-acp-${instance}";
   # The launcher takes an explicit command after the instance: match is
   # [multi-instance <app> <instance> <executable>].
-  canonicalCommand = instanceName: {
-    match = [
-      "multi-instance"
-      "codebuddy-acp"
-      instanceName
-      "codebuddy-acp"
-    ];
-    acp = [
-      "multi-instance"
-      "codebuddy-acp"
-      instanceName
-      "codebuddy-acp"
-      "--acp"
-    ];
-    resume = [
-      "multi-instance"
-      "codebuddy-acp"
-      instanceName
-      "codebuddy-acp"
-      "--resume"
-    ];
-    launcher = "bwrap";
-  };
-  legacyCommand = {
-    match = [
+  canonicalCommands = lib.filter (
+    command:
+    builtins.length command.match == 4
+    && builtins.elemAt command.match 0 == "multi-instance"
+    && builtins.elemAt command.match 1 == "codebuddy-acp"
+    && builtins.elemAt command.match 3 == "codebuddy-acp"
+  ) codebuddy.commands;
+  legacyCommands = lib.filter (
+    command:
+    command.match == [
       "multi-instance"
       "codebuddy"
       "1"
       "codebuddy-acp"
-    ];
-    acp = [
-      "multi-instance"
-      "codebuddy"
-      "1"
-      "codebuddy-acp"
-      "--acp"
-    ];
-    resume = [
-      "multi-instance"
-      "codebuddy"
-      "1"
-      "codebuddy-acp"
-      "--resume"
-    ];
-    launcher = "bwrap";
-  };
+    ]
+  ) codebuddy.commands;
   accountApp = cfg.modules.multi-instance.apps.codebuddy-acp;
   accountAliases = cfg.modules.multi-instance.aliases;
   stateRoot = cfg.modules.multi-instance.stateRoot;
@@ -70,7 +38,7 @@ let
   usesPinnedCodeBuddyPackage =
     toString cfg.modules.codebuddy-acp.package == toString dataEraserCPackages.codebuddy-acp;
   usesPinnedWebMuxPackage =
-    toString cfg.modules.webmux.package == toString inputs.webmux-acp.packages.${system}.webmux-acp;
+    toString cfg.modules.webmux.package == toString dataEraserCPackages.webmux-acp;
   codebuddyPackages = lib.filter (package: lib.hasPrefix "codebuddy" (package.pname or "")) (
     cfg.environment.systemPackages
   );
@@ -142,16 +110,9 @@ in
     package = cfg.modules.webmux.package.pname;
     usesPinnedPackage = usesPinnedWebMuxPackage;
     declarationEnvironmentKeys = lib.filter (lib.hasPrefix "WEBMUX_") (lib.attrNames webmuxEnvironment);
-    baseTitle = codebuddy.title;
-    baseCommandCount = builtins.length codebuddy.commands;
-    instanceOneCommandCount = builtins.length (instanceAgent "1").commands;
-    instanceTwoCommandCount = builtins.length (instanceAgent "2").commands;
-    inherit canonicalInstances;
-    instanceTitles = map (instance: (instanceAgent instance).title) canonicalInstances;
-    allCanonicalCommandsPresent = lib.all (
-      instance: builtins.elem (canonicalCommand instance) (instanceAgent instance).commands
-    ) canonicalInstances;
-    legacyCommandInInstanceOne = builtins.elem legacyCommand (instanceAgent "1").commands;
+    commandCount = builtins.length codebuddy.commands;
+    legacyCommandCount = builtins.length legacyCommands;
+    canonicalInstances = map (command: builtins.elemAt command.match 2) canonicalCommands;
     connectorCommand = connectorTest;
     # The naming convention from "webmux: name every ACP agent" is a real
     # invariant; the individual titles are not, and products append qualifiers

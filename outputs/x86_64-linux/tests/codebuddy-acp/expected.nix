@@ -1,5 +1,28 @@
 let
   canonicalInstances = builtins.genList (index: toString (index + 1)) 8;
+  canonicalCommand = instanceName: {
+    match = [
+      "multi-instance"
+      "codebuddy-acp"
+      instanceName
+      "codebuddy-acp"
+    ];
+    acp = [
+      "multi-instance"
+      "codebuddy-acp"
+      instanceName
+      "codebuddy-acp"
+      "--acp"
+    ];
+    resume = [
+      "multi-instance"
+      "codebuddy-acp"
+      instanceName
+      "codebuddy-acp"
+      "--resume"
+    ];
+    launcher = "bwrap";
+  };
 in
 {
   module = {
@@ -44,14 +67,9 @@ in
     package = "webmux-acp";
     usesPinnedPackage = true;
     declarationEnvironmentKeys = [ "WEBMUX_ACP_AGENTS" ];
-    baseTitle = "CodeBuddy ACP";
-    baseCommandCount = 1;
-    instanceOneCommandCount = 2;
-    instanceTwoCommandCount = 1;
+    commandCount = 10;
+    legacyCommandCount = 1;
     inherit canonicalInstances;
-    instanceTitles = map (instance: "CodeBuddy ACP ${instance}") canonicalInstances;
-    allCanonicalCommandsPresent = true;
-    legacyCommandInInstanceOne = true;
     connectorCommand = {
       match = [ "connector-agent" ];
       acp = [ "connector-agent-acp" ];
@@ -81,6 +99,30 @@ in
           "--resume"
         ];
       }
-    ];
+      {
+        match = [
+          "multi-instance"
+          "codebuddy"
+          "1"
+          "codebuddy-acp"
+        ];
+        acp = [
+          "multi-instance"
+          "codebuddy"
+          "1"
+          "codebuddy-acp"
+          "--acp"
+        ];
+        resume = [
+          "multi-instance"
+          "codebuddy"
+          "1"
+          "codebuddy-acp"
+          "--resume"
+        ];
+        launcher = "bwrap";
+      }
+    ]
+    ++ map canonicalCommand canonicalInstances;
   };
 }
