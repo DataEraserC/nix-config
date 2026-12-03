@@ -1,24 +1,145 @@
+# ===============================================================================
+#
+# agent-docs - generator module for the /etc/agents documentation tree.
+#
+# Mechanism only, no data: other modules (e.g. agents-downstream/) register
+# entries; this module validates them at eval time, builds the tree with the
+# Nix-independent Python builder in ./builder, and installs it under `target`.
+#
+# Registry semantics: one `entries` attrset keyed by tree-relative node path.
+# A key ending in ".md" is a leaf document (`body` required: path or text);
+# any other key is a directory node whose optional `body` becomes the header
+# of its generated index.md. "." is the root node. Every node's `summary` is
+# a one-line description shown next to its link in the parent index.md.
+# Unregistered intermediate directories are created implicitly. `index.md` is
+# a reserved name; generation is deterministic.
+# ===============================================================================
 {
   config,
   lib,
-  mylib,
+  pkgs,
   ...
 }:
 let
-  sharedRel = lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot;
+  cfg = config.modules.agent-docs;
+
+  entryType = lib.types.submodule {
+    options = {
+      summary = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "One-line description shown next to this node's link in its parent index.md.";
+      };
+      body = lib.mkOption {
+        type = lib.types.nullOr (lib.types.either lib.types.path lib.types.lines);
+        default = null;
+        description = ''
+          Node content: for a leaf (key ending in .md), the document itself,
+          as a file path or inline text; for a directory node, the header of
+          its generated index.md. Required for leaves, optional for directories.
+        '';
+      };
+    };
+  };
+
+  isLeaf = name: lib.hasSuffix ".md" name;
+
+  # Node paths must be relative, normalized, and not the reserved index.md.
+  pathOk =
+    name:
+    name == "."
+    || (
+      !(lib.hasPrefix "/" name)
+      && !(builtins.elem ".." (lib.splitString "/" name))
+      && !(lib.hasSuffix "/" name)
+      && !(lib.hasInfix "//" name)
+      && baseNameOf name != "index.md"
+    );
+
+  # A file path must not prefix any other node path.
+  conflicts = lib.concatMap (
+    f: lib.filter (other: other != f && lib.hasPrefix "${f}/" other) (lib.attrNames cfg.entries)
+  ) (lib.filter isLeaf (lib.attrNames cfg.entries));
+
+  manifest = pkgs.writeText "agent-docs-manifest.json" (
+    builtins.toJSON {
+      version = 1;
+      entries = lib.mapAttrs (
+        _: e:
+        {
+          inherit (e) summary;
+        }
+        // (
+          if e.body == null then
+            { }
+          else if lib.isPath e.body then
+            { source = e.body; }
+          else
+            { body = e.body; }
+        )
+      ) cfg.entries;
+    }
+  );
 in
 {
-  # Fork-only agent rules are a tree so agents load only the category files they
-  # need. The single-file global rules (agents/global-rules.md, projected by
-  # home/base/tui/agents/rules.nix) point at the deployed index; nothing here
-  # overrides or duplicates upstream's single-file rules.
-  environment.etc."agents/downstream".source = ./rules;
+  options.modules.agent-docs = {
+    enable = lib.mkEnableOption "generation and installation of the /etc/agents documentation tree";
 
-  # That single-file pointer must also be visible inside multi-instance
-  # sandboxes: codebuddy-acp binds an empty instance directory over ~/.codebuddy,
-  # hiding the home-manager projection. Deploy it into the shared injection tree
-  # keyed by stateDirectoryKey ("codebuddy", not the CLI alias), so every account
-  # and alias reads the same rule file and discovers /etc/agents/downstream/.
-  environment.etc."${sharedRel}/codebuddy/.codebuddy/CODEBUDDY.md".source =
-    mylib.relativeToRoot "agents/global-rules.md";
+    target = lib.mkOption {
+      type = lib.types.str;
+      default = "/etc/agents/downstream";
+      description = ''
+        Absolute installation directory under /etc (deployed via
+        environment.etc). Entry paths are relative to this directory.
+      '';
+    };
+
+    entries = lib.mkOption {
+      type = lib.types.attrsOf entryType;
+      default = { };
+      description = ''
+        Registry of documentation nodes keyed by tree-relative path. Keys
+        ending in .md are leaf documents; other keys are directory nodes;
+        "." is the root. See the module header for the full semantics.
+      '';
+    };
+
+    package = lib.mkOption {
+      type = lib.types.package;
+      readOnly = true;
+      description = "The generated documentation tree, for reuse by other installers (Home Manager, darwin).";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = lib.hasPrefix "/etc/" cfg.target && !(lib.hasSuffix "/" cfg.target);
+        message = "modules.agent-docs.target must be an absolute path under /etc/ without a trailing slash";
+      }
+      {
+        assertion = lib.all pathOk (lib.attrNames cfg.entries);
+        message = "modules.agent-docs.entries: paths must be relative, normalized, and not named index.md";
+      }
+      {
+        assertion = lib.all (n: !(isLeaf n) || cfg.entries.${n}.body != null) (lib.attrNames cfg.entries);
+        message = "modules.agent-docs.entries: every leaf (.md) entry needs a body";
+      }
+      {
+        assertion = conflicts == [ ];
+        message = "modules.agent-docs.entries: path conflict, a file prefixes other nodes: ${lib.concatStringsSep ", " conflicts}";
+      }
+    ];
+
+    modules.agent-docs.package =
+      pkgs.runCommand "agent-docs"
+        {
+          nativeBuildInputs = [ pkgs.python3 ];
+        }
+        ''
+          python3 ${./builder/build.py} --manifest ${manifest} --out $out
+        '';
+
+    environment.etc."${lib.removePrefix "/etc/" cfg.target}".source = cfg.package;
+  };
 }

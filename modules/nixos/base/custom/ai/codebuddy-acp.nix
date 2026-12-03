@@ -18,6 +18,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -42,6 +43,17 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = lib.optional (cfg.package != null) cfg.package;
+
+    # The multi-instance sandbox binds an empty instance directory over
+    # ~/.codebuddy, hiding the home-manager projection of the single-file
+    # global rules. Deploy them into the shared injection tree keyed by
+    # stateDirectoryKey ("codebuddy", not the CLI alias), so every account
+    # and alias reads the same rule file and discovers /etc/agents/downstream/.
+    # Only meaningful when the launcher is enabled (agent-accounts turns it on).
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/codebuddy/.codebuddy/CODEBUDDY.md".source =
+        mylib.relativeToRoot "agents/global-rules.md";
+    };
 
     assertions = [
       {

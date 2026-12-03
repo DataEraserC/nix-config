@@ -23,10 +23,12 @@ Keep one canonical home for each fact; link between layers instead of copying pa
 - `global-rules.md`: global baseline rules for coding agents. It is deliberately not named
   `AGENTS.md`: agents working in this checkout would load it a second time as nested instructions
   for `agents/`.
-- `global-rules.md` also carries one fork-only paragraph pointing at the downstream rule tree;
-  that paragraph is the only local difference from upstream's file. The fork rules themselves live
-  in [`modules/nixos/base/custom/agents/rules/`](../modules/nixos/base/custom/agents/rules/index.md),
-  deployed to `/etc/agents/downstream/` and read lazily via their `index.md`.
+- `global-rules.md` also carries one fork-only paragraph pointing at the downstream rule tree; that
+  paragraph is the only local difference from upstream's file. The fork rules themselves live in
+  [`modules/nixos/base/custom/agents-downstream/rules/`](../modules/nixos/base/custom/agents-downstream/default.nix),
+  registered as data and generated to `/etc/agents/downstream/` by the `agent-docs` module
+  ([`modules/nixos/base/custom/agents/`](../modules/nixos/base/custom/agents/default.nix)); agents
+  read them lazily via the generated `index.md`.
 - `skills/`: global skills kept in this repository, e.g.
   [`git-delivery`](skills/git-delivery/SKILL.md) for commit messages, PR descriptions, review
   replies, and cleanup after merge; its [README](skills/README.md) records every global skill and
