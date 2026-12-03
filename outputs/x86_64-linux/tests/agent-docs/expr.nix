@@ -9,7 +9,7 @@
 let
   cfg = outputs.nixosConfigurations.ai-niri.config;
   docs = cfg.modules.agent-docs;
-  entry = cfg.environment.etc."agents/downstream" or null;
+  entry = cfg.environment.etc."agents" or null;
   entries = docs.entries;
   # Data module enabled while the generator is off: must warn, not deploy.
   disabled =
@@ -20,14 +20,16 @@ in
 {
   generatorEnabled = docs.enable;
   dataRegistered =
-    entries ? "git-delivery/assisted-by.md" && entries ? "workspace/concurrent-edits.md";
+    entries ? "downstream/git-delivery/assisted-by.md"
+    && entries ? "downstream/workspace/concurrent-edits.md";
   rootBodySet = (entries.".".body or null) != null;
-  targetDefault = docs.target == "/etc/agents/downstream";
+  targetDefault = docs.target == "/etc/agents";
   etcDeployed = entry != null;
   packageIsDerivation = lib.isDerivation docs.package;
-  leafSummaryPresent = (entries."git-delivery/assisted-by.md".summary or "") != "";
+  leafSummaryPresent = (entries."downstream/git-delivery/assisted-by.md".summary or "") != "";
   noMultiInstanceCoupling =
     !(lib.hasInfix "multi-instance" (builtins.toJSON (lib.attrNames entries)));
   warnsWhenGeneratorDisabled = lib.any (lib.hasInfix "modules.agent-docs.enable is false") disabled.warnings;
-  notDeployedWhenDisabled = !(disabled.environment.etc ? "agents/downstream");
+  notDeployedWhenDisabled = !(disabled.environment.etc ? "agents");
+  officeToolRegistered = entries ? "tools/office.md";
 }

@@ -9,4 +9,5 @@
   noMultiInstanceCoupling = true;
   warnsWhenGeneratorDisabled = true;
   notDeployedWhenDisabled = true;
+  officeToolRegistered = true;
 }

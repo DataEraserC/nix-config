@@ -152,5 +152,50 @@ in
       packages = cfg.fonts;
       fontconfig.enable = true;
     };
+
+    # Register agent-facing tool documentation so agents discover this
+    # toolchain through /etc/agents/index.md instead of guessing PATH names.
+    modules.agent-docs.entries = {
+      "tools" = {
+        summary = "machine-wide toolchains available to agents (office documents, rendering).";
+      };
+      "tools/office.md" = {
+        summary = "office document toolchain: office-python (pandas${lib.optionalString cfg.excel ", openpyxl, xlsxwriter"}${lib.optionalString cfg.word ", python-docx, lxml"}${lib.optionalString cfg.ppt ", python-pptx, pillow"}${lib.optionalString anyFormat ", markitdown"}), office-render (document -> PDF -> per-page PNG), soffice, pdftoppm${lib.optionalString cfg.word ", pandoc"}${
+          lib.optionalString (cfg.word || cfg.ppt) ", nodejs"
+        }.";
+        body = ''
+          # Office document toolchain
+
+          Installed system-wide by `modules.office-tools` (nix-config). Use these
+          entry points instead of installing your own Python packages or LibreOffice.
+
+          ## Commands
+
+          - `office-python` / `office-python3`: the one Python environment for office
+            work. Always available: pandas. Enabled on this host:
+            ${lib.optionalString cfg.excel "Excel: openpyxl, xlsxwriter. "}
+            ${lib.optionalString cfg.word "Word: python-docx, lxml. "}
+            ${lib.optionalString cfg.ppt "PowerPoint: python-pptx, pillow. "}
+            ${lib.optionalString anyFormat "markitdown (documents -> markdown). "}
+            It does not shadow `python`/`python3`; venv creation works
+            (`office-python -m venv`).
+          - `office-render <file> [outdir] [dpi]`: render xlsx/docx/pptx/... to PDF
+            then per-page PNG images for visual verification (headless LibreOffice
+            + pdftoppm).
+          - `soffice --headless`: LibreOffice conversions beyond office-render.
+          - `pdftoppm`: PDF to images directly.
+          ${lib.optionalString cfg.word "- `pandoc`: docx <-> markdown/PDF conversions."}
+          ${lib.optionalString (cfg.word || cfg.ppt)
+            "- `node` / `npm`: JS-side generation; add `docx` / `pptxgenjs` per project, they are not preinstalled."
+          }
+
+          ## Caveats
+
+          - Fonts are host-configured, not guaranteed: CJK glyphs may render as
+            boxes if the document's fonts are missing. Check `fc-list :lang=zh`
+            before trusting a render.
+        '';
+      };
+    };
   };
 }

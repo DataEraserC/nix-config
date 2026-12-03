@@ -87,10 +87,11 @@ in
 
     target = lib.mkOption {
       type = lib.types.str;
-      default = "/etc/agents/downstream";
+      default = "/etc/agents";
       description = ''
         Absolute installation directory under /etc (deployed via
-        environment.etc). Entry paths are relative to this directory.
+        environment.etc). Entry paths are relative to this directory;
+        registrants namespace themselves (e.g. downstream/, tools/).
       '';
     };
 
@@ -112,6 +113,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Root index header: the tree-wide reading contract, owned by the
+    # generator; registrants own their namespace subtrees.
+    modules.agent-docs.entries.".".body = lib.mkDefault ''
+      Machine-wide agent documentation, generated from the `modules.agent-docs`
+      registry in the nix-config repository. Read this index first, then open
+      only the files relevant to your task; do not load the whole tree up front.
+    '';
+
     assertions = [
       {
         assertion = lib.hasPrefix "/etc/" cfg.target && !(lib.hasSuffix "/" cfg.target);
