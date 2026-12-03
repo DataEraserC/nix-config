@@ -31,5 +31,5 @@ in
     !(lib.hasInfix "multi-instance" (builtins.toJSON (lib.attrNames entries)));
   warnsWhenGeneratorDisabled = lib.any (lib.hasInfix "modules.agent-docs.enable is false") disabled.warnings;
   notDeployedWhenDisabled = !(disabled.environment.etc ? "agents");
-  officeToolRegistered = entries ? "tools/office.md";
+  officeToolRegistered = entries ? "downstream/tools/office.md";
 }

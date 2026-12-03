@@ -154,12 +154,13 @@ in
     };
 
     # Register agent-facing tool documentation so agents discover this
-    # toolchain through /etc/agents/index.md instead of guessing PATH names.
+    # toolchain through /etc/agents/downstream/index.md instead of guessing
+    # PATH names. The toolchain is fork-specific, so it lives under downstream/.
     modules.agent-docs.entries = {
-      "tools" = {
-        summary = "machine-wide toolchains available to agents (office documents, rendering).";
+      "downstream/tools" = {
+        summary = "fork-provided toolchains available to agents (office documents, rendering).";
       };
-      "tools/office.md" = {
+      "downstream/tools/office.md" = {
         summary = "office document toolchain: office-python (pandas${lib.optionalString cfg.excel ", openpyxl, xlsxwriter"}${lib.optionalString cfg.word ", python-docx, lxml"}${lib.optionalString cfg.ppt ", python-pptx, pillow"}${lib.optionalString anyFormat ", markitdown"}), office-render (document -> PDF -> per-page PNG), soffice, pdftoppm${lib.optionalString cfg.word ", pandoc"}${
           lib.optionalString (cfg.word || cfg.ppt) ", nodejs"
         }.";

@@ -27,11 +27,12 @@ in
   config = lib.mkIf cfg.enable {
     modules.agent-docs.entries = {
       "downstream" = {
-        summary = "fork-specific rules (DataEraserC); read its index first, load categories lazily.";
+        summary = "fork-specific rules and tool documentation (DataEraserC); read its index first, load categories lazily.";
         # Directory body becomes the header of downstream/index.md.
         body = ''
-          Fork-specific rules that upstream `ryan4yin/nix-config` does not carry. The single-file
-          global rules (`agents/global-rules.md`, projected to every agent) point here.
+          Fork-specific rules and tool documentation that upstream `ryan4yin/nix-config` does not
+          carry. The single-file global rules (`agents/global-rules.md`, projected to every agent)
+          point here.
 
           Read this index first, then open only the category files relevant to your task. The tree is
           split for lazy loading: do not load everything up front.
