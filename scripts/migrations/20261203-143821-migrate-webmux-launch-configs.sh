@@ -6,7 +6,7 @@
 # running service, which must already know the new 4-token match argv.
 # Idempotent: configs already carrying the command token are skipped.
 #
-#   bash outputs/x86_64-linux/tests/multi-instance-hide-store/migrate-webmux-launch-configs.sh
+#   bash scripts/migrations/20261203-143821-migrate-webmux-launch-configs.sh
 #
 # Uses the running service's own webmux binary and config; no sudo needed
 # (the service runs as the login user). Set WEBMUX_BIN to override the binary.
