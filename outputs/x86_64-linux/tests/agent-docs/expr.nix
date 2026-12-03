@@ -1,5 +1,5 @@
-# agent-docs generator + agents-downstream data module: the fork rules are
-# registered as data, generated into a tree, and installed at the historical
+# agent-docs generator + agents-downstream data module: enabled only on the
+# agent hosts (idols-ai, wsl-work); the fork rules keep the historical
 # /etc/agents/downstream path that agents/global-rules.md points at.
 {
   lib,
@@ -16,6 +16,9 @@ let
     (outputs.nixosConfigurations.ai-niri.extendModules {
       modules = [ { modules.agent-docs.enable = lib.mkForce false; } ];
     }).config;
+  # A non-agent host: both modules default off, nothing deployed.
+  other = outputs.nixosConfigurations.aquamarine.config;
+  wsl = outputs.wslConfigurations.wsl-work.config;
 in
 {
   generatorEnabled = docs.enable;
@@ -32,4 +35,14 @@ in
   warnsWhenGeneratorDisabled = lib.any (lib.hasInfix "modules.agent-docs.enable is false") disabled.warnings;
   notDeployedWhenDisabled = !(disabled.environment.etc ? "agents");
   officeToolRegistered = entries ? "downstream/tools/office.md";
+  notifyMeRegistered = entries ? "downstream/tools/notify-me.md";
+  offByDefaultElsewhere =
+    !other.modules.agent-docs.enable
+    && !other.modules.agent-docs-downstream.enable
+    && !(other.environment.etc ? "agents");
+  wslWorkEnabled =
+    wsl.modules.agent-docs.enable
+    && wsl.modules.agent-docs-downstream.enable
+    && wsl.modules.notify-me.enable
+    && (wsl.environment.etc ? "agents");
 }

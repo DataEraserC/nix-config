@@ -10,4 +10,7 @@
   warnsWhenGeneratorDisabled = true;
   notDeployedWhenDisabled = true;
   officeToolRegistered = true;
+  notifyMeRegistered = true;
+  offByDefaultElsewhere = true;
+  wslWorkEnabled = true;
 }

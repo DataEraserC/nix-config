@@ -19,9 +19,7 @@ let
 in
 {
   options.modules.agent-docs-downstream = {
-    enable = lib.mkEnableOption "registration of the fork-only downstream agent rules" // {
-      default = true;
-    };
+    enable = lib.mkEnableOption "registration of the fork-only downstream agent rules";
   };
 
   config = lib.mkIf cfg.enable {
