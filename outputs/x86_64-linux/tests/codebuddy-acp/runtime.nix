@@ -83,6 +83,22 @@ let
         test "$2" = "--user-data-dir=$MULTI_INSTANCE_ROOT/trae-cn/profile/data"
         test "$3" = --inspect
         ;;
+      cmd-shell)
+        # `-- bash -l` runs bash in the same sandbox: same mounts as canonical-1,
+        # the typed argv verbatim, and no app --user-data-dir injection.
+        test "$#" -eq 2
+        test "$1" = ${pkgs.bash}/bin/bash
+        test "$2" = -l
+        # find_mount matches the destination (arg after the source).
+        test -n "$(find_mount --bind "$HOME/.codebuddy")"
+        test -n "$(find_mount --ro-bind "$HOME/.codebuddy/CODEBUDDY.md")"
+        ;;
+      cmd-trae)
+        # A `--` command must not receive the app's derived --user-data-dir.
+        test "$#" -eq 1
+        test "$1" = ${pkgs.coreutils}/bin/env
+        test -n "$(find_mount --bind "$HOME/.config/Trae CN")"
+        ;;
       hide-on)
         test -n "$(find_flagarg --tmpfs "$MULTI_INSTANCE_ROOT")"
         if find_mount --bind "$MULTI_INSTANCE_ROOT" "$MULTI_INSTANCE_ROOT"; then
@@ -162,6 +178,29 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
     BWRAP_CASE=alias-default ${pkgs.bash}/bin/bash ${launcher} codearts-old compat --version
     BWRAP_CASE=trae-cn ${pkgs.bash}/bin/bash ${launcher} trae-cn profile --inspect
 
+    # `-- <command>` runs the typed command in the instance's sandbox.
+    # `-- <command>` runs the typed command in the instance's sandbox.
+    BWRAP_CASE=cmd-shell ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 -- ${pkgs.bash}/bin/bash -l
+    BWRAP_CASE=cmd-trae ${pkgs.bash}/bin/bash ${launcher} trae-cn profile -- ${pkgs.coreutils}/bin/env
+    # Negative cases: `--` with no command exits 2; an unknown command exits 127
+    # before bwrap runs (neither appends to the trace).
+    set +e
+    ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --
+    rc=$?
+    set -e
+    if [ "$rc" -ne 2 ]; then
+      echo "empty -- command accepted (exit $rc)" >&2
+      exit 1
+    fi
+    set +e
+    ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 -- no-such-command-xyz
+    rc=$?
+    set -e
+    if [ "$rc" -ne 127 ]; then
+      echo "unknown -- command exit $rc, want 127" >&2
+      exit 1
+    fi
+
     BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
     BWRAP_CASE=hide-off env MULTI_INSTANCE_HIDE_STORE=0 \
       ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
@@ -212,7 +251,7 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
     )
     test -d "$PWD/other-state/codebuddy/1/.codebuddy"
 
-    expected=$(printf 'canonical-1\ncanonical-8\nlegacy-1\ncodearts\nalias-default\ntrae-cn\nhide-on\nhide-off\nhide-off\nhide-on\nhide-on\nhide-off')
+    expected=$(printf 'canonical-1\ncanonical-8\nlegacy-1\ncodearts\nalias-default\ntrae-cn\ncmd-shell\ncmd-trae\nhide-on\nhide-off\nhide-off\nhide-on\nhide-on\nhide-off')
     test "$(cat "$BWRAP_TRACE")" = "$expected"
 
     test -d "$MULTI_INSTANCE_ROOT/codebuddy/1/.codebuddy"
