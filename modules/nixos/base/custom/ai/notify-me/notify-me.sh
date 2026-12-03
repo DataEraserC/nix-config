@@ -41,6 +41,7 @@ fi
 
 topic_file=/etc/agenix/ntfy-topic.env
 if [ -f "$topic_file" ]; then
+  # shellcheck source=/dev/null
   . "$topic_file"
 fi
 if [ -z "${NTFY_TOPIC:-}" ]; then

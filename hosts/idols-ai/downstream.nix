@@ -696,6 +696,12 @@ in
       liberation_ttf
     ];
   };
+  # Agent documentation tree (/etc/agents): generator + fork rules data.
+  # Enabled only on the agent hosts (idols-ai, wsl-work).
+  modules.agent-docs.enable = true;
+  modules.agent-docs-downstream.enable = true;
+  # Best-effort ntfy push CLI for agents (moved from the home TUI profile).
+  modules.notify-me.enable = true;
   # `multi-instance <app> <account>`: the same apps under bubblewrap with one
   # state directory per account; see modules/nixos/base/custom/ai/agent-accounts.nix.
   # CodeBuddy account 1 accepts the canonical `multi-instance codebuddy-acp 1 codebuddy-acp`

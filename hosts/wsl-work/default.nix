@@ -73,6 +73,13 @@ rec {
     inherit hostName;
   };
 
+  # Agent documentation tree (/etc/agents): generator + fork rules data.
+  # Enabled only on the agent hosts (idols-ai, wsl-work).
+  modules.agent-docs.enable = true;
+  modules.agent-docs-downstream.enable = true;
+  # Best-effort ntfy push CLI for agents (moved from the home TUI profile).
+  modules.notify-me.enable = true;
+
   # Static service overview page (modules/nixos/base/custom/services/homepage).
   # Port, bind address and enable state come from services.homepage.hosts.wsl-work.
   modules.homepage = {
