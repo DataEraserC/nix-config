@@ -5,17 +5,20 @@ let
       "multi-instance"
       "codebuddy-acp"
       instanceName
+      "codebuddy-acp"
     ];
     acp = [
       "multi-instance"
       "codebuddy-acp"
       instanceName
+      "codebuddy-acp"
       "--acp"
     ];
     resume = [
       "multi-instance"
       "codebuddy-acp"
       instanceName
+      "codebuddy-acp"
       "--resume"
     ];
     launcher = "bwrap";
@@ -101,17 +104,20 @@ in
           "multi-instance"
           "codebuddy"
           "1"
+          "codebuddy-acp"
         ];
         acp = [
           "multi-instance"
           "codebuddy"
           "1"
+          "codebuddy-acp"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "codebuddy"
           "1"
+          "codebuddy-acp"
           "--resume"
         ];
         launcher = "bwrap";

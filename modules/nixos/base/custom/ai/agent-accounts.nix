@@ -8,9 +8,10 @@
 # patches or wraps a package.
 #
 # Usage
-#   multi-instance <app> <account> [args...]
-#   multi-instance codebuddy-acp work
-#   multi-instance trae-cn 1
+#   multi-instance <app> <account> <command> [args...]
+#   multi-instance codebuddy-acp work codebuddy-acp
+#   multi-instance trae-cn 1 trae-cn
+#   multi-instance codebuddy-acp 1 bash
 #
 # An account always starts empty. Nothing is copied out of the app's existing
 # state under $HOME, so a plain `trae-cn` keeps its own login untouched and an
@@ -538,7 +539,7 @@ let
     # The ACP bridge + Martty TUI keeps its own agent home in ~/.box-agent
     # under the instance HOME. A separate stateDirectoryKey keeps an ACP
     # account independent of the desktop app's ~/.box-agent, so logging in
-    # through `multi-instance xiaohuanxiong-acp N --login` never changes the
+    # through `multi-instance xiaohuanxiong-acp N xiaohuanxiong-acp --login` never changes the
     # desktop login. CLI-only: no launcher entry.
     xiaohuanxiong-acp = {
       stateDirectoryKey = "xiaohuanxiong-acp";
@@ -574,7 +575,7 @@ let
     # (config, device id, auth token), where the bridge's own fallback — and
     # the engine's DesktopConfig read — pick the desktop token up and follow
     # the desktop client's refreshes. Log in inside `multi-instance mobileclaw
-    # N` (the GUI), then `multi-instance mobileclaw-acp N` is signed in; a
+    # N mobileclaw` (the GUI), then `multi-instance mobileclaw-acp N mobileclaw-acp` is signed in; a
     # bridge `--login` in the same account still wins over the paired desktop
     # token because the bridge's own store ranks first. The desktop-config
     # path is deliberately absent from `paths`: the pair owns it, read-only,

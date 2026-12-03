@@ -11,7 +11,7 @@
 # same agent session store.
 #
 # The bridge keeps its own agent home under ~/.box-agent in the instance HOME.
-# modules.agent-accounts gives each `multi-instance box-agent-acp N` account
+# modules.agent-accounts gives each `multi-instance box-agent-acp N box-agent-acp` account
 # its own copy, independent of both the desktop `xiaohuanxiong` app and the
 # `xiaohuanxiong-acp` bridge (different stateDirectoryKey).
 #

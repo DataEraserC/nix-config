@@ -8,7 +8,7 @@
 # are injected at build time, so no desktop GUI or Electron app is involved.
 #
 # The bridge keeps its own agent home under ~/.box-agent in the instance HOME.
-# modules.agent-accounts gives each `multi-instance xiaohuanxiong-acp N`
+# modules.agent-accounts gives each `multi-instance xiaohuanxiong-acp N xiaohuanxiong-acp`
 # account its own copy, independent of the desktop `xiaohuanxiong` app's
 # ~/.box-agent (a different stateDirectoryKey).
 #

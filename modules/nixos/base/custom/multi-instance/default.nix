@@ -21,7 +21,11 @@
 # obsolete CLI names without duplicating the app or its persistent state.
 #
 # Usage
-#   multi-instance <app> <instance> [args...]
+#   multi-instance <app> <instance> <command> [args...]
+#
+# <app> <instance> select the environment; <command> runs inside it. The app
+# is not started implicitly: `multi-instance trae-cn 1 trae-cn` starts the app,
+# `multi-instance trae-cn 1 bash` a shell in the same instance environment.
 #
 # An instance always starts empty: nothing is copied from the program's existing
 # state under $HOME, so a plain run keeps its own login untouched.
@@ -254,7 +258,11 @@ let
       genericName = meta.label;
       comment = "${meta.label}, instance ${instance}, with its own state directory";
       icon = meta.icon;
-      exec = "${multi-instance}/bin/multi-instance ${name} ${instance} %F";
+      # The launcher no longer starts the app implicitly: name the executable
+      # as the command. %F stays after it so opened files reach the app.
+      exec = "${multi-instance}/bin/multi-instance ${name} ${instance} ${
+        resolvedExecutable name cfg.apps.${name}
+      } %F";
       categories = [ "Development" ];
       startupWMClass = meta.wmclass;
       startupNotify = true;
@@ -306,8 +314,8 @@ in
 {
   options.modules.multi-instance = {
     enable = lib.mkEnableOption ''
-      the `multi-instance` launcher, which runs each program in `apps` under
-      bubblewrap with one state directory per instance
+      the `multi-instance` launcher, which runs a command in an app instance's
+      bubblewrap environment with one state directory per instance
     '';
 
     stateRoot = lib.mkOption {

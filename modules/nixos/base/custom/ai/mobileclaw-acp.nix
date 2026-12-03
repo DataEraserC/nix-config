@@ -16,7 +16,7 @@
 # The desktop client's ~/.config/com.cmss.mobileclaw-desktop/config.json is
 # reused read-only when it holds a login; `--login` (QR) writes the bridge's
 # own token store instead of touching the desktop state.
-# modules.agent-accounts gives each `multi-instance mobileclaw-acp N` account
+# modules.agent-accounts gives each `multi-instance mobileclaw-acp N mobileclaw-acp` account
 # its own copy of both (stateDirectoryKey "mobileclaw-acp", separate from the
 # desktop mobileclaw accounts).
 #

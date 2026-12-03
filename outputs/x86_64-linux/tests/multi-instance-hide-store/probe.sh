@@ -43,12 +43,12 @@ printf 'probe|%s|probe|state\n' "$probe_app" > "$MULTI_INSTANCE_SPEC"
 export PATH="$work:$(dirname "$bwrap_bin"):$PATH"
 
 echo '--- default: store hidden, writes stay in tmpfs ---'
-MULTI_INSTANCE_HIDE_STORE=1 bash "$launcher" probe 1
+MULTI_INSTANCE_HIDE_STORE=1 bash "$launcher" probe 1 probe-app
 test "$(cat "$MULTI_INSTANCE_ROOT/probe/1/state/peer")" = hidden
 test ! -e "$MULTI_INSTANCE_ROOT/probe/2/state/nested"
 
 echo '--- MULTI_INSTANCE_HIDE_STORE=0: store visible, writes land on host ---'
-MULTI_INSTANCE_HIDE_STORE=0 bash "$launcher" probe 1
+MULTI_INSTANCE_HIDE_STORE=0 bash "$launcher" probe 1 probe-app
 test "$(cat "$MULTI_INSTANCE_ROOT/probe/1/state/peer")" = visible
 test "$(cat "$MULTI_INSTANCE_ROOT/probe/2/state/nested")" = nested
 
@@ -59,14 +59,14 @@ set -euo pipefail
 MULTI_INSTANCE_SPEC="$NESTED_SPEC" \
 MULTI_INSTANCE_ROOT="$HOME/.local/state/nested-store" \
 MULTI_INSTANCE_HIDE_STORE=0 \
-  bash "$NEST_LAUNCHER" probe 1
+  bash "$NEST_LAUNCHER" probe 1 probe-app
 printf 'nested-ok\n' > "$HOME/.local/state/nested-store/probe/1/state/marker"
 APP
 chmod +x "$work/nested-app"
 printf 'nested-app|%s|probe|state\n' "$work/nested-app" > "$work/nested-spec"
 NESTED_SPEC="$MULTI_INSTANCE_SPEC" NEST_LAUNCHER="$launcher" \
 MULTI_INSTANCE_SPEC="$work/nested-spec" MULTI_INSTANCE_HIDE_STORE=0 \
-  bash "$launcher" nested-app 1
+  bash "$launcher" nested-app 1 nested-app
 test "$(cat "$HOME/.local/state/nested-store/probe/1/state/marker")" = nested-ok
 
 echo 'probe: all checks passed'

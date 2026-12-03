@@ -11,11 +11,14 @@ let
   webmuxEnvironment = cfg.systemd.services.webmux.environment;
   agent = builtins.fromJSON webmuxEnvironment.WEBMUX_ACP_AGENTS;
   codebuddy = agent.codebuddy-acp;
+  # The launcher takes an explicit command after the instance: match is
+  # [multi-instance <app> <instance> <executable>].
   canonicalCommands = lib.filter (
     command:
-    builtins.length command.match == 3
+    builtins.length command.match == 4
     && builtins.elemAt command.match 0 == "multi-instance"
     && builtins.elemAt command.match 1 == "codebuddy-acp"
+    && builtins.elemAt command.match 3 == "codebuddy-acp"
   ) codebuddy.commands;
   legacyCommands = lib.filter (
     command:
@@ -23,6 +26,7 @@ let
       "multi-instance"
       "codebuddy"
       "1"
+      "codebuddy-acp"
     ]
   ) codebuddy.commands;
   accountApp = cfg.modules.multi-instance.apps.codebuddy-acp;

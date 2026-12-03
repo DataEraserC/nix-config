@@ -72,15 +72,19 @@
 # manager sockets belong to the desktop session and are mounted back in.
 #
 # Usage
-#   multi-instance <app> <instance> [args...]
-#   multi-instance <app> <instance> -- <command> [args...]
+#   multi-instance <app> <instance> <command> [args...]
 #
-# Everything after a literal `--` runs inside the same sandbox instead of the
-# app: the instance's state mounts, env vars and /tmp are identical, so
-# `-- bash` opens a shell in instance N's environment and `-- env` inspects it.
-# The command resolves on PATH exactly like the app does; `-- bash -l` sources
-# /etc/profile inside the sandbox for the full login PATH. Without `--`, args
-# go to the app unchanged.
+# <app> and <instance> only select the environment: the state mounts, env vars
+# and /tmp of that app's instance N. <command> is what actually runs inside it,
+# resolved on PATH; the app itself is NOT started implicitly. Examples:
+#   multi-instance codebuddy-acp 1 codebuddy-acp --acp   # the app's ACP server
+#   multi-instance codebuddy-acp 1 bash                  # a shell in instance 1
+#   multi-instance trae-cn 2 trae-cn                     # the GUI app itself
+# A missing <command> is a usage error; an unresolvable one (e.g. a bare --acp)
+# exits 127 with "command not found". A `--` before <command> is accepted as an
+# end-of-options marker and dropped; later `--` tokens belong to the command.
+# The app's derived --user-data-dir is injected only when <command> resolves to
+# the app's own executable, never into an arbitrary command like a shell.
 set -euo pipefail
 
 spec=${MULTI_INSTANCE_SPEC:?MULTI_INSTANCE_SPEC must point at the generated spec}
@@ -94,19 +98,20 @@ list_apps() {
 
 usage() {
   cat <<'EOF'
-usage: multi-instance <app> <instance> [args...]
-       multi-instance <app> <instance> -- <command> [args...]
+usage: multi-instance <app> <instance> <command> [args...]
 
 apps:
 EOF
   list_apps
   cat <<'EOF'
 
-Each instance keeps its state in $MULTI_INSTANCE_ROOT/<state-key>/<instance>; the
-state key usually matches the app but may stay stable across an executable rename.
-The directory you start the command in stays available at its real path.
-After `--`, any command runs in the instance's environment instead of the app,
-e.g. `-- bash` for a shell with the instance's state mounted.
+<app> <instance> select the environment; <command> runs inside it (the app is
+not started implicitly). Each instance keeps its state in
+$MULTI_INSTANCE_ROOT/<state-key>/<instance>; the state key usually matches the
+app but may stay stable across an executable rename. The directory you start
+the command in stays available at its real path.
+Examples: multi-instance codebuddy-acp 1 codebuddy-acp --acp
+          multi-instance codebuddy-acp 1 bash
 EOF
 }
 
@@ -125,18 +130,18 @@ fi
 instance=$2
 shift 2
 
-# `--` switches from "run the app with these args" to "run this command in the
-# app instance's environment". Only the first token after the instance is the
-# separator; a later `--` belongs to the app (or the command) untouched.
-run_command=()
+# The command is mandatory: this launcher enters an environment, it does not
+# implicitly start the app. A leading `--` is an end-of-options marker.
 if [ "${1:-}" = "--" ]; then
   shift
-  if [ $# -eq 0 ]; then
-    echo "multi-instance: missing <command> after --" >&2
-    exit 2
-  fi
-  run_command=("$@")
 fi
+if [ $# -eq 0 ]; then
+  echo "multi-instance: missing <command> for $app instance $instance" >&2
+  echo "multi-instance: the app is not started implicitly; name it explicitly, e.g.:" >&2
+  echo "  multi-instance $app $instance $app" >&2
+  exit 2
+fi
+run_command=("$@")
 
 line=
 while IFS= read -r candidate; do
@@ -171,23 +176,14 @@ for field in "${fields[@]:3}"; do
   esac
 done
 
-# With `--`, the named command replaces the app inside the identical sandbox.
-# The app's own binary need not exist for that (a shell in the environment of
-# an uninstalled app is still useful); without `--` the app must be installed.
-if [ ${#run_command[@]} -gt 0 ]; then
-  bin=$(command -v "${run_command[0]}" || true)
-  if [ -z "$bin" ]; then
-    echo "multi-instance: ${run_command[0]}: command not found" >&2
-    exit 127
-  fi
-  run_command[0]=$bin
-else
-  bin=$(command -v "$executable" || true)
-  if [ -z "$bin" ]; then
-    echo "multi-instance: $executable (app $app) is not installed on this host" >&2
-    exit 127
-  fi
+# The command resolves on PATH; the app's own binary need not exist (a shell
+# in an uninstalled app's environment is still useful).
+bin=$(command -v "${run_command[0]}" || true)
+if [ -z "$bin" ]; then
+  echo "multi-instance: ${run_command[0]}: command not found" >&2
+  exit 127
 fi
+run_command[0]=$bin
 
 root=${MULTI_INSTANCE_ROOT:-$HOME/.local/state/multi-instance}
 dir=$root/$state_key/$instance
@@ -303,12 +299,15 @@ case $PWD/ in
   *) cwd=(--bind "$PWD" "$PWD") ;;
 esac
 
-# The app gets its derived --user-data-dir; a `--` command gets exactly the
-# argv the user typed, so a shell does not inherit an Electron flag.
-if [ ${#run_command[@]} -gt 0 ]; then
-  payload=("${run_command[@]}")
-else
-  payload=("$bin" "${data_args[@]}" "$@")
+# The derived --user-data-dir belongs to the app's own executable only: inject
+# it right after argv[0] when the command resolves to the same binary the spec
+# names for this app. An arbitrary command (a shell) must not receive it.
+payload=("${run_command[@]}")
+if [ ${#data_args[@]} -gt 0 ]; then
+  app_bin=$(command -v "$executable" || true)
+  if [ -n "$app_bin" ] && [ "$(readlink -f "$bin")" = "$(readlink -f "$app_bin")" ]; then
+    payload=("${run_command[0]}" "${data_args[@]}" "${run_command[@]:1}")
+  fi
 fi
 
 # No --unshare-pid: Electron names its single-instance lock "<host>-<pid>", and

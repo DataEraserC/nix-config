@@ -313,17 +313,20 @@ in
                 "multi-instance"
                 "codebuddy-acp"
                 "1"
+                "codebuddy-acp"
               ];
               acp = [
                 "multi-instance"
                 "codebuddy-acp"
                 "1"
+                "codebuddy-acp"
                 "--acp"
               ];
               resume = [
                 "multi-instance"
                 "codebuddy-acp"
                 "1"
+                "codebuddy-acp"
                 "--resume"
               ];
               launcher = "bwrap";
@@ -403,7 +406,7 @@ in
       # A session must find what a console login finds. Only the "Shell" preset
       # runs a login shell that sources /etc/profile; everything a launch config
       # exec's directly - an agent preset, or a custom entry like
-      # `multi-instance codebuddy-acp 1` - inherits this unit's PATH alone, and the
+      # `multi-instance codebuddy-acp 1 codebuddy-acp` - inherits this unit's PATH alone, and the
       # NixOS service default is just coreutils/findutils/grep/sed/systemd.
       # git and ssh cover the repository panel (the login user's git comes from
       # home-manager and never reaches a unit); `environment.profiles` - the

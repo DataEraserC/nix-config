@@ -218,7 +218,7 @@ in
   modules.webmux.host = (svc "webmux").host;
   modules.webmux.port = (svc "webmux").port;
   # Stable agent key with direct and wrapped command forms. The legacy
-  # `multi-instance codebuddy 1` binding remains because launch-configs.json is
+  # `multi-instance codebuddy 1 codebuddy-acp` binding remains because launch-configs.json is
   # seeded once; canonical accounts 1 through 8 all reuse the historical
   # codebuddy/<instance> state directories. The title names the proxy, not the
   # vendor CLI: plain `codebuddy` lacks ACP session/list, so only this -acp
@@ -251,17 +251,20 @@ in
           "multi-instance"
           "codebuddy"
           "1"
+          "codebuddy-acp"
         ];
         acp = [
           "multi-instance"
           "codebuddy"
           "1"
+          "codebuddy-acp"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "codebuddy"
           "1"
+          "codebuddy-acp"
           "--resume"
         ];
         launcher = "bwrap";
@@ -277,17 +280,20 @@ in
           "multi-instance"
           "codebuddy-acp"
           instanceName
+          "codebuddy-acp"
         ];
         acp = [
           "multi-instance"
           "codebuddy-acp"
           instanceName
+          "codebuddy-acp"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "codebuddy-acp"
           instanceName
+          "codebuddy-acp"
           "--resume"
         ];
         launcher = "bwrap";
@@ -298,7 +304,7 @@ in
   # desktop-managed server (or starts an on-demand one at ~/.zcode/server);
   # each multi-instance form owns an instance-local server inside bwrap.
   # Instances 1..8 are separate accounts: log in once per instance with
-  # `multi-instance zcode-cli N login` (same state key, so the CLI and this
+  # `multi-instance zcode-cli N zcode-cli login` (same state key, so the CLI and this
   # bridge share the instance's ~/.zcode). Each active instance
   # costs one zcode-server + one CLI agent, and its sessions are isolated from
   # the other instances.
@@ -333,17 +339,20 @@ in
           "multi-instance"
           "zcode-acp-native"
           instanceName
+          "zcode-acp-tui"
         ];
         acp = [
           "multi-instance"
           "zcode-acp-native"
           instanceName
+          "zcode-acp-tui"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "zcode-acp-native"
           instanceName
+          "zcode-acp-tui"
           "--resume"
         ];
         launcher = "bwrap";
@@ -356,7 +365,7 @@ in
   # a built-in executable is dropped for shadowing it, so adding a direct form
   # would delete this agent rather than extend it. Instances 1 and 2 match
   # `desktopAccounts.qoder-cn`, each with its own ~/.qoder-cn login (log in once
-  # with `multi-instance qoderclicn N login`); the CLI serves ACP session/list, so
+  # with `multi-instance qoderclicn N qoderclicn login`); the CLI serves ACP session/list, so
   # the chat view finds and resumes the sessions the terminal form creates.
   # International `qodercli` is packaged but off, like `modules.qoder`.
   modules.webmux.acpAgents.qoder-cli-cn = {
@@ -373,17 +382,20 @@ in
           "multi-instance"
           "qoderclicn"
           instanceName
+          "qoderclicn"
         ];
         acp = [
           "multi-instance"
           "qoderclicn"
           instanceName
+          "qoderclicn"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "qoderclicn"
           instanceName
+          "qoderclicn"
           "--resume"
         ];
         launcher = "bwrap";
@@ -394,7 +406,7 @@ in
   # chat TUI under WebMux's PTY; `--acp` runs the stdio ACP server over plain
   # pipes. Instances 1 and 2 match `desktopAccounts.xiaohuanxiong`; each keeps
   # its own ~/.box-agent login (log in once with
-  # `multi-instance xiaohuanxiong-acp N --login`), and the TUI and chat view
+  # `multi-instance xiaohuanxiong-acp N xiaohuanxiong-acp --login`), and the TUI and chat view
   # share the same session store. The bridge leads `processExecutables` so the
   # Agent-tools panel reports the bridge's own path and version; the TUI
   # process (Martty, node) stays in the set for terminal→chat process
@@ -429,17 +441,20 @@ in
           "multi-instance"
           "xiaohuanxiong-acp"
           instanceName
+          "xiaohuanxiong-acp"
         ];
         acp = [
           "multi-instance"
           "xiaohuanxiong-acp"
           instanceName
+          "xiaohuanxiong-acp"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "xiaohuanxiong-acp"
           instanceName
+          "xiaohuanxiong-acp"
           "--resume"
         ];
         launcher = "bwrap";
@@ -452,7 +467,7 @@ in
   # the PTY root (node) and the bridge is its ACP child, so both stay in
   # `processExecutables` for the Agent-tools panel and terminal→chat identity.
   # Login is one-time per instance via
-  # `multi-instance box-agent-acp N --login-code <code>`.
+  # `multi-instance box-agent-acp N box-agent-acp --login-code <code>`.
   # The bridge publishes `model`, `permission_mode` (Standard/Extended/Full)
   # and `thought_level` config options.
   modules.webmux.acpAgents.box-agent-acp = {
@@ -485,17 +500,20 @@ in
           "multi-instance"
           "box-agent-acp"
           instanceName
+          "box-agent-acp"
         ];
         acp = [
           "multi-instance"
           "box-agent-acp"
           instanceName
+          "box-agent-acp"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "box-agent-acp"
           instanceName
+          "box-agent-acp"
           "--resume"
         ];
         launcher = "bwrap";
@@ -544,17 +562,20 @@ in
           "multi-instance"
           "mobileclaw-acp"
           instanceName
+          "mobileclaw-acp"
         ];
         acp = [
           "multi-instance"
           "mobileclaw-acp"
           instanceName
+          "mobileclaw-acp"
           "--acp"
         ];
         resume = [
           "multi-instance"
           "mobileclaw-acp"
           instanceName
+          "mobileclaw-acp"
           "--resume"
         ];
         launcher = "bwrap";
@@ -612,17 +633,20 @@ in
           "multi-instance"
           "codearts-acp"
           instanceName
+          "codearts-acp"
         ];
         acp = [
           "multi-instance"
           "codearts-acp"
           instanceName
+          "codearts-acp"
           "acp"
         ];
         resume = [
           "multi-instance"
           "codearts-acp"
           instanceName
+          "codearts-acp"
           "--session"
         ];
         launcher = "bwrap";
@@ -659,17 +683,20 @@ in
           "multi-instance"
           "codearts-intl-acp"
           instanceName
+          "codearts-intl-acp"
         ];
         acp = [
           "multi-instance"
           "codearts-intl-acp"
           instanceName
+          "codearts-intl-acp"
           "acp"
         ];
         resume = [
           "multi-instance"
           "codearts-intl-acp"
           instanceName
+          "codearts-intl-acp"
           "--session"
         ];
         launcher = "bwrap";
@@ -791,8 +818,8 @@ in
   };
   # `multi-instance <app> <account>`: the same apps under bubblewrap with one
   # state directory per account; see modules/nixos/base/custom/ai/agent-accounts.nix.
-  # CodeBuddy account 1 accepts the canonical `multi-instance codebuddy-acp 1`
-  # and the seed-once legacy `multi-instance codebuddy 1`; both use the
+  # CodeBuddy account 1 accepts the canonical `multi-instance codebuddy-acp 1 codebuddy-acp`
+  # and the seed-once legacy `multi-instance codebuddy 1 codebuddy-acp`; both use the
   # historical ~/.local/state/multi-instance/codebuddy/1 directory.
   modules.agent-accounts.enable = true;
   modules.agent-accounts.desktopAccounts = {

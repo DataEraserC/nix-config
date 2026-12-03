@@ -171,19 +171,27 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
     ln -s "$RULES_FILE" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/CODEBUDDY.md"
     ln -s "$RULES_FILE" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/EXTRA.md"
 
-    BWRAP_CASE=canonical-1 ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
-    BWRAP_CASE=canonical-8 ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 8 --acp
-    BWRAP_CASE=legacy-1 ${pkgs.bash}/bin/bash ${launcher} codebuddy 1 --acp
-    BWRAP_CASE=codearts ${pkgs.bash}/bin/bash ${launcher} codearts default --version
-    BWRAP_CASE=alias-default ${pkgs.bash}/bin/bash ${launcher} codearts-old compat --version
-    BWRAP_CASE=trae-cn ${pkgs.bash}/bin/bash ${launcher} trae-cn profile --inspect
+    BWRAP_CASE=canonical-1 ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
+    BWRAP_CASE=canonical-8 ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 8 codebuddy-acp --acp
+    BWRAP_CASE=legacy-1 ${pkgs.bash}/bin/bash ${launcher} codebuddy 1 codebuddy-acp --acp
+    BWRAP_CASE=codearts ${pkgs.bash}/bin/bash ${launcher} codearts default codearts --version
+    BWRAP_CASE=alias-default ${pkgs.bash}/bin/bash ${launcher} codearts-old compat codearts --version
+    BWRAP_CASE=trae-cn ${pkgs.bash}/bin/bash ${launcher} trae-cn profile trae-cn --inspect
 
     # `-- <command>` runs the typed command in the instance's sandbox.
     # `-- <command>` runs the typed command in the instance's sandbox.
-    BWRAP_CASE=cmd-shell ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 -- ${pkgs.bash}/bin/bash -l
-    BWRAP_CASE=cmd-trae ${pkgs.bash}/bin/bash ${launcher} trae-cn profile -- ${pkgs.coreutils}/bin/env
-    # Negative cases: `--` with no command exits 2; an unknown command exits 127
-    # before bwrap runs (neither appends to the trace).
+    BWRAP_CASE=cmd-shell ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 ${pkgs.bash}/bin/bash -l
+    BWRAP_CASE=cmd-trae ${pkgs.bash}/bin/bash ${launcher} trae-cn profile ${pkgs.coreutils}/bin/env
+    # Negative cases: no command (bare or after --) exits 2; an unknown command
+    # or a bare flag like --acp exits 127 before bwrap runs (no trace entries).
+    set +e
+    ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1
+    rc=$?
+    set -e
+    if [ "$rc" -ne 2 ]; then
+      echo "missing command accepted (exit $rc)" >&2
+      exit 1
+    fi
     set +e
     ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --
     rc=$?
@@ -193,22 +201,30 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
       exit 1
     fi
     set +e
-    ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 -- no-such-command-xyz
+    ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
     rc=$?
     set -e
     if [ "$rc" -ne 127 ]; then
-      echo "unknown -- command exit $rc, want 127" >&2
+      echo "bare --acp exit $rc, want 127 (command not found)" >&2
+      exit 1
+    fi
+    set +e
+    ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 no-such-command-xyz
+    rc=$?
+    set -e
+    if [ "$rc" -ne 127 ]; then
+      echo "unknown command exit $rc, want 127" >&2
       exit 1
     fi
 
-    BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
     BWRAP_CASE=hide-off env MULTI_INSTANCE_HIDE_STORE=0 \
-      ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+      ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
     # errexit stays active inside an `if` condition, and the launcher itself runs
     # set -euo pipefail, so its intended exit 2 would abort the builder there.
     # Disable errexit just for the negative case and assert the exit status.
     set +e
-    env MULTI_INSTANCE_HIDE_STORE=yes ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+    env MULTI_INSTANCE_HIDE_STORE=yes ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
     rc=$?
     set -e
     if [ "$rc" -ne 2 ]; then
@@ -225,14 +241,14 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
       unset MULTI_INSTANCE_HIDE_STORE
       eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
       export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
     )
     # 2) Runtime override beats the Nix value without a rebuild: hide again.
     (
       export MULTI_INSTANCE_HIDE_STORE=1
       eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
       export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
     )
     # 3) A build with the module default (true) bakes in 1; extendModules keeps
     #    the host's false from leaking into the default-value check.
@@ -240,14 +256,14 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
       unset MULTI_INSTANCE_HIDE_STORE
       eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapperDefault}/bin/multi-instance)"
       export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+      BWRAP_CASE=hide-on ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
     )
     # 4) An explicit root survives the wrapper's export (nested launchers).
     (
       export MULTI_INSTANCE_ROOT="$PWD/other-state"
       eval "$(${pkgs.bash}/bin/bash ${wrapperExports} ${wrapper}/bin/multi-instance)"
       export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 --acp
+      BWRAP_CASE=hide-off ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp
     )
     test -d "$PWD/other-state/codebuddy/1/.codebuddy"
 
