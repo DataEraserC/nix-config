@@ -29,22 +29,31 @@ let
   specLines = lib.splitString "\n" (builtins.readFile cfg.modules.multi-instance.specFile);
   linesWithPrefix = prefix: lib.filter (line: lib.hasPrefix prefix line) specLines;
   cnInstances = builtins.genList (index: toString (index + 1)) 2;
+  # acpAgentFamily declares one agent per account; instance 1 keeps the base
+  # key and the others gain a -<n> suffix.
+  cnAgentKey = instance: if instance == "1" then "qoder-cli-cn" else "qoder-cli-cn-${instance}";
+  cnCommands = lib.concatMap (
+    instance: (agent.${cnAgentKey instance} or { commands = [ ]; }).commands
+  ) cnInstances;
   cnCommand = instanceName: {
     match = [
       "multi-instance"
       "qoderclicn"
       instanceName
+      "qoderclicn"
     ];
     acp = [
       "multi-instance"
       "qoderclicn"
       instanceName
+      "qoderclicn"
       "--acp"
     ];
     resume = [
       "multi-instance"
       "qoderclicn"
       instanceName
+      "qoderclicn"
       "--resume"
     ];
     launcher = "bwrap";
@@ -121,8 +130,8 @@ in
     internationalAgentDeclared = agent ? qodercli;
     cn = {
       processExecutables = cnAgent.processExecutables;
-      commandCount = builtins.length cnAgent.commands;
-      commands = cnAgent.commands;
+      commandCount = builtins.length cnCommands;
+      commands = cnCommands;
       expectedCommands = map cnCommand cnInstances;
     };
   };

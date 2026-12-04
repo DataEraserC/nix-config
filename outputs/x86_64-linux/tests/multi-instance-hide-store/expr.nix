@@ -1,6 +1,5 @@
 {
   lib,
-  pkgs,
   outputs,
   ...
 }:
@@ -20,7 +19,7 @@ let
   wrapperOf =
     config:
     let
-      wrapper = pkgs.lib.findFirst (
+      wrapper = lib.findFirst (
         p: (p.name or "") == "multi-instance"
       ) null config.environment.systemPackages;
     in
@@ -40,7 +39,7 @@ in
   # pins the ${VAR:-default} escaping that makes nested launchers possible.
   # Both the host value (false -> 0) and the module default (true -> 1) must
   # stay overridable at runtime.
-  rootOverrideKept = pkgs.lib.hasInfix "export MULTI_INSTANCE_ROOT=\"\${MULTI_INSTANCE_ROOT:-" hostWrapperText;
-  hostBakesZero = pkgs.lib.hasInfix "export MULTI_INSTANCE_HIDE_STORE=\"\${MULTI_INSTANCE_HIDE_STORE:-0" hostWrapperText;
-  defaultBakesOne = pkgs.lib.hasInfix "export MULTI_INSTANCE_HIDE_STORE=\"\${MULTI_INSTANCE_HIDE_STORE:-1" defaultWrapperText;
+  rootOverrideKept = lib.hasInfix "export MULTI_INSTANCE_ROOT=\"\${MULTI_INSTANCE_ROOT:-" hostWrapperText;
+  hostBakesZero = lib.hasInfix "export MULTI_INSTANCE_HIDE_STORE=\"\${MULTI_INSTANCE_HIDE_STORE:-0" hostWrapperText;
+  defaultBakesOne = lib.hasInfix "export MULTI_INSTANCE_HIDE_STORE=\"\${MULTI_INSTANCE_HIDE_STORE:-1" defaultWrapperText;
 }

@@ -8,17 +8,20 @@ let
       "multi-instance"
       "qoderclicn"
       instanceName
+      "qoderclicn"
     ];
     acp = [
       "multi-instance"
       "qoderclicn"
       instanceName
+      "qoderclicn"
       "--acp"
     ];
     resume = [
       "multi-instance"
       "qoderclicn"
       instanceName
+      "qoderclicn"
       "--resume"
     ];
     launcher = "bwrap";

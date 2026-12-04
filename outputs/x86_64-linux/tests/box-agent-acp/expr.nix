@@ -11,12 +11,14 @@ let
   webmuxEnvironment = cfg.systemd.services.webmux.environment;
   agent = builtins.fromJSON webmuxEnvironment.WEBMUX_ACP_AGENTS;
   boxAgent = agent.box-agent-acp or { };
-  wrapped = lib.filter (
-    command:
-    builtins.length command.match == 3
-    && builtins.elemAt command.match 0 == "multi-instance"
-    && builtins.elemAt command.match 1 == "box-agent-acp"
-  ) (boxAgent.commands or [ ]);
+  direct = builtins.head (boxAgent.commands or [ ]);
+  # acpAgentFamily declares one agent per account; the wrapped command lives
+  # under box-agent-acp-<n> with match [multi-instance <app> <n> <exe>].
+  instances = [
+    "1"
+    "2"
+  ];
+  wrapped = map (instance: builtins.head (agent."box-agent-acp-${instance}".commands)) instances;
   accountApp = cfg.modules.multi-instance.apps.box-agent-acp or { };
 in
 {
@@ -35,9 +37,9 @@ in
     title = boxAgent.title or null;
     icon = boxAgent.icon or null;
     processExecutables = boxAgent.processExecutables or [ ];
-    directAcp = (builtins.head (boxAgent.commands or [ ])).acp or [ ];
-    directResume = (builtins.head (boxAgent.commands or [ ])).resume or [ ];
-    wrappedInstances = map (command: builtins.elemAt command.match 2) wrapped;
+    directAcp = direct.acp or [ ];
+    directResume = direct.resume or [ ];
+    wrappedInstances = instances;
     wrappedAcp = (builtins.head wrapped).acp or [ ];
     wrappedResume = (builtins.head wrapped).resume or [ ];
     wrappedLauncher = (builtins.head wrapped).launcher or null;
