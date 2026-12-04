@@ -41,8 +41,8 @@ in
       })
     ];
 
-    # Register agent-facing tool documentation (fork-specific: downstream/tools).
-    modules.agent-docs.entries."downstream/tools/notify-me.md" = {
+    # Register agent-facing tool documentation (fork-specific: downstream tree, tools/).
+    modules.docs-trees.trees.downstream.entries."tools/notify-me.md" = {
       summary = "notify-me: best-effort ntfy push to the user's devices; never gate task success on it.";
       body = ''
         # notify-me

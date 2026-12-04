@@ -62,18 +62,18 @@ let
         test "$#" -eq 2
         test "$1" = ${fakeCodeBuddy}/bin/codebuddy-acp
         test "$2" = --acp
-        src=$(find_mount --ro-bind "$HOME/.codebuddy/CODEBUDDY.md")
+        src=$(find_mount --ro-bind "$HOME/.codebuddy/rules/global-rules.md")
         test -n "$src"
         test -L "$src"
         test "$(readlink -f "$src")" = "$RULES_FILE"
         test -n "$(find_mount --ro-bind "$HOME/.codebuddy/EXTRA.md")"
-        test "$(find_index --bind "$HOME/.codebuddy")" -lt "$(find_index --ro-bind "$HOME/.codebuddy/CODEBUDDY.md")"
+        test "$(find_index --bind "$HOME/.codebuddy")" -lt "$(find_index --ro-bind "$HOME/.codebuddy/rules/global-rules.md")"
         ;;
       codearts | alias-default)
         test "$#" -eq 2
         test "$1" = ${fakeCodeArts}/bin/codearts
         test "$2" = --version
-        if find_mount --ro-bind "$HOME/.codebuddy/CODEBUDDY.md"; then
+        if find_mount --ro-bind "$HOME/.codebuddy/rules/global-rules.md"; then
           exit 1
         fi
         ;;
@@ -91,7 +91,7 @@ let
         test "$2" = -l
         # find_mount matches the destination (arg after the source).
         test -n "$(find_mount --bind "$HOME/.codebuddy")"
-        test -n "$(find_mount --ro-bind "$HOME/.codebuddy/CODEBUDDY.md")"
+        test -n "$(find_mount --ro-bind "$HOME/.codebuddy/rules/global-rules.md")"
         ;;
       cmd-trae)
         # A `--` command must not receive the app's derived --user-data-dir.
@@ -167,8 +167,8 @@ pkgs.runCommandLocal "codebuddy-acp-multi-instance-state-test"
     export BWRAP_TRACE="$PWD/bwrap.trace"
     export RULES_FILE=${../../../../agents/global-rules.md}
     export MULTI_INSTANCE_SHARED_ROOT="$PWD/shared"
-    mkdir -p "$HOME" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy"
-    ln -s "$RULES_FILE" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/CODEBUDDY.md"
+    mkdir -p "$HOME" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/rules"
+    ln -s "$RULES_FILE" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/rules/global-rules.md"
     ln -s "$RULES_FILE" "$MULTI_INSTANCE_SHARED_ROOT/codebuddy/.codebuddy/EXTRA.md"
 
     BWRAP_CASE=canonical-1 ${pkgs.bash}/bin/bash ${launcher} codebuddy-acp 1 codebuddy-acp --acp

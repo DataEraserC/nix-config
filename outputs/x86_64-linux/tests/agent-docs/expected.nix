@@ -1,6 +1,7 @@
 {
   generatorEnabled = true;
   dataRegistered = true;
+  rulesCollected = true;
   rootBodySet = true;
   targetDefault = true;
   etcDeployed = true;
@@ -11,6 +12,7 @@
   notDeployedWhenDisabled = true;
   officeToolRegistered = true;
   notifyMeRegistered = true;
+  toolsCollected = true;
   offByDefaultElsewhere = true;
   wslWorkEnabled = true;
 }

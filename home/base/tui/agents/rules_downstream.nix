@@ -1,8 +1,13 @@
 { config, ... }:
 let
   # rules.nix projects agents/global-rules.md into codex/pi/dsh/opencode, but not
-  # into CodeBuddy. CodeBuddy reads user memory from ~/.codebuddy/CODEBUDDY.md,
-  # so give it the same single-file global rules every other agent gets.
+  # into CodeBuddy. CodeBuddy auto-loads user-level rules from ~/.codebuddy/rules/
+  # (all .md, recursive, symlinks resolved), so project the same single-file
+  # global rules there — NOT into CODEBUDDY.md: that is the agent's memory file,
+  # and memory writes would follow the out-of-store symlink into the nix-config
+  # checkout. Rules are read-only to the agent (Auto Memory writes memories/).
+  # CLI rule files default to alwaysApply: true; the shared multi-instance
+  # injection adds the explicit frontmatter for IDE builds.
   #
   # Fork-specific rules are NOT projected here: agents discover them through the
   # one reference paragraph in global-rules.md pointing at /etc/agents/downstream/
@@ -12,5 +17,5 @@ let
   rules = "${config.home.homeDirectory}/nix-config/agents/global-rules.md";
 in
 {
-  home.file.".codebuddy/CODEBUDDY.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+  home.file.".codebuddy/rules/global-rules.md".source = config.lib.file.mkOutOfStoreSymlink rules;
 }

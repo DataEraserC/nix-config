@@ -725,8 +725,8 @@ in
   };
   # Agent documentation tree (/etc/agents): generator + fork rules data.
   # Enabled only on the agent hosts (idols-ai, wsl-work).
-  modules.agent-docs.enable = true;
-  modules.agent-docs-downstream.enable = true;
+  modules.docs-trees.enable = true;
+  modules.docs-trees-downstream.enable = true;
   # Best-effort ntfy push CLI for agents (moved from the home TUI profile).
   modules.notify-me.enable = true;
   # `multi-instance <app> <account>`: the same apps under bubblewrap with one

@@ -49,10 +49,18 @@ in
     # global rules. Deploy them into the shared injection tree keyed by
     # stateDirectoryKey ("codebuddy", not the CLI alias), so every account
     # and alias reads the same rule file and discovers /etc/agents/downstream/.
+    # Target rules/, not CODEBUDDY.md: rules are read-only to the agent, while
+    # CODEBUDDY.md is its memory file. The injected copy carries explicit
+    # alwaysApply frontmatter (the CLI defaults to true; IDE builds need it).
     # Only meaningful when the launcher is enabled (agent-accounts turns it on).
     environment.etc = lib.mkIf config.modules.multi-instance.enable {
-      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/codebuddy/.codebuddy/CODEBUDDY.md".source =
-        mylib.relativeToRoot "agents/global-rules.md";
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/codebuddy/.codebuddy/rules/global-rules.md".text =
+        ''
+          ---
+          alwaysApply: true
+          ---
+        ''
+        + builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
     };
 
     assertions = [
