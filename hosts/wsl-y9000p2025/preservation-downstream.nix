@@ -261,6 +261,13 @@ in
           mode = "0700";
         }
 
+        # box-agent-acp global instance: the same layout for the source-built
+        # runtime (auth.json, sessions, model cache and model profiles).
+        {
+          directory = ".local/state/box-agent-acp";
+          mode = "0700";
+        }
+
         # pi coding agent (sessions under ~/.pi/agent/sessions)
         ".pi"
 
