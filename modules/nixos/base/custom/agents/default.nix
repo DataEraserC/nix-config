@@ -5,12 +5,15 @@
 # Mechanism only, no data: other modules (e.g. agents-downstream/) register
 # entries into a named tree; this module validates them at eval time, builds
 # each tree with the Nix-independent Python builder in ./builder, and installs
-# it under the tree's `target`.
+# it under each of the tree's `targets`.
 #
 # Trees: `trees.<name>` groups one set of low-correlation content (e.g. the
 # fork's downstream/ tree keeps rules/ and tools/ categories under one shared
-# index). Each tree has its own target, entries registry, and generated
+# index). Each tree has its own targets, entries registry, and generated
 # package; trees never share nodes. Registrants pick the tree they belong to.
+# A tree may install at several paths (one generated tree, several deployment
+# points); no two installation paths may coincide or nest, because
+# environment.etc would otherwise collide or shadow generated content.
 #
 # Registry semantics (per tree): one `entries` attrset keyed by tree-relative
 # node path. A key ending in ".md" is a leaf document (`body` required: path or
@@ -52,13 +55,13 @@ let
     { name, config, ... }:
     {
       options = {
-        target = lib.mkOption {
-          type = lib.types.str;
+        targets = lib.mkOption {
+          type = lib.types.nonEmptyListOf lib.types.str;
           description = ''
-            Absolute installation directory under /etc (deployed via
-            environment.etc). Entry paths are relative to this directory;
+            Absolute installation directories under /etc (each deployed via
+            environment.etc). Entry paths are relative to these directories;
             registrants namespace themselves inside the tree (e.g. rules/,
-            tools/).
+            tools/). The same generated tree is installed at every path.
           '';
         };
         entries = lib.mkOption {
@@ -145,13 +148,22 @@ let
       }
     );
 
-  # Two trees must not install into the same directory or nest inside one
-  # another: environment.etc would collide or shadow generated content.
-  targetList = lib.mapAttrsToList (name: tree: { inherit name; inherit (tree) target; }) cfg.trees;
+  # No two installations (including two paths of one tree) may coincide or
+  # nest: environment.etc would collide or shadow generated content.
+  targetList = lib.concatMap (
+    name:
+    lib.imap0 (i: target: {
+      inherit name target;
+      index = "${name}#${toString i}";
+    }) cfg.trees.${name}.targets
+  ) (lib.attrNames cfg.trees);
   targetOverlaps = lib.concatMap (
     a:
-    lib.filter (b: a.name != b.name && (a.target == b.target || lib.hasPrefix "${a.target}/" b.target)) targetList
+    lib.filter (
+      b: a.index != b.index && (a.target == b.target || lib.hasPrefix "${a.target}/" b.target)
+    ) targetList
   ) targetList;
+  targetLabel = o: "${o.name} -> ${o.target}";
 
   registeredCount = lib.foldl' (n: tree: n + lib.length (lib.attrNames tree.entries)) 0 (
     lib.attrValues cfg.trees
@@ -166,7 +178,7 @@ in
       default = { };
       description = ''
         Named documentation trees. Each tree groups one set of related
-        content with its own installation target and node registry; trees
+        content with its own installation paths and node registry; trees
         are independent (low-correlation sets stay separate, related
         categories share one tree and its index).
       '';
@@ -186,7 +198,7 @@ in
         {
           assertion = targetOverlaps == [ ];
           message = "modules.docs-trees: tree targets must not coincide or nest: ${
-            lib.concatMapStringsSep ", " (o: "${o.name} -> ${o.target}") targetOverlaps
+            lib.concatMapStringsSep ", " targetLabel targetOverlaps
           }";
         }
       ]
@@ -194,22 +206,22 @@ in
         tree:
         [
           {
-            assertion = lib.hasPrefix "/etc/" tree.target && !(lib.hasSuffix "/" tree.target);
-            message = "modules.docs-trees: target must be an absolute path under /etc/ without a trailing slash: ${tree.target}";
+            assertion = lib.all (t: lib.hasPrefix "/etc/" t && !(lib.hasSuffix "/" t)) tree.targets;
+            message = "modules.docs-trees: every target must be an absolute path under /etc/ without a trailing slash";
           }
           {
             assertion = lib.all pathOk (lib.attrNames tree.entries);
-            message = "modules.docs-trees: entries paths must be relative, normalized, and not named index.md (tree target ${tree.target})";
+            message = "modules.docs-trees: entries paths must be relative, normalized, and not named index.md (tree targets ${lib.concatStringsSep ", " tree.targets})";
           }
           {
             assertion = lib.all (n: !(isLeaf n) || tree.entries.${n}.body != null) (
               lib.attrNames tree.entries
             );
-            message = "modules.docs-trees: every leaf (.md) entry needs a body (tree target ${tree.target})";
+            message = "modules.docs-trees: every leaf (.md) entry needs a body (tree targets ${lib.concatStringsSep ", " tree.targets})";
           }
           {
             assertion = conflictsOf tree.entries == [ ];
-            message = "modules.docs-trees: path conflict, a file prefixes other nodes: ${lib.concatStringsSep ", " (conflictsOf tree.entries)} (tree target ${tree.target})";
+            message = "modules.docs-trees: path conflict, a file prefixes other nodes: ${lib.concatStringsSep ", " (conflictsOf tree.entries)} (tree targets ${lib.concatStringsSep ", " tree.targets})";
           }
         ]
       ) (lib.attrValues cfg.trees)
@@ -217,10 +229,10 @@ in
 
     environment.etc = lib.mkIf cfg.enable (
       lib.listToAttrs (
-        lib.mapAttrsToList (_: tree: {
-          name = lib.removePrefix "/etc/" tree.target;
-          value.source = tree.package;
-        }) cfg.trees
+        map (o: {
+          name = lib.removePrefix "/etc/" o.target;
+          value.source = cfg.trees.${o.name}.package;
+        }) targetList
       )
     );
   };

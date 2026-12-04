@@ -13,6 +13,7 @@
   officeToolRegistered = true;
   notifyMeRegistered = true;
   toolsCollected = true;
+  multiTargetInstallsAll = true;
   offByDefaultElsewhere = true;
   wslWorkEnabled = true;
 }

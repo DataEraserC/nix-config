@@ -25,7 +25,7 @@ in
 
   config = lib.mkIf cfg.enable {
     modules.docs-trees.trees.downstream = {
-      target = "/etc/agents/downstream";
+      targets = [ "/etc/agents/downstream" ];
       entries = {
         "." = {
           summary = "fork-specific rules and tool documentation (DataEraserC); read its index first, load categories lazily.";

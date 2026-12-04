@@ -34,7 +34,7 @@ in
     entries ? "rules"
     && !(entries ? "git-delivery/assisted-by.md");
   rootBodySet = (entries.".".body or null) != null;
-  targetDefault = tree.target == "/etc/agents/downstream";
+  targetDefault = tree.targets == [ "/etc/agents/downstream" ];
   etcDeployed = entry != null;
   packageIsDerivation = lib.isDerivation tree.package;
   leafSummaryPresent = (entries."rules/git-delivery/assisted-by.md".summary or "") != "";
@@ -45,6 +45,24 @@ in
   officeToolRegistered = entries ? "tools/office.md";
   notifyMeRegistered = entries ? "tools/notify-me.md";
   toolsCollected = entries ? "tools";
+  # Multiple installation paths install the same generated tree at each one.
+  multiTargetInstallsAll =
+    let
+      widened = outputs.nixosConfigurations.ai-niri.extendModules {
+        modules = [
+          {
+            modules.docs-trees.trees.downstream.targets = [
+              "/etc/agents/downstream"
+              "/etc/agents/downstream-alias"
+            ];
+          }
+        ];
+      };
+      etc = widened.config.environment.etc;
+    in
+    (etc ? "agents/downstream")
+    && (etc ? "agents/downstream-alias")
+    && etc."agents/downstream".source == etc."agents/downstream-alias".source;
   offByDefaultElsewhere =
     !other.modules.docs-trees.enable
     && !other.modules.docs-trees-downstream.enable
