@@ -33,6 +33,10 @@ let
       exe,
       acpArgs ? [ "--acp" ],
       resumeArgs ? [ "--resume" ],
+      # Optional agent-owned folder-trust executable. WebMux runs it in the
+      # session directory inside the same sandbox before the ACP start
+      # (agent_pretrust), so the record lands in the instance's own state.
+      trustExe ? null,
     }:
     let
       prefix = [
@@ -47,6 +51,14 @@ let
       acp = prefix ++ acpArgs;
       resume = prefix ++ resumeArgs;
       launcher = "bwrap";
+    }
+    // lib.optionalAttrs (trustExe != null) {
+      pretrust = [
+        "multi-instance"
+        app
+        (toString instance)
+        trustExe
+      ];
     };
 
   # WebMux renders one title per agent, so every account declared on one agent
@@ -67,6 +79,9 @@ let
       count,
       direct ? [ ],
       extraFirstCommands ? [ ],
+      # Optional agent-owned folder-trust executable, passed to every
+      # instanceCommand as pretrust (runs inside the same sandbox).
+      trustExe ? null,
     }:
     let
       agent = agentTitle: commands: {
@@ -88,6 +103,7 @@ let
                 acpArgs
                 resumeArgs
                 instance
+                trustExe
                 ;
             })
           ]
@@ -103,6 +119,7 @@ let
                 exe
                 acpArgs
                 resumeArgs
+                trustExe
                 ;
               instance = 1;
             })
@@ -541,6 +558,8 @@ in
       count = 2;
       acpArgs = [ "acp" ];
       resumeArgs = [ "--session" ];
+      # Same request-driven trust as the intl family (shared package script).
+      trustExe = "codearts-trust";
       direct = [
         {
           match = [ "codearts-acp" ];
@@ -552,6 +571,7 @@ in
             "codearts-acp"
             "--session"
           ];
+          pretrust = [ "codearts-trust" ];
         }
       ];
     }))
@@ -567,6 +587,12 @@ in
       count = 6;
       acpArgs = [ "acp" ];
       resumeArgs = [ "--session" ];
+      # The kernel hard-exits with "Folder not trusted" without a TTY. The
+      # package ships this idempotent trust command; WebMux runs it in the
+      # session directory inside the same sandbox before the ACP start
+      # (agent_pretrust), so each account trusts into its own state and the
+      # launcher stays upstream-plain.
+      trustExe = "codearts-intl-trust";
       direct = [
         {
           match = [ "codearts-intl-acp" ];
@@ -578,6 +604,7 @@ in
             "codearts-intl-acp"
             "--session"
           ];
+          pretrust = [ "codearts-intl-trust" ];
         }
       ];
     }))

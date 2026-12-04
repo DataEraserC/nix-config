@@ -168,6 +168,17 @@ let
         default = null;
         description = "Optional separately installed ACP connector metadata for this command.";
       };
+      pretrust = lib.mkOption {
+        type = lib.types.nullOr (lib.types.nonEmptyListOf lib.types.str);
+        default = null;
+        description = ''
+          Optional agent-owned idempotent folder-trust command (complete
+          argv). With agent_pretrust on, WebMux runs it once in the session
+          directory and environment before the ACP start; every storage
+          detail belongs to the command. A multi-instance prefix runs it
+          inside the account's own sandbox.
+        '';
+      };
     };
   };
 
