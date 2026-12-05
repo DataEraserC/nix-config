@@ -74,6 +74,17 @@ let
       null;
   activeConfigFile = "${dataDir}/config/config.active.toml";
 
+  # 开机时桥由 default.target 拉起，早于宿主 DNS 就绪；容器一旦在这个窗口
+  # 里创建，rootless netns 就没有上游 DNS，只能删容器重建（见脚本注释）。
+  waitDns = pkgs.writeShellApplication {
+    name = "acb-wait-dns";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.getent
+    ];
+    text = builtins.readFile ./wait-dns.sh;
+  };
+
   # 手写的 config.toml 是唯一真源；启用通知时只在启动前把 [notifications]
   # 追加到派生文件，原文件不动。已有 [notifications] 时尊重手写版本。
   configMerge =
@@ -239,6 +250,7 @@ in
             ++ lib.optional notificationsEnabled cfg.notifications.topicSecret;
           ExecStartPre = [
             "${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg dataDir} ${lib.escapeShellArg logDir}"
+            "${waitDns}/bin/acb-wait-dns"
           ]
           ++ lib.optional notificationsEnabled "${configMerge}/bin/acb-config-merge"
           ++ [
