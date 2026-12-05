@@ -5098,11 +5098,11 @@
         "nixpkgs": "nixpkgs_15"
       },
       "locked": {
-        "lastModified": 1796324708,
-        "narHash": "sha256-7W63JNhFDRhchu7g0PNxQv2BP8JtYcroLytRamRosWY=",
+        "lastModified": 1796430001,
+        "narHash": "sha256-eICOYuuZVFOFyuw5u1Qocmi6vr28X+A7cjqOlCdOQeE=",
         "owner": "xddxdd",
         "repo": "nix-cachyos-kernel",
-        "rev": "241f3250c2a700c5b9deb0db559b3ddff73528f4",
+        "rev": "51547019bd1763a699d58094eb390b00958a25a9",
         "type": "github"
       },
       "original": {
@@ -6818,11 +6818,11 @@
     },
     "nixpkgs_15": {
       "locked": {
-        "lastModified": 1796294078,
-        "narHash": "sha256-5IgEvRSczvTqDjAjoFyZSVPS67GxWSTKrcBepJylzaw=",
+        "lastModified": 1796380706,
+        "narHash": "sha256-xZgHBjmkwYwH6LEZdWC8D0Oaw9jyeLmDOIJXT5mJqxw=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "106a27cc58e9502a6faeea413a0206a6d517c66b",
+        "rev": "0324824d391a4e41433870897588d2e97cd8b812",
         "type": "github"
       },
       "original": {
@@ -7393,11 +7393,11 @@
         "treefmt-nix": "treefmt-nix_6"
       },
       "locked": {
-        "lastModified": 1796453188,
-        "narHash": "sha256-0AU/r1lkbg6QEErNoU2ueh2ftjCkHh6tXMxEeeBnwns=",
+        "lastModified": 1796494055,
+        "narHash": "sha256-AHqtKtABCvaPLqUKQTms+Mmz+udyo8qF9Bm09wjDNMA=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "e6b82bac542e175249adf2d7d9c169b8c1d65ac2",
+        "rev": "de93c604756ce0f067f792fc278463f2fe08c8be",
         "type": "github"
       },
       "original": {
