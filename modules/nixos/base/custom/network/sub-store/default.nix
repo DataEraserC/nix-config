@@ -80,14 +80,20 @@ let
   # Rewrite the release's code-level default backend (https://sub.store) so the
   # API host follows location.hostname at runtime - i.e. always the host the
   # panel page was opened with. The whole patch (sed rewrite + guards + sw.js
-  # cache marker) lives in sub-store-frontend-patch.sh and receives the module
-  # values as plain arguments, keeping this derivation free of nested quoting.
-  frontendDist = pkgs.runCommand "sub-store-frontend-${frontendVersion}" { } ''
-    mkdir -p "$out"
-    cp -r ${frontendRelease}/. "$out"
-    chmod -R u+w "$out"
-    bash ${./sub-store-frontend-patch.sh} "$out" ${toString panelApiPort} "${frontendVersion}"
-  '';
+  # cache marker + recompressed gzip twins) lives in sub-store-frontend-patch.sh
+  # and receives the module values as plain arguments, keeping this derivation
+  # free of nested quoting.
+  frontendDist =
+    pkgs.runCommand "sub-store-frontend-${frontendVersion}"
+      {
+        nativeBuildInputs = [ pkgs.gzip ];
+      }
+      ''
+        mkdir -p "$out"
+        cp -r ${frontendRelease}/. "$out"
+        chmod -R u+w "$out"
+        bash ${./sub-store-frontend-patch.sh} "$out" ${toString panelApiPort} "${frontendVersion}"
+      '';
 
   # Parse a single-unit duration ("30min" / "2h" / "1day") into whole minutes.
   # Only forced when autoRefresh is enabled (the env merge is a lazy mkIf).

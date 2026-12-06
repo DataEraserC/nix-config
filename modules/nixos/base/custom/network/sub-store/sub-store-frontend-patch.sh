@@ -13,9 +13,13 @@
 #
 # so the panel always calls the backend on the host the page was actually
 # opened with (127.0.0.1 / LAN IP / 0.0.0.0-binds / SSH tunnels). Help texts
-# embed the origin unquoted and stay a readable static example. Finally touch
+# embed the origin unquoted and stay a readable static example. Then touch
 # sw.js: a byte-different service worker makes browsers re-precache on the next
-# visit even though the hashed chunk filenames did not change.
+# visit even though the hashed chunk filenames did not change. Last,
+# recompress the release's gzip twins (*.js.gz): the backend (>= 2.36.12)
+# serves a twin in preference to its script whenever the client accepts gzip -
+# every browser does - so a twin left as shipped hands out the unpatched
+# default again.
 #
 # Usage: sub-store-frontend-patch.sh <dist-dir> <backend-port> <frontend-version>
 #   <dist-dir>          writable copy of the release dist (the derivation $out)
@@ -87,4 +91,32 @@ fi
 # 3) touch sw.js: bust the service-worker precache despite unchanged chunk hashes
 printf '\n// nix-patch: %s location.hostname backend\n' "$version" >> "$dist/sw.js"
 
-echo "sub-store-frontend-patch: patched $dist - port $port, $static_before code default(s) now follow location.hostname"
+# 4) recompress the gzip twins from the patched scripts: the backend prefers
+#    *.js.gz over *.js for any client that accepts gzip, so a twin left as
+#    shipped would hand out the unpatched default to every browser.
+twin_count=0
+while IFS= read -r -d '' twin; do
+  gzip -9 -n -c "${twin%.gz}" > "$twin"
+  twin_count=$((twin_count + 1))
+done < <(find "$dist" -name '*.js.gz' -print0)
+stale_twin=""
+while IFS= read -r -d '' twin; do
+  # Decompress before matching: `gzip -cd | grep -q` stops gzip at the first hit
+  # and pipefail would then report that hit as a failed pipeline.
+  content=$(gzip -cd "$twin") || {
+    echo "sub-store-frontend-patch: cannot decompress $twin" >&2
+    exit 1
+  }
+  case "$content" in
+    *https://sub.store*)
+      stale_twin="$twin"
+      break
+      ;;
+  esac
+done < <(find "$dist" -name '*.gz' -print0)
+if [ -n "$stale_twin" ]; then
+  echo "sub-store-frontend-patch: precompressed asset still carries the official origin: $stale_twin" >&2
+  exit 1
+fi
+
+echo "sub-store-frontend-patch: patched $dist - port $port, $static_before code default(s) now follow location.hostname, $twin_count gzip twin(s) recompressed"
