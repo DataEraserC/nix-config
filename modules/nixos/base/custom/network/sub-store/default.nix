@@ -67,12 +67,15 @@ let
   cfg = config.modules.sub-store;
   dataDir = "/var/lib/sub-store";
 
-  # Official web panel (PWA). Keep the version aligned with pkgs.sub-store - both
-  # follow the upstream release train, so 2.22.1 pairs with backend 2.22.26.
-  frontendVersion = "2.22.1";
+  # Official web panel (PWA). Keep it at least as new as pkgs.sub-store's
+  # release date: a backend option only reaches the panel once the frontend
+  # ships a control for it (2.22.1, for instance, predates the backend's
+  # per-subscription "skip flow info" switch of 2.36.28). 2.34.6 is the newest
+  # release and was published after backend 2.44.7.
+  frontendVersion = "2.34.6";
   frontendRelease = pkgs.fetchzip {
     url = "https://github.com/sub-store-org/Sub-Store-Front-End/releases/download/${frontendVersion}/dist.zip";
-    hash = "sha256-N/qDGP//4RqwBNK2x+Q+AfTzBCtFPYuqmHOruO/KfVU=";
+    hash = "sha256-KvnWcbpqWUcypPvqBwdr7gr+3VPNm3TBgAsweKYh9ys=";
   };
   # Rewrite the release's code-level default backend (https://sub.store) so the
   # API host follows location.hostname at runtime - i.e. always the host the

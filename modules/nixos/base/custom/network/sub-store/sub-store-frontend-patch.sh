@@ -2,11 +2,12 @@
 # ===============================================================================
 # Patch a Sub-Store panel dist (Sub-Store-Front-End release) at build time.
 #
-# The release hardcodes https://sub.store as its default API origin in TWO code
-# paths (a constant, and the `|| fallback` used when the hostAPI list is empty -
-# the one that actually runs on first visit) plus several i18n help texts.
-# Rewrite them all to a local origin first, then promote the quote-delimited
-# code-level defaults to the JS template literal
+# The release hardcodes https://sub.store as its default API origin in one or
+# more quote-delimited code constants (2.22.1: a constant plus the `|| fallback`
+# taken while the hostAPI list is empty; 2.34.6: a single constant that every
+# code path shares) and in several i18n help texts. Rewrite them all to a local
+# origin first, then promote the quote-delimited code-level defaults to the JS
+# template literal
 #
 #   `http://${location.hostname||"127.0.0.1"}:<port>`
 #
@@ -67,8 +68,8 @@ fi
 # 2) quote-delimited occurrences are code-level defaults -> location.hostname
 #    form. Unquoted occurrences (help texts) keep the static loopback origin.
 static_before=$(grep -rhoF "$static_token" "$dist" --include='*.js' | wc -l || true)
-if [ "$static_before" -lt 2 ]; then
-  echo "sub-store-frontend-patch: expected >= 2 quoted code defaults, found $static_before" >&2
+if [ "$static_before" -lt 1 ]; then
+  echo "sub-store-frontend-patch: expected >= 1 quoted code default, found $static_before" >&2
   exit 1
 fi
 find "$dist" -name '*.js' -exec sed -i "s#${static_pattern}#${dynamic_origin}#g" {} +
