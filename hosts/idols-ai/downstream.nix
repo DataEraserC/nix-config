@@ -226,6 +226,17 @@ in
         "Xxmad1"
       ];
     };
+    # Sub-Store (>= 2.44) answers writes only from origins listed exactly
+    # (scheme, host, port) and the panel follows whatever address it is opened
+    # with, so name this machine's overlay addresses (vars/networking-downstream
+    # .nix `endpoints`; the module itself contributes the loopback ones). The
+    # DHCP LAN address is left out - the firewall does not trust the LAN.
+    cors.extraAllowedOrigins = map (
+      ip: "http://${ip}:${toString config.modules.sub-store.frontend.port}"
+    ) (lib.attrValues myvars.networking.endpoints.y9000p2025);
+    # Collection "ALL" tags every node with its source subscription through a
+    # Script Operator, which the Node backend refuses to run without this.
+    scripts.enable = true;
   };
   # ACB：开关、绑定地址和端口全部读 services.acb 注册表。
   modules.acb = {

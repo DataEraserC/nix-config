@@ -22,6 +22,18 @@
 #   panel and /api/* on frontend.port, so the call stays same-origin (no CORS
 #   preflight can meet the password prompt); otherwise it uses cfg.port as before.
 #   Settings > Custom Backend API can still override it.
+#   Sub-Store >= 2.44 has no notion of same-origin: it answers 403 "CORS origin
+#   not allowed" to every request whose Origin is not listed in
+#   SUB_STORE_CORS_ALLOWED_ORIGINS (by default only its hosted frontends), and
+#   browsers send an Origin with every write. The panel's loopback origins are
+#   therefore always allowed, and cors.extraAllowedOrigins has to name each
+#   further one it is opened with - or the panel can read but nothing can be
+#   saved.
+#
+# Scripts (modules.sub-store.scripts.enable, off by default):
+#   Script Operators / Filters / Response Transformers are refused by the Node
+#   backend until SUB_STORE_FRONTEND_BACKEND_PATH is set; the option sets it to
+#   "/", which keeps the default routes.
 #
 # Authentication (modules.sub-store.auth.enable, off by default):
 #   Sub-Store has no built-in auth, so the module can front the API and the panel
@@ -139,6 +151,20 @@ let
   # Caddy routes /api/* there too, keeping API calls same-origin so no CORS
   # preflight runs into Basic Auth. Without auth the public API port as before.
   panelApiPort = if cfg.auth.enable then cfg.frontend.port else cfg.port;
+
+  # Origins the panel page is opened with on loopback. The backend has no
+  # same-origin rule (see the header), so without them the panel could read but
+  # not write; every further address the panel is reached through belongs in
+  # cors.extraAllowedOrigins.
+  corsAllowedOrigins =
+    lib.optionals cfg.frontend.enable [
+      "http://localhost:${toString cfg.frontend.port}"
+      "http://127.0.0.1:${toString cfg.frontend.port}"
+    ]
+    ++ lib.optionals (cfg.frontend.enable && cfg.host == "::") [
+      "http://[::1]:${toString cfg.frontend.port}"
+    ]
+    ++ cfg.cors.extraAllowedOrigins;
 in
 {
   options.modules.sub-store = {
@@ -184,6 +210,45 @@ in
         default = 24501;
         description = "TCP port of the Sub-Store web panel (frontend static server).";
       };
+    };
+
+    cors = {
+      extraAllowedOrigins = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "http://192.168.1.10:24501" ];
+        description = ''
+          Browser origins allowed to call the API besides the panel's loopback
+          ones (SUB_STORE_CORS_ALLOWED_ORIGINS): `scheme://host:port` without a
+          path, matched exactly. Browsers send an Origin header with every
+          POST/PATCH/PUT/DELETE - same-origin included - and Sub-Store >= 2.44
+          answers 403 "CORS origin not allowed" unless it is listed, which
+          leaves the self-hosted panel able to read but unable to save anything.
+          The panel follows the address it is opened with, so add
+          `http://<address>:<frontend.port>` for each address beyond loopback it
+          is reached through. Requests without an Origin (dae, curl) are never
+          affected. A single `*` restores the older allow-any-origin behaviour,
+          but then any website can read this backend's unauthenticated responses
+          through the browser - upstream advises against it. Any list - the
+          loopback ones alone once the frontend is on - replaces the backend's
+          default, so its hosted frontends (sub-store.vercel.app) stop being
+          allowed unless listed as well.
+        '';
+      };
+    };
+
+    scripts = {
+      enable = lib.mkEnableOption ''
+        Script Operators, Script Filters and Response Transformers on
+        subscriptions, collections and files. The Node backend refuses to run
+        any of them until SUB_STORE_FRONTEND_BACKEND_PATH is set - they are
+        arbitrary JavaScript behind an API that has no authentication of its
+        own - so this sets that variable to `/`, the value that keeps the
+        default routes. With frontend.enable the panel port then also proxies
+        /api, /download and /share to the backend (upstream's all-in-one
+        layout); behind auth.enable Caddy still decides what is authenticated,
+        without it the panel port becomes an API port as well.
+      '';
     };
 
     auth = {
@@ -316,6 +381,14 @@ in
         SUB_STORE_FRONTEND_PATH = frontendDist;
         SUB_STORE_FRONTEND_HOST = frontendHost;
         SUB_STORE_FRONTEND_PORT = toString frontendPort;
+      }
+      // lib.optionalAttrs (corsAllowedOrigins != [ ]) {
+        # Without it the backend allows only its hosted frontends (see the header).
+        SUB_STORE_CORS_ALLOWED_ORIGINS = lib.concatStringsSep "," corsAllowedOrigins;
+      }
+      // lib.optionalAttrs cfg.scripts.enable {
+        # Unlocks the script operators; "/" is the prefix that changes no route.
+        SUB_STORE_FRONTEND_BACKEND_PATH = "/";
       }
       // lib.optionalAttrs cfg.autoRefresh.enable {
         SUB_STORE_PRODUCE_CRON = produceCron;
