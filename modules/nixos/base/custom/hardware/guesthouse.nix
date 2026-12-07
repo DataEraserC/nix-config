@@ -71,5 +71,9 @@ in
 
     hardware.nvidia.open = lib.mkForce true;
     hardware.nvidia.package = lib.mkForce testedDriver;
+
+    warnings = [
+      "modules.guesthouse forces hardware.nvidia.package to ${testedDriver.version} with the open kernel modules, because Guesthouse only supports the 615 and 620 branches; any other hardware.nvidia.package or hardware.nvidia.open setting on this host has no effect."
+    ];
   };
 }
