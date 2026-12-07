@@ -67,6 +67,11 @@
   };
 
   hardware.nvidia-container-toolkit.enable = true;
+
+  # Share the dGPU between the host desktop and Windows/Linux KVM guests. The
+  # module pins the 615 driver branch Guesthouse is tested on.
+  modules.guesthouse.enable = true;
+
   hardware.graphics = {
     enable = true;
     # needed by nvidia-docker

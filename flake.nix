@@ -236,6 +236,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Guesthouse: GPU-PV on KVM, so the host and guests share one GPU.
+    # Following our nixpkgs keeps its GTK/QEMU closure on the same store paths
+    # as the rest of the system instead of duplicating a second nixpkgs.
+    guesthouse = {
+      url = "github:ruxnlabs/guesthouse";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     aagl = {
       url = "github:ezKEa/aagl-gtk-on-nix/main";
       # inputs.nixpkgs.follows = "nixpkgs";

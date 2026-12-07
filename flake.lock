@@ -3711,6 +3711,26 @@
         "type": "github"
       }
     },
+    "guesthouse": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796658618,
+        "narHash": "sha256-tzMMneR2Eq/qrXiSNE1UYUwAexlQWyXims7pYQJDk3E=",
+        "owner": "ruxnlabs",
+        "repo": "guesthouse",
+        "rev": "20841b56861a413db665983f25d92fb8ba4e879a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ruxnlabs",
+        "repo": "guesthouse",
+        "type": "github"
+      }
+    },
     "haskell-flake": {
       "locked": {
         "lastModified": 1684780604,
@@ -8303,6 +8323,7 @@
         "flake-utils": "flake-utils_14",
         "gomod2nix": "gomod2nix",
         "gradle2nix": "gradle2nix",
+        "guesthouse": "guesthouse",
         "haumea": "haumea",
         "home-manager": "home-manager_3",
         "home-manager-nod": "home-manager-nod",
