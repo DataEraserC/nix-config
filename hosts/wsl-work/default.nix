@@ -80,6 +80,23 @@ rec {
   # Best-effort ntfy push CLI for agents (moved from the home TUI profile).
   modules.notify-me.enable = true;
 
+  # Office document toolchain for AI agents (shared
+  # modules/nixos/base/custom/ai/office-tools.nix): headless LibreOffice +
+  # poppler + one python env (openpyxl/python-docx/python-pptx/pandas/...) and
+  # the `office-render <file> [outdir] [dpi]` PDF->PNG verification helper.
+  modules.office-tools = {
+    enable = true;
+    excel = true;
+    word = true;
+    ppt = true;
+    # Hand-picked for this host's documents (Chinese + metric-compatible
+    # Latin); replace/extend freely - the module presets no fonts.
+    fonts = with pkgs; [
+      noto-fonts-cjk-sans
+      liberation_ttf
+    ];
+  };
+
   # Static service overview page (modules/nixos/base/custom/services/homepage).
   # Port, bind address and enable state come from services.homepage.hosts.wsl-work.
   modules.homepage = {
