@@ -7413,11 +7413,11 @@
         "treefmt-nix": "treefmt-nix_6"
       },
       "locked": {
-        "lastModified": 1796713221,
-        "narHash": "sha256-+I2YW/qYecph0FPYBC6PVGPHC3kR6fSnX/fDpDffaVk=",
+        "lastModified": 1796746493,
+        "narHash": "sha256-BQR2NoJbM+KLUlMPoYcTkjm1JPsgO5UdCXb9OawQAeU=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "16feb65ccce704589b473b4fc375fffa4755bee5",
+        "rev": "2017b811672e31b7b9e885fa5c3728d05e3ff044",
         "type": "github"
       },
       "original": {

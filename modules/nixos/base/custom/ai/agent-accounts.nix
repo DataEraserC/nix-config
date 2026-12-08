@@ -55,6 +55,18 @@ let
     codebuddy-acp = codebuddyApp;
 
     # Its launcher exports these paths unconditionally.
+    # Freebuff keeps its login, settings, analytics ID and project transcripts
+    # below ~/.config/manicode. CLI-only: use `multi-instance freebuff N freebuff`.
+    freebuff = {
+      paths = [ ".config/manicode" ];
+      persist = [
+        {
+          directory = ".config/manicode";
+          mode = "0700";
+        }
+      ];
+    };
+
     codearts = {
       paths = [ ".codeartsdoer" ];
       persist = [
