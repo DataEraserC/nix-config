@@ -56,10 +56,8 @@ in
       enable = true;
       package = nur-DataEraserC.packages.${system}.dsh-our-free-model-standalone;
       port = cfg.port;
-    };
-
-    networking.firewall = lib.mkIf cfg.openFirewall {
-      allowedTCPPorts = [ cfg.port ];
+      # The NUR module owns the firewall rule now; keep the switch here only.
+      openFirewall = cfg.openFirewall;
     };
   };
 }

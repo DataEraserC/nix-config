@@ -299,5 +299,8 @@ in
       };
     };
 
+    networking.firewall = lib.mkIf cfg.openFirewall {
+      allowedTCPPorts = [ cfg.port ] ++ lib.optional webEnabled cfg.webPort;
+    };
   };
 }
