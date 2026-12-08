@@ -14,10 +14,10 @@
 #     our-free-model-standalone mimocode2api cpolar meoo2api workbuddy2api
 #   getent group sunshine
 #
-# Only idols-ai pins these numbers. The WSL hosts predate the table and keep
-# their own allocation: their uid/gid stay null below, so an existing account
-# keeps its number and a new one gets a free number instead of an update NixOS
-# would refuse with `not applying UID/GID change`.
+# They are used for the WSL hosts under the same-allocation assumption. Verify
+# them there with getent before relying on the pins there; NixOS never changes
+# an existing account's uid/gid, so a mismatch only means the pin is inactive
+# (the account keeps its old number) rather than corrupting the data.
 #
 # Not in this table:
 #   - astrbot: not a pined/NUR service user, currently disabled, and its
@@ -26,13 +26,11 @@
 #   - hadoop: local bigdata module, disabled, and its uid is in the normal-user
 #     range.
 #
-# The base ids above are idols-ai's allocation. The WSL hosts predate this
-# table and carry different historical allocations; NixOS refuses to renumber
-# an existing account, and renumbering would orphan every preserved /var/lib
-# tree. They therefore leave uid/gid null below: an existing account keeps the
-# number on disk and a new one gets a free number, with no `not applying
-# UID/GID change` warning. Only idols-ai (hostName "ai") pins the numbers.
-{ config, lib, ... }:
+# The ids are global across these hosts on purpose: one table, no per-host
+# copies. If the WSL hosts turn out to have different historical allocations,
+# split this file per host and document why; do not silently change the shared
+# values.
+{ lib, ... }:
 let
   serviceUsers = {
     gnome-remote-desktop = {
@@ -124,12 +122,6 @@ let
   extraGroups = {
     sunshine = 964;
   };
-
-  # The WSL hosts keep their historical allocation (see the top comment); only
-  # idols-ai pins numeric ids. A null uid/gid tells NixOS to keep an existing
-  # account's number, or allocate a free one for a new account, rather than
-  # attempting a change it will refuse.
-  pinIds = config.networking.hostName == "ai";
 in
 {
   # `home` (and `createHome`, default true) is an optional field on any entry:
@@ -138,7 +130,7 @@ in
   users.users = lib.mapAttrs (
     name: entry:
     {
-      uid = if pinIds then entry.uid else null;
+      uid = entry.uid;
       isSystemUser = true;
       group = name;
     }
@@ -149,6 +141,6 @@ in
   ) serviceUsers;
 
   users.groups =
-    lib.mapAttrs (name: entry: { gid = if pinIds then entry.gid else null; }) serviceUsers
-    // lib.mapAttrs (_: gid: { gid = if pinIds then gid else null; }) extraGroups;
+    lib.mapAttrs (name: entry: { gid = entry.gid; }) serviceUsers
+    // lib.mapAttrs (_: gid: { inherit gid; }) extraGroups;
 }
