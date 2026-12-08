@@ -39,6 +39,14 @@ in
       type = lib.types.port;
       description = "alist settings.s3 listen port; the host that uses this module must set it (port registry myvars.networking.services.alist.hosts.<machine>.s3Port).";
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the HTTP port on every firewall interface; the VPN overlays are "
+        + "trusted already. The S3 listener stays off by default and is not "
+        + "opened here.";
+    };
   };
 
   # NOTE: bare config attributes cannot coexist with an explicit `config` key,
@@ -178,6 +186,10 @@ in
           listen = ":5222";
         };
       };
+    };
+
+    networking.firewall = lib.mkIf cfg.openFirewall {
+      allowedTCPPorts = [ cfg.port ];
     };
   };
 }

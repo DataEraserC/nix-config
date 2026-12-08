@@ -45,6 +45,14 @@ in
       type = lib.types.port;
       description = "Port meoo2api listens on for both the API and the console; the host that uses this module must set it (port registry myvars.networking.services.meoo2api.hosts.<machine>.port).";
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the gateway port(s) on every firewall interface; the VPN overlays "
+        + "are trusted already, so leave this off unless a plain LAN client "
+        + "needs the port.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -57,7 +65,7 @@ in
       package = nur-DataEraserC.packages.${system}.meoo2api-firefox;
       host = "0.0.0.0";
       port = cfg.port;
-      openFirewall = false;
+      openFirewall = cfg.openFirewall;
     };
   };
 }

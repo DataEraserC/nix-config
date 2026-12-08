@@ -64,6 +64,14 @@ in
       type = lib.types.port;
       description = "Port Agent2API listens on for both the API and the panel; the host that uses this module must set it (port registry myvars.networking.services.agent2api.hosts.<machine>.port).";
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the gateway port(s) on every firewall interface; the VPN overlays "
+        + "are trusted already, so leave this off unless a plain LAN client "
+        + "needs the port.";
+    };
     panelPort = lib.mkOption {
       type = lib.types.nullOr lib.types.port;
       default = null;
@@ -98,7 +106,7 @@ in
       adminUser = "admin";
       adminPasswordFile = "/run/agenix/agent2api-admin-password";
       captcha = false;
-      openFirewall = false;
+      openFirewall = cfg.openFirewall;
     };
   };
 }

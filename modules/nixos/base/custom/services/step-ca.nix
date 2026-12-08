@@ -13,9 +13,20 @@ in
   # https://localhost
   options.modules.step-ca = {
     enable = lib.mkEnableOption "the local step-ca PKI server";
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the local CA on 1443 for every firewall interface; the VPN "
+        + "overlays are trusted already. The service is parked by default.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    networking.firewall = lib.mkIf cfg.openFirewall {
+      allowedTCPPorts = [ 1443 ];
+    };
+
     services.step-ca = {
       enable = true;
       intermediatePasswordFile = "/dev/null";

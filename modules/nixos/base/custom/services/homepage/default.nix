@@ -234,6 +234,14 @@ in
         set it (port registry myvars.networking.services.homepage.hosts.<machine>.port).
       '';
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the Caddy site port on every firewall interface; the VPN overlays "
+        + "are trusted already. Caddy may serve other virtual hosts on the same "
+        + "port, so this opens the port rather than one site.";
+    };
 
     host = lib.mkOption {
       type = lib.types.str;
@@ -287,6 +295,10 @@ in
         root * ${site}
         file_server
       '';
+    };
+
+    networking.firewall = lib.mkIf cfg.openFirewall {
+      allowedTCPPorts = [ cfg.port ];
     };
   };
 }

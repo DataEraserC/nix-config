@@ -41,6 +41,14 @@ in
       type = lib.types.port;
       description = "Port our-free-model-standalone listens on; the host that uses this module must set it (port registry myvars.networking.services.our-free-model-standalone.hosts.<machine>.port).";
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the gateway port(s) on every firewall interface; the upstream "
+        + "gateway binds loopback only, so this changes nothing today and is "
+        + "kept only as the uniform exposure switch.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -48,6 +56,10 @@ in
       enable = true;
       package = nur-DataEraserC.packages.${system}.dsh-our-free-model-standalone;
       port = cfg.port;
+    };
+
+    networking.firewall = lib.mkIf cfg.openFirewall {
+      allowedTCPPorts = [ cfg.port ];
     };
   };
 }

@@ -40,6 +40,14 @@ in
       type = lib.types.port;
       description = "Port cliproxyapi listens on; the host that uses this module must set it (port registry myvars.networking.services.cliproxyapi.hosts.<machine>.port).";
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the gateway port(s) on every firewall interface; the VPN overlays "
+        + "are trusted already, so leave this off unless a plain LAN client "
+        + "needs the port.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -48,6 +56,7 @@ in
       package = nur-DataEraserC.packages.${system}.cliproxyapi;
       managementCenterPackage = nur-DataEraserC.packages.${system}.cliproxyapi-management-center-bin;
       host = "0.0.0.0";
+      openFirewall = cfg.openFirewall;
       port = cfg.port;
       allowRemote = true;
       managementKeyFile = "/run/agenix/cliproxyapi-management.key";

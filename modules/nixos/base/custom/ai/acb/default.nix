@@ -134,6 +134,12 @@ in
       description = "文件中继端口。";
     };
 
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "为桥的三个监听端口打开防火墙；默认不开启，仍只从受信 overlay 可达。";
+    };
+
     dataDir = lib.mkOption {
       type = lib.types.str;
       default = "${home}/.local/share/acb";
@@ -169,6 +175,14 @@ in
     environment.systemPackages = [
       acblPkg
     ];
+
+    networking.firewall = lib.mkIf cfg.openFirewall {
+      allowedTCPPorts = [
+        cfg.endpointPort
+        cfg.consolePort
+        cfg.relayPort
+      ];
+    };
 
     system.activationScripts.acb-dirs = {
       deps = [ "users" ];

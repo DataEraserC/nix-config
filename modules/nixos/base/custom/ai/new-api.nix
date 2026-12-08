@@ -36,6 +36,14 @@ in
       type = lib.types.port;
       description = "Port new-api listens on; the host that uses this module must set it (port registry myvars.networking.services.new-api.hosts.<machine>).";
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the gateway port(s) on every firewall interface; the VPN overlays "
+        + "are trusted already, so leave this off unless a plain LAN client "
+        + "needs the port.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -45,7 +53,7 @@ in
       port = cfg.port;
       master = true;
       sessionSecretFile = "/run/agenix/new-api-session-secret";
-      openFirewall = false;
+      openFirewall = cfg.openFirewall;
     };
   };
 }

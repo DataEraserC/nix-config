@@ -43,6 +43,14 @@ in
       type = lib.types.port;
       description = "Port open-webui listens on; the host that uses this module must set it (port registry myvars.networking.services.open-webui.hosts.<machine>.port).";
     };
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description =
+        "Open the chat frontend on every firewall interface; the VPN overlays "
+        + "are trusted already, so leave this off unless a plain LAN client "
+        + "needs it.";
+    };
   };
 
   # Package and bind address apply on every host so the binding is identical
@@ -61,6 +69,9 @@ in
       services.open-webui = {
         enable = true;
         port = cfg.port;
+      };
+      networking.firewall = lib.mkIf cfg.openFirewall {
+        allowedTCPPorts = [ cfg.port ];
       };
     })
   ];

@@ -206,6 +206,12 @@ in
         options above and cannot be overridden here.
       '';
     };
+
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Open the gateway and web ports on every firewall interface.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
