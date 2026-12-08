@@ -127,6 +127,16 @@ in
         mode = "0700";
       }
 
+      # magpie (dedicated account): providers, gateway keys, the web page key
+      # and logs. The unit runs as the magpie system user, so the tmpfiles
+      # rule must carry that owner instead of the preservation default.
+      {
+        directory = "/var/lib/magpie";
+        user = "magpie";
+        group = "magpie";
+        mode = "0700";
+      }
+
       # acb-issue-service (SQLite issue database). The unit is pinned to the
       # acb-issue account: a DynamicUser uid is not stable across reboots, so
       # the preserved directory could not keep a readable owner.
@@ -480,6 +490,7 @@ in
     "Z /var/lib/m365-copilot2api - m365-copilot2api m365-copilot2api - -"
     "Z /var/lib/workbuddy2api - workbuddy2api workbuddy2api - -"
     "Z /var/lib/new-api - new-api new-api - -"
+    "Z /var/lib/magpie - magpie magpie - -"
     # Sunshine state is shared by the login and greeter instances. Only the
     # group has to be converged; owner and modes stay as each instance wrote
     # them.

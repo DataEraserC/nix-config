@@ -105,6 +105,16 @@ let
       uid = 952;
       gid = 952;
     };
+    # magpie: the isolated LLM gateway account. Its preserved state under
+    # /var/lib/magpie is owned by this id across reboots; the optional home
+    # below lets its CLI run as this account against the unit's state.
+    magpie = {
+      uid = 953;
+      gid = 953;
+      # Optional: the unit itself uses HOME=StateDirectory; this passwd home
+      # lets `sudo -u magpie -H magpie ...` edit that same state.
+      home = "/var/lib/magpie";
+    };
   };
 
   # Sunshine has no account: the desktop user services run as the logged-in
@@ -114,11 +124,21 @@ let
   };
 in
 {
-  users.users = lib.mapAttrs (name: entry: {
-    uid = entry.uid;
-    isSystemUser = true;
-    group = name;
-  }) serviceUsers;
+  # `home` (and `createHome`, default true) is an optional field on any entry:
+  # a service that only relies on StateDirectory leaves it out, while an
+  # account whose CLI must run as itself and share the unit's state declares it.
+  users.users = lib.mapAttrs (
+    name: entry:
+    {
+      uid = entry.uid;
+      isSystemUser = true;
+      group = name;
+    }
+    // lib.optionalAttrs (entry ? home) {
+      inherit (entry) home;
+      createHome = entry.createHome or true;
+    }
+  ) serviceUsers;
 
   users.groups =
     lib.mapAttrs (name: entry: { gid = entry.gid; }) serviceUsers

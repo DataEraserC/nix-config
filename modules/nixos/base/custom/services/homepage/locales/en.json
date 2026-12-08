@@ -61,6 +61,7 @@
   "note.sub-store": "Subscription panel behind Basic Auth; the JSON API on 24500 is not listed.",
   "note.workbuddy2api": "WorkBuddy / Qoder / Trae / MiniMax gateway with the API and management panel on one port.",
   "note.xiaohuanxiong2api": "SenseTime Raccoon gateway with the API and management panel on one port.",
+  "note.magpie": "Local model gateway for every coding agent; configure it on 1114, which listens on its host only.",
   "tag.llm": "LLM",
   "tag.gateway": "Gateway",
   "tag.ui": "Web UI",
