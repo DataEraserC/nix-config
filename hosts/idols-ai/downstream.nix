@@ -641,13 +641,15 @@ in
   modules.xiaohuanxiong2api.host = (svc "xiaohuanxiong2api").host;
   modules.xiaohuanxiong2api.port = (svc "xiaohuanxiong2api").port;
   # magpie local model gateway, bound to 0.0.0.0:1113 (API) and
-  # 127.0.0.1:1114 (configuration page). The unit runs as its own `magpie`
-  # account and never rewrites this host's agent configs.
+  # 0.0.0.0:1114 (configuration page, protected by the agenix web key).
+  # The unit runs as its own `magpie` account and never rewrites this host's
+  # agent configs.
   modules.magpie.enable = (svc "magpie").enable;
   modules.magpie.host = (svc "magpie").host;
   modules.magpie.port = (svc "magpie").port;
   modules.magpie.webHost = (svc "magpie").webHost;
   modules.magpie.webPort = (svc "magpie").webPort;
+  modules.magpie.webKeyFile = config.age.secrets."magpie-web-key".path;
   # OmniRoute unified LLM gateway, bound to 0.0.0.0:1106.
   modules.omniroute.enable = (svc "omniroute").enable;
   modules.omniroute.port = (svc "omniroute").port;

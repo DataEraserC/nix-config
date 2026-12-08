@@ -244,6 +244,12 @@ in
           owner = "agent2api";
           group = "agent2api";
         };
+        "magpie-web-key" = mkIf config.modules.magpie.enable {
+          file = "${mysecrets}/magpie-web-key.age";
+          mode = "0400";
+          owner = "magpie";
+          group = "magpie";
+        };
         "new-api-session-secret" = {
           file = "${mysecrets}/new-api-session-secret.age";
           mode = "0600";

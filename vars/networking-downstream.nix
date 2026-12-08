@@ -659,17 +659,17 @@ rec {
     # magpie (base/custom/ai/magpie): one local gateway every coding agent
     # points at, with the model picker behind it. Takes the next free 11xx
     # slot rather than upstream's default 3425, like the other gateways here.
-    # 1113 is the API; 1114 is the web page used to configure it and stays on
-    # loopback (anyone holding its link can change settings), so configuration
-    # happens in this host's browser. The service has its own account and
-    # never rewrites the login user's agent configs.
+    # 1113 is the API; 1114 is the web page used to configure it. The page
+    # listens on all interfaces so a phone can reach it, and the web key
+    # protects the settings. The service has its own account and never
+    # rewrites the login user's agent configs.
     magpie = {
       hosts = {
         idols-ai = {
           enable = true;
           host = "0.0.0.0";
           port = 1113;
-          webHost = "127.0.0.1";
+          webHost = "0.0.0.0";
           webPort = 1114;
         };
       };
@@ -680,7 +680,6 @@ rec {
           "llm"
           "gateway"
           "ui"
-          "loopback"
         ];
         note = "magpie";
       };
