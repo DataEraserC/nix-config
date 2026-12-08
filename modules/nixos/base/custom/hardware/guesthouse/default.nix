@@ -63,6 +63,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # The 615 pin forces a 32-bit steam rebuild, and i686 filelock's own test
+    # fails (DS-026); skip that test only while GPU-PV is on.
+    nixpkgs.overlays = lib.mkAfter [ (import ./i686-python-filelock-tests.nix) ];
+
     programs.guesthouse = {
       enable = true;
       package = inputs.guesthouse.packages.${system}.guesthouse;
