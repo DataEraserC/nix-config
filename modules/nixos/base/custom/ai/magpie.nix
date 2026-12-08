@@ -281,9 +281,7 @@ in
             "serve"
           ]
           ++ lib.optionals webEnabled [
-            "--web"
-            "--addr"
-            webListen
+            "--web=${webListen}"
           ]
         );
         Restart = "on-failure";
