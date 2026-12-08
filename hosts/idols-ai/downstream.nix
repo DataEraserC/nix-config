@@ -135,6 +135,8 @@ let
 
 in
 {
+  imports = [ ./hardware-nvidia-downstream.nix ];
+
   # Boot-menu name for this generation. systemd-boot/lanzaboote builds the entry
   # title from bootspec's label, which is system.nixos.label and appends the
   # generation number (plus date) itself; the label defaults to
