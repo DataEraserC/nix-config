@@ -52,142 +52,37 @@
   ];
 
   # Pi Coding Agent, configured independently from idols-ai (which uses the
-  # shared `home/base/gui/ai/pi-coding-agent.nix`). Managed by the official
-  # home-manager module, with a newer `pi` than nixpkgs ships (0.80.3 too old
-  # for extensions requiring pi >= 0.81.0, e.g. pi-free 2.4.4). We build
-  # 0.84.1 from the upstream source tree via the `pi-coding-agent-unstable`
-  # overlay.
+  # shared `home/base/gui/ai/pi-coding-agent.nix`): same shape, but the gateway
+  # is this host's own new-api, so the provider name says `work` instead of
+  # `y9000p2025`. The `pi` binary comes from llm-agents
+  # (home/base/tui/agents/packages.nix); `package = null` keeps this module to
+  # its config files, see the shared module for the full rationale.
   programs.pi-coding-agent = {
-    enable = false;
+    enable = true;
 
-    package = pkgs.pi-coding-agent;
+    package = null;
 
-    # Extra packages available to pi on PATH (needed by some pi-installed
-    # packages, e.g. npm packages that invoke node/bun).
-    extraPackages = [ pkgs.nodejs ];
+    # One provider for every upstream: new-api on port 1100 fronts AgentRouter,
+    # CLIProxyAPI and the 2api gateways. `discoverModels` (provided by the
+    # `pi-models-discovery` package below) fills in the model list from
+    # GET http://localhost:1100/v1/models and caches it under
+    # ~/.pi/agent/extensions/pi-models-discovery/cache.json.
+    #
+    # The API key is a new-api token, exported as $NEW_API_API_KEY from the
+    # agenix secret by home/base/tui/agents/env.nix (secrets/nixos_agenix.nix
+    # makes it readable at /etc/agenix/new-api-api-key).
+    models.providers."new-api-work-openai-responses" = {
+      name = "new-api (work, OpenAI Responses)";
+      baseUrl = "http://localhost:1100/v1";
+      api = "openai-responses";
+      apiKey = "$NEW_API_API_KEY";
+      discoverModels = true;
+    };
 
-    # AgentRouter providers, both API shapes. Key from `$AGENTROUTER_API_KEY`.
-    # - `agentrouter-openai`: OpenAI-compatible, all models (gpt-5.6-sol openai-only)
-    # - `agentrouter-anthropic`: Anthropic Messages
-    models = {
-      providers = {
-        agentrouter-openai = {
-          baseUrl = "https://ps.air-outer.com/v1";
-          api = "openai-completions";
-          apiKey = "$AGENTROUTER_API_KEY";
-          models = [
-            {
-              id = "gpt-5.6-sol";
-              name = "gpt-5.6-sol";
-            }
-            {
-              id = "gpt-6-astra";
-              name = "gpt-6-astra";
-            }
-            {
-              id = "claude-opus-4-8";
-              name = "claude-opus-4-8";
-            }
-            {
-              id = "claude-opus-5";
-              name = "claude-opus-5";
-            }
-            {
-              id = "deepseek-v4-flash";
-              name = "deepseek-v4-flash";
-            }
-            {
-              id = "glm-5.3";
-              name = "glm-5.3";
-            }
-          ];
-        };
-        agentrouter-anthropic = {
-          baseUrl = "https://ps.air-outer.com";
-          api = "anthropic-messages";
-          apiKey = "$AGENTROUTER_API_KEY";
-          models = [
-            {
-              id = "claude-opus-4-8";
-              name = "claude-opus-4-8";
-            }
-            {
-              id = "claude-opus-5";
-              name = "claude-opus-5";
-            }
-            {
-              id = "deepseek-v4-flash";
-              name = "deepseek-v4-flash";
-            }
-            {
-              id = "glm-5.3";
-              name = "glm-5.3";
-            }
-          ];
-        };
-        # Local CLIProxyAPI endpoint (OpenAI-compatible): this host's own
-        # cliproxyapi on port 1105 - not the 31105 tunnel to idols-ai - gated by
-        # `modules.cliproxyapi.enable`. Key from the `$CLIPROXYAPI_API_KEY` env var.
-        cliproxyapi = {
-          baseUrl = "http://localhost:1105/v1";
-          api = "openai-completions";
-          apiKey = "$CLIPROXYAPI_API_KEY";
-          models = [
-            {
-              id = "AgentRouter1/claude-opus-4-8";
-              name = "AgentRouter1/claude-opus-4-8";
-            }
-            {
-              id = "AgentRouter1/claude-opus-5";
-              name = "AgentRouter1/claude-opus-5";
-            }
-            {
-              id = "AgentRouter1/deepseek-v4-flash";
-              name = "AgentRouter1/deepseek-v4-flash";
-            }
-            {
-              id = "AgentRouter1/glm-5.3";
-              name = "AgentRouter1/glm-5.3";
-            }
-            {
-              id = "AgentRouter1/gpt-5.6-sol";
-              name = "AgentRouter1/gpt-5.6-sol";
-            }
-            {
-              id = "AgentRouter1/gpt-6-astra";
-              name = "AgentRouter1/gpt-6-astra";
-            }
-            {
-              id = "AgentRouter2/claude-opus-4-8";
-              name = "AgentRouter2/claude-opus-4-8";
-            }
-            {
-              id = "AgentRouter2/claude-opus-5";
-              name = "AgentRouter2/claude-opus-5";
-            }
-            {
-              id = "AgentRouter2/deepseek-v4-flash";
-              name = "AgentRouter2/deepseek-v4-flash";
-            }
-            {
-              id = "AgentRouter2/glm-5.3";
-              name = "AgentRouter2/glm-5.3";
-            }
-            {
-              id = "AgentRouter2/gpt-5.6-sol";
-              name = "AgentRouter2/gpt-5.6-sol";
-            }
-            {
-              id = "AgentRouter2/gpt-6-astra";
-              name = "AgentRouter2/gpt-6-astra";
-            }
-          ];
-        };
-      };
+    settings = {
+      packages = [ "npm:pi-models-discovery@1.8.0" ];
     };
 
     keybindings = { };
-
-    settings = { };
   };
 }

@@ -143,6 +143,12 @@ in
           file = "${mysecrets}/desktop/work-gitconfig.age";
         }
         // user_readable;
+
+        # new-api token for the pi agents (see secrets/nixos_agenix.nix).
+        "new-api-api-key" = {
+          file = "${mysecrets}/new-api-api-key.age";
+        }
+        // user_readable;
         "alias-for-work.bash" = {
           file = "${mysecrets}/alias-for-work.bash.age";
         }
@@ -344,6 +350,12 @@ in
         # otherwise it becomes a world-readable, root-owned copy of the secret.
         "agenix/work-gitconfig" = {
           source = config.age.secrets."work-gitconfig".path;
+          mode = "0400";
+          user = myvars.username;
+        };
+
+        "agenix/new-api-api-key" = {
+          source = config.age.secrets."new-api-api-key".path;
           mode = "0400";
           user = myvars.username;
         };
