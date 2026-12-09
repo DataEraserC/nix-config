@@ -210,8 +210,10 @@ in
           file = "${mysecrets}/frp_aliyun2025.toml.age";
         }
         // high_security;
-        "easytier-env" = {
-          file = "${mysecrets}/easytier.env.age";
+        # EasyTier's whole config file (network identity + one [[peer]] per
+        # relay), used through services.easytier.instances.main.configFile.
+        "easytier-config" = {
+          file = "${mysecrets}/easytier.toml.age";
         }
         // high_security;
         # gost SOCKS5 proxy credentials, one line of "<username> <password>"

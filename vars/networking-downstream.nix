@@ -986,10 +986,12 @@ rec {
     removeAttrs devices [ selfDevice ]
   );
 
-  # EasyTier - decentralized P2P VPN overlay network. Network credentials are
-  # stored as agenix secrets (easytier.env) and injected via environmentFiles
-  # in the easytier module; the addresses themselves are not duplicated here:
-  # `instances` is derived from `devices`, keyed by the hostName each
+  # EasyTier - decentralized P2P VPN overlay network. The whole easytier
+  # config (network identity + peer list) is an agenix secret passed as
+  # `configFile` by the easytier module, so the relay addresses are NOT
+  # duplicated here. `instances` only carries each host's overlay IPv4, which
+  # the module passes on the command line. It is derived from `devices`,
+  # keyed by the hostName each
   # device declares, because easytier.nix looks up `instances.${hostName}`
   # for the running host. Devices without easytier or without a hostName
   # (e.g. the android side) are skipped.

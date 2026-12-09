@@ -10,12 +10,16 @@
 #   `nixos options services.easytier`
 #
 # How to use:
-#   Network credentials (ET_NETWORK_NAME, ET_NETWORK_SECRET) are
-#   stored as agenix secrets and injected via environmentFiles.
-#   Override other settings per host in your own host config, e.g.:
-#     services.easytier.instances.main.settings = {
-#       peers = [ "tcp://myserver.example.com:11010" ];
-#     };
+#   The EasyTier config itself - network identity plus the relay peer list -
+#   lives in the agenix secret `easytier-config` and is passed as
+#   `configFile`. Keeping it there means the peer list stays out of this
+#   public repository and can be written one URI per `[[peer]]` entry instead
+#   of a single long comma-separated `ET_PEERS` line, which systemd's
+#   EnvironmentFile cannot wrap.
+#
+#   Per-host values (hostname, ipv4, listeners) are passed as CLI args, which
+#   override the config file:
+#     https://easytier.cn/guide/network/config-file.html
 #
 # Status Data:
 #   `journalctl -u easytier-<instance>` shows easytier's logs
@@ -51,23 +55,23 @@ in
     services.easytier = {
       enable = true;
       instances.main = {
-        environmentFiles = [
-          config.age.secrets."easytier-env".path
-        ];
-        settings = {
-          hostname = hostName;
-          network_name = null;
-          network_secret = null;
-          ipv4 = et.instances.${hostName};
-          listeners = [
-            "tcp://0.0.0.0:11010"
-            "udp://0.0.0.0:11010"
-          ];
-        };
-        # Give the virtual NIC a recognizable name instead of the default tun0.
+        # Network identity and peers come from the agenix secret, so nothing
+        # about the virtual network is baked into the store.
+        configFile = config.age.secrets."easytier-config".path;
+        # `configFile` overrides `settings`/`extraSettings`, so the values that
+        # differ per host go on the command line (CLI args override the file).
         extraArgs = [
+          # Give the virtual NIC a recognizable name instead of the default tun0.
           "--dev-name"
           "easytier0"
+          "--hostname"
+          hostName
+          "--ipv4"
+          et.instances.${hostName}
+          "--listeners"
+          "tcp://0.0.0.0:11010"
+          "--listeners"
+          "udp://0.0.0.0:11010"
         ];
       };
     };
