@@ -5048,10 +5048,10 @@
     "mysecrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796740801,
-        "narHash": "sha256-FJDc2r0n5WDSyMBa6aOaPxLG+MPFwU4cyNQPaOivYtI=",
+        "lastModified": 1796798741,
+        "narHash": "sha256-f5QG6KvH7yI+vtXLEE1B5Zo0183MydSSE3dV7qtAJUA=",
         "ref": "refs/heads/master",
-        "rev": "ba76dd8bd66d25cc8ff676bd1f30c6f0f2c01e3d",
+        "rev": "8a0e63911a7fa94c3294e381afe47d3f57566864",
         "shallow": true,
         "type": "git",
         "url": "file:////home/nixos/nix-config/secrets"
