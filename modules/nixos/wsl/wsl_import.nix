@@ -13,6 +13,7 @@
     ../base/user-group.nix
     ../base/custom
     ./apparmor-workaround.nix
+    ./wslg-restart
   ];
 
   # WSL has no wireless hardware, disable wpa_supplicant
