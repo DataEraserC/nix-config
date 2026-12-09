@@ -992,6 +992,15 @@ rec {
       (laptop "webmux" (regAi "webmux" "port"))
       (laptop "pi-web" (regAi "pi-web" "port"))
       (laptop "cliproxyapimanagementcenter" (regAi "cliproxyapi" "port"))
+      # magpie has two listeners worth reaching: the API on 1113 and the
+      # settings page on 1114, so they land on 31113 / 31114.
+      (laptop "magpie" (regAi "magpie" "port"))
+      (laptop "magpie-console" (regAi "magpie" "webPort"))
+      (laptop "homepage" (regAi "homepage" "port"))
+      # sub-store's panel is the browser entry point; its JSON API sits next
+      # to it, so the pair becomes 54500 / 54501.
+      (laptop "sub-store" (regAi "sub-store" "port"))
+      (laptop "sub-store-console" (regAi "sub-store" "frontendPort"))
       # kept for a future re-enable:
       # (laptop "omniroute" (regAi "omniroute" "port"))
       # (laptop "our-free-model-standalone" (regAi "our-free-model-standalone" "port"))
