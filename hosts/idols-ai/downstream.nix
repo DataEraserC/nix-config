@@ -306,10 +306,10 @@ in
   modules.gost-proxy = {
     enable = (svc "gost-proxy").enable;
     instances = {
-      idols-ai-socks5.port = (svc "gost-proxy").ports.idols-ai-socks5;
+      idols-ai-socks5.port = (svc "gost-proxy").ports.idols-ai-socks5.port;
       idols-ai-http = {
-        port = (svc "gost-proxy").ports.idols-ai-http;
-        protocol = "http";
+        port = (svc "gost-proxy").ports.idols-ai-http.port;
+        protocol = (svc "gost-proxy").ports.idols-ai-http.protocol;
       };
     };
   };

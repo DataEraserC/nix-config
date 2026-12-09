@@ -224,7 +224,8 @@ rec {
   #     port        primary listen port; secondary listeners keep their own key
   #                 (adminPort for the opencode2api WebUI, s3Port for alist,
   #                 frontendPort for the sub-store panel), gost-proxy carries
-  #                 a per-machine `ports` set of its listener names instead
+  #                 a per-machine `ports` set of `{ port, protocol, chain }`
+  #                 entries instead (see its section below).
   #   defaultPort   `ssh` only: the stock sshd port for machines without a row;
   #                 ssh rows carry no `enable` - modules/nixos/base/ssh.nix
   #                 turns sshd on for every NixOS machine (base-wide)
@@ -292,26 +293,58 @@ rec {
     # the entry point resolves on, plus the wire protocol the client speaks.
     # So `idols-ai-socks5` means the same destination-and-protocol on every
     # machine - directly on idols-ai, chained through it on wsl-work - and the
-    # port column tells you which. Each row lists the instances that machine
-    # declares; ports, not enablement, live here.
+    # entry's `chain` field tells you which. Each row lists the instances that
+    # machine declares; ports, not enablement, live here.
+    #
+    # Each entry is a record, so the row states what the listener is rather
+    # than leaving it to the key:
+    #   port      the port THIS machine listens on
+    #   protocol  what a client speaks to it: "socks5" (default) or "http"
+    #   chain     the destination host whose gost-proxy this entry point hands
+    #             every request to, spelled out here and resolved through
+    #             `upstreams.<host>` (that hop's address and wire protocol).
+    #             A client of it therefore resolves destinations ON that host,
+    #             its loopback included. Absent = a proxy of this machine's own
+    #             network.
     gost-proxy = rec {
       hosts = {
         idols-ai = {
           enable = true;
           host = "0.0.0.0";
           ports = {
-            idols-ai-socks5 = 1080; # direct SOCKS5 listener (curl/ssh/proxychains)
-            idols-ai-http = 1081; # direct HTTP listener (browser facing)
+            # SOCKS5 for curl/ssh/proxychains, HTTP for browsers.
+            idols-ai-socks5 = {
+              port = 1080;
+            };
+            idols-ai-http = {
+              port = 1081;
+              protocol = "http";
+            };
           };
         };
         wsl-work = {
           enable = true;
           host = "0.0.0.0";
           ports = {
-            wsl-work-socks5 = 1080; # direct SOCKS5 listener, same number as idols-ai today
-            wsl-work-http = 1081; # direct HTTP listener, same number as idols-ai today
-            idols-ai-socks5 = 31080; # wsl-work only: chains through idols-ai's proxy
-            idols-ai-http = 31081; # ... its HTTP twin, same chain target
+            # this host's own proxy, same numbers as idols-ai today
+            wsl-work-socks5 = {
+              port = 1080;
+            };
+            wsl-work-http = {
+              port = 1081;
+              protocol = "http";
+            };
+            # entry points resolving on idols-ai (10.126.126.150), which is
+            # where the dsh GUI's loopback 127.0.0.1:3080 lives
+            idols-ai-socks5 = {
+              port = 31080;
+              chain = "idols-ai";
+            };
+            idols-ai-http = {
+              port = 31081;
+              protocol = "http";
+              chain = "idols-ai";
+            };
           };
         };
       };
@@ -322,10 +355,10 @@ rec {
       # protocol and the hop, so the key cannot belong to either one.
       # `address` is derived from idols-ai's own port instead of restated, so
       # the two can never drift apart. Retiring idols-ai's SOCKS5 listener
-      # means pointing `address` at `hosts.idols-ai.ports.idols-ai-http` and
+      # means pointing `address` at `hosts.idols-ai.ports.idols-ai-http.port` and
       # switching `protocol` to "http".
       upstreams.idols-ai = {
-        address = "${endpoints.y9000p2025.easytier}:${toString hosts.idols-ai.ports.idols-ai-socks5}";
+        address = "${endpoints.y9000p2025.easytier}:${toString hosts.idols-ai.ports.idols-ai-socks5.port}";
         protocol = "socks5";
       };
     };

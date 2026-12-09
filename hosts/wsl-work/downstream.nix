@@ -79,24 +79,20 @@ in
   # Windows).
   modules.gost-proxy = {
     enable = (svc "gost-proxy").enable;
-    instances = {
-      wsl-work-socks5.port = (svc "gost-proxy").ports.wsl-work-socks5;
-      wsl-work-http = {
-        port = (svc "gost-proxy").ports.wsl-work-http;
-        protocol = "http";
-      };
-      idols-ai-socks5 = {
-        port = (svc "gost-proxy").ports.idols-ai-socks5;
-        chainUpstream = (upstream "idols-ai").address;
-        chainProtocol = (upstream "idols-ai").protocol;
-      };
-      idols-ai-http = {
-        port = (svc "gost-proxy").ports.idols-ai-http;
-        protocol = "http";
-        chainUpstream = (upstream "idols-ai").address;
-        chainProtocol = (upstream "idols-ai").protocol;
-      };
-    };
+    # Each registry entry becomes one instance: its port and protocol verbatim,
+    # plus a chain when the entry names a destination host (`chain = "idols-ai"`
+    # -> the `upstreams.idols-ai` hop). Nothing about the chain is restated here.
+    instances = lib.mapAttrs (
+      _: entry:
+      {
+        inherit (entry) port;
+      }
+      // lib.optionalAttrs (entry ? protocol) { inherit (entry) protocol; }
+      // lib.optionalAttrs (entry ? chain) {
+        chainUpstream = (upstream entry.chain).address;
+        chainProtocol = (upstream entry.chain).protocol;
+      }
+    ) (svc "gost-proxy").ports;
   };
 
   # CLIProxyAPI proxy with an offline management panel, bound to 0.0.0.0:1105.
