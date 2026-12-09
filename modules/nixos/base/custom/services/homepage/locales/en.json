@@ -54,6 +54,7 @@
   "note.our-free-model-standalone": "Upstream requires a loopback bind, so it is reachable only on its host.",
   "note.agent2api": "API and management panel share one port.",
   "note.webmux": "Persistent browser terminal; the access token lives in /var/lib/webmux/config.toml on its host.",
+  "note.pi-web": "Browser UI for the pi coding agent; the browser password is the agenix pi-web-password secret.",
   "note.open-webui": "Chat frontend for OpenAI-compatible gateways.",
   "note.acb": "AgentChatBridge console; the dsh endpoint stays loopback-only and is not listed.",
   "note.alist": "File listing; the optional S3 listener is not listed.",

@@ -685,6 +685,43 @@ rec {
       };
     };
 
+    # Pi Web browser UI (base/custom/ai/pi-web): the web front end of the same
+    # `~/.pi/agent` state the pi TUI uses, so it takes the next free 11xx slot
+    # next to WebMux. Its browser password is the agenix `pi-web-password`
+    # secret (read with `sudo cat /run/agenix/pi-web-password`).
+    pi-web = {
+      hosts = {
+        idols-ai = {
+          enable = true;
+          host = "0.0.0.0";
+          port = 1115;
+          passwordFile = "/run/agenix/pi-web-password";
+          apiKeyFile = "/run/agenix/new-api-api-key";
+        };
+        wsl-y9000p2025 = {
+          enable = true;
+          host = "0.0.0.0";
+          port = 1115;
+          passwordFile = "/run/agenix/pi-web-password";
+          apiKeyFile = "/run/agenix/new-api-api-key";
+        };
+        wsl-work = {
+          enable = true;
+          host = "0.0.0.0";
+          port = 1115;
+          passwordFile = "/run/agenix/pi-web-password";
+          apiKeyFile = "/run/agenix/new-api-api-key";
+        };
+      };
+      catalog = {
+        tags = [
+          "agent"
+          "ui"
+        ];
+        note = "pi-web";
+      };
+    };
+
     open-webui = {
       hosts = {
         idols-ai = {
@@ -953,6 +990,7 @@ rec {
       # The laptop's browser terminal, reachable from this distro on its own
       # local port as well (31109 = base + 1109), like the gateways above.
       (laptop "webmux" (regAi "webmux" "port"))
+      (laptop "pi-web" (regAi "pi-web" "port"))
       (laptop "cliproxyapimanagementcenter" (regAi "cliproxyapi" "port"))
       # kept for a future re-enable:
       # (laptop "omniroute" (regAi "omniroute" "port"))

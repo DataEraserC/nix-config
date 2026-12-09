@@ -272,6 +272,12 @@ in
           owner = "new-api";
           group = "new-api";
         };
+        # Browser password of the pi-web page (see secrets/nixos_agenix.nix).
+        "pi-web-password" = mkIf (config.modules.pi-web.enable or false) {
+          file = "${mysecrets}/pi-web-password.age";
+          mode = "0400";
+          owner = myvars.username;
+        };
         "workbuddy2api-api-key" = mkIf config.modules.workbuddy2api.enable {
           file = "${mysecrets}/workbuddy2api-api-key.age";
           mode = "0600";

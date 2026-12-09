@@ -267,6 +267,14 @@ in
           owner = "new-api";
           group = "new-api";
         };
+        # Browser password of the pi-web page, read at start into
+        # PI_WEB_PASSWORD. It runs as the login user, so the secret must be
+        # readable by that account.
+        "pi-web-password" = mkIf (config.modules.pi-web.enable or false) {
+          file = "${mysecrets}/pi-web-password.age";
+          mode = "0400";
+          owner = myvars.username;
+        };
         "workbuddy2api-api-key" = mkIf config.modules.workbuddy2api.enable {
           file = "${mysecrets}/workbuddy2api-api-key.age";
           mode = "0600";

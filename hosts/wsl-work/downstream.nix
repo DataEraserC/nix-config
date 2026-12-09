@@ -113,6 +113,14 @@ in
   modules.webmux.host = (svc "webmux").host;
   modules.webmux.port = (svc "webmux").port;
 
+  # Pi Web browser UI, bound to 0.0.0.0:1115: the web front end of the login
+  # user's ~/.pi/agent, with the agenix browser password and new-api token.
+  modules.pi-web.enable = (svc "pi-web").enable;
+  modules.pi-web.host = (svc "pi-web").host;
+  modules.pi-web.port = (svc "pi-web").port;
+  modules.pi-web.passwordFile = (svc "pi-web").passwordFile;
+  modules.pi-web.apiKeyFile = (svc "pi-web").apiKeyFile;
+
   # opencode2api gateway, bound to 0.0.0.0:1101 (API) and 0.0.0.0:1102 (WebUI).
   modules.opencode2api.enable = (svc "opencode2api").enable;
   modules.opencode2api.port = (svc "opencode2api").port;

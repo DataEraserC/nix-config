@@ -340,6 +340,15 @@ in
   modules.webmux.enable = (svc "webmux").enable;
   modules.webmux.host = (svc "webmux").host;
   modules.webmux.port = (svc "webmux").port;
+  # Pi Web browser UI, bound to 0.0.0.0:1115. The web front end of the same
+  # ~/.pi/agent the pi TUI uses, so it runs as the login user too; the browser
+  # password and the local new-api token are agenix secrets, declared per host
+  # in the registry row.
+  modules.pi-web.enable = (svc "pi-web").enable;
+  modules.pi-web.host = (svc "pi-web").host;
+  modules.pi-web.port = (svc "pi-web").port;
+  modules.pi-web.passwordFile = (svc "pi-web").passwordFile;
+  modules.pi-web.apiKeyFile = (svc "pi-web").apiKeyFile;
   modules.webmux.acpAgents = lib.mkMerge [
     # Stable agent key with direct and wrapped command forms. The legacy
     # `multi-instance codebuddy 1 codebuddy-acp` binding remains because
