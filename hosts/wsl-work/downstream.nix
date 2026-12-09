@@ -13,6 +13,8 @@ let
   inherit (config.networking) hostName;
   serviceHost = "wsl-work";
   svc = service: myvars.networking.services.${service}.hosts.${serviceHost};
+  # A chained proxy hop, keyed by the destination host (gost-proxy.upstreams).
+  upstream = name: myvars.networking.services.gost-proxy.upstreams.${name};
 in
 {
   # ntfy notifications on network up/down events(NM dispatcher, shared script)
@@ -85,12 +87,14 @@ in
       };
       idols-ai-socks5 = {
         port = (svc "gost-proxy").ports.idols-ai-socks5;
-        chainUpstream = myvars.networking.services.gost-proxy.upstreams.idols-ai-socks5;
+        chainUpstream = (upstream "idols-ai").address;
+        chainProtocol = (upstream "idols-ai").protocol;
       };
       idols-ai-http = {
         port = (svc "gost-proxy").ports.idols-ai-http;
         protocol = "http";
-        chainUpstream = myvars.networking.services.gost-proxy.upstreams.idols-ai-socks5;
+        chainUpstream = (upstream "idols-ai").address;
+        chainProtocol = (upstream "idols-ai").protocol;
       };
     };
   };

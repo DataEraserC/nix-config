@@ -315,14 +315,19 @@ rec {
           };
         };
       };
-      # What the chained `idols-ai-*` instances on wsl-work dial, keyed like
-      # `ports` so `upstreams.idols-ai-socks5` is the upstream of the instance
-      # of the same name. Derived from idols-ai's own port instead of restated,
-      # so the two can never drift apart. The hop is SOCKS5 (chainProtocol's
-      # default), so both chained instances share this one value - point it at
-      # `hosts.idols-ai.ports.idols-ai-http` and set chainProtocol = "http" if
-      # idols-ai's SOCKS5 listener is ever retired.
-      upstreams.idols-ai-socks5 = "${endpoints.y9000p2025.easytier}:${toString hosts.idols-ai.ports.idols-ai-socks5}";
+      # The proxy hop the chained `idols-ai-*` instances on wsl-work dial,
+      # keyed by the DESTINATION HOST rather than by one listener's name:
+      # idols-ai-socks5 (31080) and idols-ai-http (31081) both enter idols-ai
+      # through this single hop, and gost converts between the listener
+      # protocol and the hop, so the key cannot belong to either one.
+      # `address` is derived from idols-ai's own port instead of restated, so
+      # the two can never drift apart. Retiring idols-ai's SOCKS5 listener
+      # means pointing `address` at `hosts.idols-ai.ports.idols-ai-http` and
+      # switching `protocol` to "http".
+      upstreams.idols-ai = {
+        address = "${endpoints.y9000p2025.easytier}:${toString hosts.idols-ai.ports.idols-ai-socks5}";
+        protocol = "socks5";
+      };
     };
 
     # --- the 11xx block: one slot per LLM-facing gateway, 1100 onwards ---
