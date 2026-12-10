@@ -41,35 +41,10 @@
   # "keyring password").
   security.pam.services.passwd.enableGnomeKeyring = true;
 
-  # gpg agent with pinentry.  SSH callers pass their tty through GnuPG's
-  # PINENTRY_USER_DATA channel (see the Linux shell module); everyone else
-  # keeps the previous Qt dialog.  GPG_TTY stays as a fallback.
+  # gpg agent with pinentry
   programs.gnupg.agent = {
     enable = true;
-    pinentryPackage = pkgs.writeShellApplication {
-      name = "pinentry";
-      runtimeInputs = [
-        pkgs.pinentry-curses
-        pkgs.pinentry-qt
-      ];
-      text = ''
-        user_data="''${PINENTRY_USER_DATA:-}"
-        case "$user_data" in
-          ssh:*)
-            tty="''${user_data#ssh:}"
-            if [ -n "$tty" ] && [ -c "$tty" ]; then
-              exec ${pkgs.pinentry-curses}/bin/pinentry --ttyname="$tty" "$@"
-            fi
-            ;;
-        esac
-
-        gpg_tty="''${GPG_TTY:-}"
-        if [ -n "$gpg_tty" ] && [ -c "$gpg_tty" ]; then
-          exec ${pkgs.pinentry-curses}/bin/pinentry "$@"
-        fi
-        exec ${pkgs.pinentry-qt}/bin/pinentry "$@"
-      '';
-    };
+    pinentryPackage = pkgs.pinentry-qt;
     enableSSHSupport = false;
     settings.default-cache-ttl = 4 * 60 * 60; # 4 hours
   };
