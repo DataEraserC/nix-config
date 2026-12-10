@@ -294,7 +294,6 @@ in
   modules.http-aggregate = {
     enable = true;
     registryHost = serviceHost;
-    port = myvars.ports.httpAggregate;
   };
   # Cloudflare quick tunnel (shared modules/nixos/base/custom/network/cloudflared.nix).
   # No account/domain/public IP: one ephemeral trycloudflare.com URL fronts

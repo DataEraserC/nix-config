@@ -20,7 +20,7 @@ in
         upstream = base;
       }
     );
-  ports = import ./ports.nix // import ./ports-downstream.nix;
+  ports = import ./ports.nix;
   # Generated using: mkpasswd -m yescrypt --rounds=11
   # Password: long, strong random string (full charset)
   # Rotation policy: changed annually
