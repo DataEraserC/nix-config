@@ -1,12 +1,14 @@
 {
-  enabledOnIdolsAi = true;
+  bothEnabledOnIdolsAi = true;
   disabledElsewhere = true;
+  aggregatorAddress = true;
+  aggregatorRoutes = true;
   quickTunnelPointsAtAggregator = true;
-  aggregatorVhostWired = true;
   quickUnitOrderedAfterCaddy = true;
   upstreamEnabledInNamedMode = true;
   tunnelsWired = true;
   restartTriggersWired = true;
-  namedAssertionRejectsMissingCreds = true;
+  namedAssertionRejectsMissingTunnels = true;
+  quickAssertionRejectsMissingAggregate = true;
   noFailedAssertionsOnIdolsAi = true;
 }

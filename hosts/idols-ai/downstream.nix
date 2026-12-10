@@ -287,17 +287,19 @@ in
   };
   # Oray PgyVisitor SDN client
   modules.pgy.enable = true;
-  # Cloudflare quick tunnel (shared modules/nixos/base/custom/network/cloudflared.nix).
-  # No account/domain/public IP: exposes the loopback-only Our Free Model
-  # gateway (127.0.0.1:1107) through an ephemeral trycloudflare.com URL,
-  # fronted by the local Caddy aggregator (127.0.0.1:18090) so more services
-  # can join the same URL later via the shared map's pathPrefix routes.
-  # Find the current URL after boot:
-  #   journalctl -u cloudflared | grep trycloudflare
-  modules.cloudflared = {
+  # HTTP path aggregator + directory page (shared
+  # modules/nixos/base/custom/network/http-aggregate). One loopback Caddy
+  # vhost (127.0.0.1:18090) fronts the registered HTTP services under path
+  # prefixes; / serves the directory. Tunnel-agnostic.
+  modules.http-aggregate = {
     enable = true;
     registryHost = serviceHost;
   };
+  # Cloudflare quick tunnel (shared modules/nixos/base/custom/network/cloudflared.nix).
+  # No account/domain/public IP: one ephemeral trycloudflare.com URL fronts
+  # the aggregator above. Find the current URL after boot:
+  #   journalctl -u cloudflared | grep trycloudflare
+  modules.cloudflared.enable = true;
   # EasyTier decentralized P2P VPN
   modules.easytier.enable = true;
   # Authenticated SOCKS5 + HTTP proxy (shared
