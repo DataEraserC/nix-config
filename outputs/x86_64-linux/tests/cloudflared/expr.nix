@@ -15,7 +15,8 @@ let
   off = outputs.nixosConfigurations.aquamarine.config;
 
   aggAddr = on.modules.http-aggregate.address;
-  aggVhost = on.services.caddy.virtualHosts.${aggAddr}.extraConfig;
+  aggSite = on.modules.http-aggregate.siteAddress;
+  aggVhost = on.services.caddy.virtualHosts.${aggSite}.extraConfig;
 
   # Named-tunnel mode with two fake tunnels.
   named =
@@ -70,9 +71,12 @@ in
     && !off.modules.cloudflared.enable
     && !(off.systemd.services ? cloudflared);
 
-  # Aggregator: loopback address, prefix route to the registry port, and the
-  # directory page behind a catch-all handle.
-  aggregatorAddress = aggAddr == "http://127.0.0.1:18090";
+  # Aggregator: loopback origin for front doors, a host-agnostic site that
+  # still binds only loopback (so localhost/::1 serves the same vhost as
+  # 127.0.0.1), the prefix route to the registry port, and the directory page
+  # behind a catch-all handle.
+  aggregatorAddress = aggAddr == "http://127.0.0.1:18090" && aggSite == ":18090";
+  aggregatorBindsLoopback = lib.hasInfix "bind 127.0.0.1 ::1" aggVhost;
   aggregatorRoutes =
     lib.hasInfix "handle_path /ofm/*" aggVhost
     && lib.hasInfix "reverse_proxy 127.0.0.1:1107" aggVhost
@@ -98,8 +102,8 @@ in
     && named.services.cloudflared.tunnels.test-a.credentialsFile == "/run/agenix/cloudflared-a.json"
     && named.services.cloudflared.tunnels.test-b.default == "http_status:404";
   restartTriggersWired =
-    tunnelUnit "test-a".restartTriggers == [ "/run/agenix/cloudflared-a.json" ]
-    && tunnelUnit "test-b".restartTriggers == [ "/run/agenix/cloudflared-b.json" ];
+    (tunnelUnit "test-a").restartTriggers == [ "/run/agenix/cloudflared-a.json" ]
+    && (tunnelUnit "test-b").restartTriggers == [ "/run/agenix/cloudflared-b.json" ];
 
   namedAssertionRejectsMissingTunnels = lib.any (
     a: !a.assertion && lib.hasInfix "tunnels" a.message

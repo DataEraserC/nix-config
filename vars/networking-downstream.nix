@@ -553,6 +553,13 @@ rec {
           "loopback"
         ];
         note = "our-free-model-standalone";
+        # Join modules.http-aggregate under pathPrefix - only for apps that
+        # serve correctly from a sub-path (relative asset URLs). Card text
+        # comes from the homepage locale catalogs through `note`.
+        aggregate = {
+          pathPrefix = "ofm";
+          label = "Our Free Model";
+        };
       };
     };
 

@@ -2,6 +2,7 @@
   bothEnabledOnIdolsAi = true;
   disabledElsewhere = true;
   aggregatorAddress = true;
+  aggregatorBindsLoopback = true;
   aggregatorRoutes = true;
   quickTunnelPointsAtAggregator = true;
   quickUnitOrderedAfterCaddy = true;
