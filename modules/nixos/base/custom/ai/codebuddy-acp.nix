@@ -55,12 +55,12 @@ in
     # Only meaningful when the launcher is enabled (agent-accounts turns it on).
     environment.etc = lib.mkIf config.modules.multi-instance.enable {
       "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/codebuddy/.codebuddy/rules/global-rules.md".text =
-        ''
-          ---
-          alwaysApply: true
-          ---
-        ''
-        + builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+      ''
+        ---
+        alwaysApply: true
+        ---
+      ''
+      + builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
     };
 
     assertions = [

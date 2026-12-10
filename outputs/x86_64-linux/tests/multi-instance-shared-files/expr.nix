@@ -19,6 +19,7 @@ in
   alwaysApplyFrontmatter = lib.hasPrefix "---\nalwaysApply: true\n---\n" rulesText;
   keepsDownstreamPointer = lib.hasInfix "/etc/agents/downstream/index.md" rulesText;
   keyedByStateKey = lib.hasPrefix "${lib.removePrefix "/etc/" root}/codebuddy/" rel;
-  notMemoryFile = !(cfg.environment.etc ? "${lib.removePrefix "/etc/" root}/codebuddy/.codebuddy/CODEBUDDY.md");
+  notMemoryFile =
+    !(cfg.environment.etc ? "${lib.removePrefix "/etc/" root}/codebuddy/.codebuddy/CODEBUDDY.md");
   specHasNoFifthPrefix = !(lib.hasInfix "|+" spec);
 }

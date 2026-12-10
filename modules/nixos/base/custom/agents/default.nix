@@ -202,29 +202,24 @@ in
           }";
         }
       ]
-      ++ lib.concatMap (
-        tree:
-        [
-          {
-            assertion = lib.all (t: lib.hasPrefix "/etc/" t && !(lib.hasSuffix "/" t)) tree.targets;
-            message = "modules.docs-trees: every target must be an absolute path under /etc/ without a trailing slash";
-          }
-          {
-            assertion = lib.all pathOk (lib.attrNames tree.entries);
-            message = "modules.docs-trees: entries paths must be relative, normalized, and not named index.md (tree targets ${lib.concatStringsSep ", " tree.targets})";
-          }
-          {
-            assertion = lib.all (n: !(isLeaf n) || tree.entries.${n}.body != null) (
-              lib.attrNames tree.entries
-            );
-            message = "modules.docs-trees: every leaf (.md) entry needs a body (tree targets ${lib.concatStringsSep ", " tree.targets})";
-          }
-          {
-            assertion = conflictsOf tree.entries == [ ];
-            message = "modules.docs-trees: path conflict, a file prefixes other nodes: ${lib.concatStringsSep ", " (conflictsOf tree.entries)} (tree targets ${lib.concatStringsSep ", " tree.targets})";
-          }
-        ]
-      ) (lib.attrValues cfg.trees)
+      ++ lib.concatMap (tree: [
+        {
+          assertion = lib.all (t: lib.hasPrefix "/etc/" t && !(lib.hasSuffix "/" t)) tree.targets;
+          message = "modules.docs-trees: every target must be an absolute path under /etc/ without a trailing slash";
+        }
+        {
+          assertion = lib.all pathOk (lib.attrNames tree.entries);
+          message = "modules.docs-trees: entries paths must be relative, normalized, and not named index.md (tree targets ${lib.concatStringsSep ", " tree.targets})";
+        }
+        {
+          assertion = lib.all (n: !(isLeaf n) || tree.entries.${n}.body != null) (lib.attrNames tree.entries);
+          message = "modules.docs-trees: every leaf (.md) entry needs a body (tree targets ${lib.concatStringsSep ", " tree.targets})";
+        }
+        {
+          assertion = conflictsOf tree.entries == [ ];
+          message = "modules.docs-trees: path conflict, a file prefixes other nodes: ${lib.concatStringsSep ", " (conflictsOf tree.entries)} (tree targets ${lib.concatStringsSep ", " tree.targets})";
+        }
+      ]) (lib.attrValues cfg.trees)
     );
 
     environment.etc = lib.mkIf cfg.enable (

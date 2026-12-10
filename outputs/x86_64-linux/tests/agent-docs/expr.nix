@@ -28,11 +28,8 @@ in
 {
   generatorEnabled = docs.enable;
   dataRegistered =
-    entries ? "rules/git-delivery/assisted-by.md"
-    && entries ? "rules/workspace/concurrent-edits.md";
-  rulesCollected =
-    entries ? "rules"
-    && !(entries ? "git-delivery/assisted-by.md");
+    entries ? "rules/git-delivery/assisted-by.md" && entries ? "rules/workspace/concurrent-edits.md";
+  rulesCollected = entries ? "rules" && !(entries ? "git-delivery/assisted-by.md");
   rootBodySet = (entries.".".body or null) != null;
   targetDefault = tree.targets == [ "/etc/agents/downstream" ];
   etcDeployed = entry != null;
