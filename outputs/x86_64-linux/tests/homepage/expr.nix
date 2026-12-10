@@ -44,7 +44,25 @@ in
   loopbackHasNoExposure = (service "idols-ai" "our-free-model-standalone").exposures == [ ];
 
   # Runtime files are a list; each is served on its own fixed index path.
-  exposureFilesAreAddressable = data.exposureFiles == [ "/exposures/0.json" ];
+  exposureFilesAreAddressable =
+    data.exposureFiles == [
+      "/exposures/0.json"
+      "/peer-exposures/0.json"
+    ];
+
+  # Every homepage host advertises its local files merged at one stable URL,
+  # so a peer needs no knowledge of provider filenames.
+  peerEndpointServed =
+    lib.hasInfix "handle /exposures.json" on.services.caddy.virtualHosts.":8090".extraConfig
+    && on.systemd.services.homepage-exposures.serviceConfig.StateDirectory == "homepage"
+    && builtins.elem "timers.target" on.systemd.timers.homepage-exposures.wantedBy;
+
+  # The pull is a timer, cached locally, served to the page as its own file.
+  peerPullWired =
+    lib.hasInfix "handle /peer-exposures/0.json" on.services.caddy.virtualHosts.":8090".extraConfig
+    && lib.hasInfix "http://10.126.126.170:8090/exposures.json" (
+      builtins.readFile (builtins.elemAt on.systemd.services.homepage-exposures.serviceConfig.ExecStart 1)
+    );
 
   # The renderer knows providers only by their label key, never by name.
   noProviderInRenderer =

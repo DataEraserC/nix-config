@@ -102,10 +102,7 @@ in
     on.modules.homepage.exposures == [ "/var/lib/cloudflared/exposures.json" ]
     && lib.hasInfix "handle /exposures/0.json" on.services.caddy.virtualHosts.":8090".extraConfig
     && lib.hasInfix "rewrite * /exposures.json" on.services.caddy.virtualHosts.":8090".extraConfig
-    &&
-      on.modules.homepage.pageData.exposureFiles == [
-        "/exposures/0.json"
-      ];
+    && builtins.head on.modules.homepage.pageData.exposureFiles == "/exposures/0.json";
 
   # Named mode: upstream module receives the tunnels verbatim, restart
   # triggers follow the deployed credential paths.

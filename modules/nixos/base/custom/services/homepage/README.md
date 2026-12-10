@@ -96,9 +96,9 @@ merged by the page:
 
 1. **Build time** — this module derives one entry per overlay address and, when registered, the
    MagicDNS name, for every listed host. Those appear in `pageData` and need no runtime file.
-2. **Runtime** — every file listed in `exposures` is fetched after the first render. A provider
-   whose address only exists after boot (a Cloudflare quick tunnel gets a random hostname) writes
-   such a file; nothing in the page is provider-specific.
+2. **Runtime** — every file listed in `exposures` (plus one cache per `peers` entry) is fetched
+   after the first render. A provider whose address only exists after boot (a Cloudflare quick
+   tunnel gets a random hostname) writes such a file; nothing in the page is provider-specific.
 
 ```nix
 modules.homepage.exposures = [ "/var/lib/cloudflared/exposures.json" ];
@@ -148,6 +148,31 @@ required.
 Some apps reject a foreign `Host` and answer 403 through a tunnel (pi-web: "Untrusted request"). Fix
 that on the tunnel, not here: list the service in `modules.cloudflared.quickLocalHost`.
 
+### Cross-host: pull another machine's URLs
+
+A tunnel runs on the machine it exposes, so only that machine can read its provider file; a page on
+another host cannot see it. Every homepage host therefore publishes an aggregate of its local files
+at one stable URL, `/exposures.json` (a systemd timer merges the configured files with
+`jq -s 'add // []'`, so a machine with no providers answers `[]`). Another page pulls what it needs:
+
+```nix
+modules.homepage.peers = [
+  "http://${myvars.networking.devices.work.addrs.easytier.ip}:${toString myvars.networking.services.homepage.hosts.wsl-work.port}"
+];
+```
+
+- The same timer pulls each peer into `/var/lib/homepage/peers/p<index>.json`, served at
+  `/peer-exposures/<index>.json` and merged into the page like a local file. The index follows the
+  order of `peers`, fixed at build time, so nothing is discovered at runtime and Caddy needs no
+  globbing.
+- A failed pull keeps the previous cache: the page shows the last known URLs instead of losing the
+  card. A peer that has never answered simply has no file yet.
+- The URL should come from the registry (`devices.<device>.addrs.<network>.ip` +
+  `services.homepage.hosts.<key>.port`), not a literal, so a moved overlay address stays one edit.
+- Reachability is the overlay's job: the page host must be able to `curl` the peer, which is why the
+  URL above uses the easytier address. Peers are pulled server-side, so a browser outside the
+  overlay still sees their URLs.
+
 ## Options
 
 | Option                      | Type        | Default         | Meaning                                                                             |
@@ -160,6 +185,7 @@ that on the tunnel, not here: list the service in `modules.cloudflared.quickLoca
 | `languages`                 | list of str | `[ "en" "zh" ]` | Locale catalogs from `./locales`; every value needs `<lang>.json`.                  |
 | `defaultLanguage`           | str         | `"en"`          | Fallback locale; must be listed in `languages`.                                     |
 | `exposures`                 | list of str | `[ ]`           | Runtime exposure files, merged into the page (see above).                           |
+| `peers`                     | list of str | `[ ]`           | Base URLs of other homepage hosts whose `/exposures.json` is pulled and merged.     |
 | `system.build.homepageSite` | derivation  | derived         | The page alone, buildable without a full system closure.                            |
 
 Assertions fail evaluation when `languages` is empty, `defaultLanguage` is not listed, or `hostKey`
@@ -189,7 +215,10 @@ is absent from `myvars.networking.homepage.hosts`.
 nix build .#nixosConfigurations.<host>.config.system.build.homepageSite
 curl -s http://127.0.0.1:8090/ | head
 curl -s http://127.0.0.1:8090/exposures/0.json | head -c 200   # only when exposures is set
-systemctl status caddy
+curl -s http://127.0.0.1:8090/exposures.json | head -c 200     # the aggregate peers pull
+cat /var/lib/homepage/exposures.json
+ls -l /var/lib/homepage/peers/                               # one file per configured peer
+systemctl status caddy homepage-exposures.timer
 journalctl -u caddy -n 50
 ```
 
@@ -210,6 +239,10 @@ curl -s -o /dev/null -w '%{http_code}\n' <url-from-the-file>/
 - **No public link on a card**: the provider has not written its file yet (the cloudflared collector
   starts 30s after boot, then runs every minute), the entry's `host`/`service` does not match the
   registry keys, or that provider is not deployed. Direct links keep working either way.
+- **A peer's URLs are missing**: check `systemctl status homepage-exposures` and
+  `curl -s http://127.0.0.1:8090/exposures.json` on the peer itself, then the same URL from the page
+  host over the overlay. A 404 means the peer does not run this module; a connection error is an
+  overlay/firewall problem, not a page problem.
 - **A public tunnel URL answers 403**: the backend checks `Host` and rejects the public hostname.
   Add the service to `modules.cloudflared.quickLocalHost`; this page is not involved.
 - **Page is blank over `localhost` but fine over `127.0.0.1`**: the Caddy site address lost its

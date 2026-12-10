@@ -18,6 +18,11 @@
 # knows no provider; it renders whatever entries it finds, for every host it
 # lists, so a front door on one machine can publish another machine's URL.
 #
+# Each machine publishes its local exposure files merged into one array at
+# `/exposures.json`; a page that lists another machine in `peers` pulls that
+# array on a timer and serves it locally, so a URL published on the machine
+# that runs the tunnel still appears here.
+#
 # Runtime host detection compares the page host with the registered overlay and
 # MagicDNS addresses and falls back to the host key this page was generated for.
 # LAN addresses are deliberately not read: cross-host access is defined by the
@@ -221,12 +226,56 @@ let
     url = "/exposures/${toString index}.json";
   }) cfg.exposures;
 
+  # Peer caches: one local file per peer base URL, fetched by the timer and
+  # served from this machine too. The index is fixed at build time, so the
+  # page never has to discover filenames at runtime.
+  peerFiles = lib.imap0 (index: peer: {
+    inherit peer;
+    url = "/peer-exposures/${toString index}.json";
+    path = "/var/lib/homepage/peers/p${toString index}.json";
+  }) cfg.peers;
+
+  # One aggregate per machine, so a peer needs a single stable URL to pull:
+  # `/exposures.json`. Missing provider files simply contribute nothing.
+  mergeScript = pkgs.writeShellScript "homepage-exposures" ''
+    set -eu
+    out=/var/lib/homepage/exposures.json
+    tmp="$out.tmp"
+    inputs=$(mktemp)
+    for file in ${lib.escapeShellArgs cfg.exposures}; do
+      if [ -f "$file" ]; then
+        printf '%s\n' "$file" >> "$inputs"
+      fi
+    done
+    if [ -s "$inputs" ]; then
+      ${pkgs.jq}/bin/jq -s 'add // []' $(cat "$inputs") > "$tmp"
+    else
+      printf '[]\n' > "$tmp"
+    fi
+    chmod 0644 "$tmp"
+    mv "$tmp" "$out"
+    rm -f "$inputs"
+  '';
+
+  # Pull each peer's aggregate. A failed peer keeps its previous cache: the
+  # page then shows stale-but-working URLs instead of dropping the card.
+  peerScript = pkgs.writeShellScript "homepage-peer-exposures" ''
+    set -u
+    install -d /var/lib/homepage/peers
+    ${lib.concatMapStrings (file: ''
+      if ${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 20 \
+        --output "${file.path}.tmp" "${file.peer}/exposures.json"; then
+        mv "${file.path}.tmp" "${file.path}"
+      fi
+    '') peerFiles}
+  '';
+
   pageData = {
     servedHost = cfg.hostKey;
     defaultLanguage = cfg.defaultLanguage;
     languages = cfg.languages;
     hosts = hostData;
-    exposureFiles = map (file: file.url) exposureFiles;
+    exposureFiles = map (file: file.url) exposureFiles ++ map (file: file.url) peerFiles;
   };
 
   # The skeleton carries no user-facing text: every label is created by app.js
@@ -330,6 +379,21 @@ in
       example = lib.literalExpression ''[ "/var/lib/cloudflared/exposures.json" ]'';
     };
 
+    peers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        Base URLs of other homepage machines to pull exposure entries from.
+        Each peer must serve this module, which advertises its local exposure
+        files merged into one array at `/exposures.json`; a timer copies that
+        array into a local cache and the page merges it like its own files. This
+        is how a page shows another machine's tunnel URLs: the tunnel runs
+        there, so only that machine can read its own provider files, while the
+        page fetches them over HTTP. A failed pull keeps the previous cache.
+      '';
+      example = lib.literalExpression ''[ "http://10.126.126.170:8090" ]'';
+    };
+
     pageData = lib.mkOption {
       type = lib.types.attrs;
       internal = true;
@@ -362,6 +426,30 @@ in
     # closure: nix build .#nixosConfigurations.<host>.config.system.build.homepageSite
     system.build.homepageSite = site;
 
+    # Publish one aggregate for peers to pull, and cache what they publish.
+    # A timer, not build-time data: provider entries only exist at runtime. Both
+    # steps are independent (they write different files) and always run, so a
+    # machine with no providers still answers `/exposures.json` with `[]`.
+    systemd.services.homepage-exposures = {
+      description = "Merge local exposure files and pull the peer caches";
+      after = [ "local-fs.target" ];
+      wants = [ "network-online.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        StateDirectory = "homepage";
+        StateDirectoryMode = "0755";
+        ExecStart = [ mergeScript ] ++ lib.optional (cfg.peers != [ ]) peerScript;
+      };
+    };
+
+    systemd.timers.homepage-exposures = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "30s";
+        OnUnitActiveSec = "1min";
+      };
+    };
+
     services.caddy = {
       enable = true;
       enableReload = true;
@@ -376,6 +464,17 @@ in
             file_server
           }
         '') exposureFiles}
+        ${lib.concatMapStrings (file: ''
+          handle ${file.url} {
+            root * ${builtins.dirOf file.path}
+            rewrite * /${builtins.baseNameOf file.path}
+            file_server
+          }
+        '') peerFiles}
+        handle /exposures.json {
+          root * /var/lib/homepage
+          file_server
+        }
         handle {
           root * ${site}
           file_server

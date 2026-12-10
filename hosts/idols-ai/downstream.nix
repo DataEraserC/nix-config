@@ -316,6 +316,14 @@ in
     ];
   };
   modules.homepage.exposures = [ "/var/lib/cloudflared/exposures.json" ];
+  # Tunnel URLs of another machine are not readable here: a quick tunnel runs
+  # on wsl-work, so only that machine can see its own provider file. Every
+  # homepage host serves its local files merged at /exposures.json, and this
+  # page pulls that over the overlay, so wsl-work's URLs appear on the idols-ai
+  # card set once they exist.
+  modules.homepage.peers = [
+    "http://${myvars.networking.devices.work.addrs.easytier.ip}:${toString myvars.networking.services.homepage.hosts.wsl-work.port}"
+  ];
   # EasyTier decentralized P2P VPN
   modules.easytier.enable = true;
   # Authenticated SOCKS5 + HTTP proxy (shared
