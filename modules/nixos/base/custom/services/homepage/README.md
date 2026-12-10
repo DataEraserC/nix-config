@@ -143,7 +143,10 @@ can carry any number of entries:
 - `provider` selects the label (`exposure.<provider>` in the locales) and the availability rule:
   overlay and `magicdns` providers are conditional unless the client is on that network; anything
   else is treated as publicly reachable and always offered.
-- `url` is used verbatim — scheme, port and path belong to the writer.
+- `url` is a bare origin or a full URL. A bare origin (a quick tunnel to `127.0.0.1:<port>`,
+  possibly with a trailing slash) gets the service's `catalog.path` appended, so its browser entry
+  is the same page as the overlay URL. A URL that already carries a path belongs to the writer and
+  is used verbatim.
 - A `label` field overrides the localized provider label; unknown providers fall back to the raw
   provider string.
 

@@ -297,6 +297,24 @@
     return (byService && byService[serviceName]) || []
   }
 
+  // A runtime provider publishes a bare origin (a quick tunnel to
+  // 127.0.0.1:<port>), so the catalog path is what makes its browser entry the
+  // same page as the overlay URL. A URL that already names a path (a reverse
+  // proxy with its own prefix) is used verbatim.
+  function withServicePath(url, path) {
+    var target = normalizePath(path)
+    if (target === "/") {
+      return url
+    }
+    // Only an origin (with an optional trailing slash and fragment) is a
+    // bare origin; anything deeper belongs to the provider.
+    var match = /^([a-z][a-z0-9+.-]*:\/\/[^/?#]+)\/?(#.*)?$/i.exec(url)
+    if (!match) {
+      return url
+    }
+    return match[1] + target + (match[2] || "")
+  }
+
   // Overlay providers are discovered from the host data, so a network name never
   // appears here; "magicdns" is the one provider the page itself derives.
   function overlayProviders() {
@@ -363,7 +381,13 @@
     // Exposure URLs first: they are the only access that survives a NATed or
     // offline client. They apply to every listed host, not just this machine.
     exposuresOf(hostKey, service.name).forEach(function (entry) {
-      modes.push(exposureMode(entry))
+      modes.push(
+        exposureMode({
+          provider: entry.provider,
+          url: withServicePath(entry.url, path),
+          label: entry.label,
+        })
+      )
     })
 
     if (service.forwardPort && hostKey !== DATA.servedHost) {
