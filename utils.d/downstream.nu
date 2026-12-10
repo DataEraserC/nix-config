@@ -14,6 +14,30 @@ export def run-nix-impure [cmd: string] {
   NIXPKGS_ALLOW_BROKEN=1 NIXPKGS_ALLOW_INSECURE=1 NIXPKGS_ALLOW_UNFREE=1 ^$"($cmd) --impure"
 }
 
+# Deploy a host from this machine over SSH. Unlike `nixos-switch`, which
+# switches the machine it runs on, this targets another host, so the target's
+# own `just <host>` recipe keeps working untouched.
+#
+# `--sudo` is the activation elevator only (`--elevate=sudo`): with a `root@`
+# target it is a no-op, and with an unprivileged target it still needs the
+# target to trust that user for store writes (`nix.settings.trusted-users`)
+# plus passwordless sudo.
+export def nixos-deploy [
+    name: string # flake host attribute, e.g. wsl-work
+    target: string # user@host of the target
+    port: string = "22" # sshd port on the target
+    mode: string = "switch" # switch or boot
+] {
+    if $mode not-in ["switch" "boot"] {
+        error make { msg: $"unsupported deployment mode '($mode)'; expected switch or boot" }
+    }
+
+    print $"nixos-deploy '($name)' to ($target) port ($port) in '($mode)' mode..."
+    with-env { NIX_SSHOPTS: $"-p ($port)" } {
+        nixos-rebuild $mode --sudo --flake $".#($name)" --target-host $target --accept-flake-config
+    }
+}
+
 # ================= ntfy related =========================
 
 # 读取 ntfy topic:先判断环境变量 NTFY_TOPIC 是否存在且非空;

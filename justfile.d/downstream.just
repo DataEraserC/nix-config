@@ -24,6 +24,17 @@ wsl mode="switch-notify" verbosity="normal":
   use {{utils_nu}} *;
   nixos-switch wsl-y9000p2025 {{mode}} {{verbosity}}
 
+# Deploy a host from this machine over SSH instead of switching the machine the
+# command runs on (that stays `just <host>` on the host itself).
+#
+#   just deploy-remote wsl-work root@10.126.126.170 8022
+[linux]
+[group('nix')]
+deploy-remote name target port="22" mode="switch":
+  #!/usr/bin/env nu
+  use {{utils_nu}} *;
+  nixos-deploy {{name}} {{target}} {{port}} {{mode}}
+
 ############################################################################
 #
 #  Nix-On-Droid related commands
