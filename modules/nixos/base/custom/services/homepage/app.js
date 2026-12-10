@@ -14,6 +14,10 @@
     env: null,
     overlayNetwork: null,
     filter: "",
+    // host key -> service name -> exposure entries
+    // ({ provider, url }). Build-time overlay entries are seeded from the page
+    // data; runtime exposure files add the providers that only exist at boot.
+    exposures: {},
   }
 
   function logError(message, detail) {
@@ -272,6 +276,81 @@
     return { label: label, url: null, status: "unavailable", reason: reason }
   }
 
+  function addExposure(entry) {
+    if (!entry || !entry.host || !entry.service || !entry.url) {
+      return false
+    }
+    var provider = entry.provider || "external"
+    var byService = state.exposures[entry.host] || (state.exposures[entry.host] = {})
+    var list = byService[entry.service] || (byService[entry.service] = [])
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].provider === provider && list[i].url === entry.url) {
+        return false
+      }
+    }
+    list.push({ provider: provider, url: entry.url, label: entry.label || null })
+    return true
+  }
+
+  function exposuresOf(hostKey, serviceName) {
+    var byService = state.exposures[hostKey]
+    return (byService && byService[serviceName]) || []
+  }
+
+  // Overlay providers are discovered from the host data, so a network name never
+  // appears here; "magicdns" is the one provider the page itself derives.
+  function overlayProviders() {
+    var names = {}
+    Object.keys(DATA.hosts).forEach(function (hostKey) {
+      Object.keys(DATA.hosts[hostKey].overlays || {}).forEach(function (name) {
+        names[name] = true
+      })
+    })
+    return names
+  }
+
+  function providerLabel(provider) {
+    var table = LOCALES[state.lang] || {}
+    var key = "network." + provider
+    return typeof table[key] === "string" ? t(key) : provider
+  }
+
+  function exposureLabel(entry) {
+    if (entry.label) {
+      return entry.label
+    }
+    var table = LOCALES[state.lang] || {}
+    var key = "exposure." + entry.provider
+    return typeof table[key] === "string" ? t(key) : entry.provider
+  }
+
+  function exposureMode(entry) {
+    var label = exposureLabel(entry)
+    if (entry.provider === "magicdns") {
+      return state.env === "tailscale"
+        ? available(label, entry.url)
+        : conditional(label, entry.url, t("reason.needsTailscale"))
+    }
+    if (OVERLAY_PROVIDERS[entry.provider]) {
+      if (state.env === "overlay" && state.overlayNetwork === entry.provider) {
+        return available(label, entry.url)
+      }
+      if (entry.provider === "tailscale" && state.env === "tailscale") {
+        return available(label, entry.url)
+      }
+      return conditional(
+        label,
+        entry.url,
+        t("reason.needsOverlay", {
+          network: providerLabel(entry.provider),
+        })
+      )
+    }
+    // Public providers (a tunnel hostname, a reverse proxy, ...) carry their
+    // own auth and work from any client; the page has nothing to check.
+    return available(label, entry.url)
+  }
+
   function buildAccessModes(hostKey, service) {
     var host = DATA.hosts[hostKey]
     var path = normalizePath(service.path)
@@ -279,8 +358,13 @@
     var localUrl = serviceUrl(protocol, "localhost", service.port, path)
     var served = hostKey === DATA.servedHost
     var localEnv = state.env === "local" || state.env === "wsl-windows"
-    var loopback = service.bind === "127.0.0.1" || service.bind === "::1"
     var modes = []
+
+    // Exposure URLs first: they are the only access that survives a NATed or
+    // offline client. They apply to every listed host, not just this machine.
+    exposuresOf(hostKey, service.name).forEach(function (entry) {
+      modes.push(exposureMode(entry))
+    })
 
     if (service.forwardPort && hostKey !== DATA.servedHost) {
       // The page host forwards this remote endpoint to a local port. On the
@@ -302,67 +386,6 @@
       modes.push(conditional(t("mode.localhost"), localUrl, t("reason.localOnly")))
     } else {
       modes.push(unavailable(t("mode.localhost"), t("reason.remoteHost", { host: hostKey })))
-    }
-
-    var overlays = host.overlays || {}
-    var overlayNames = Object.keys(overlays)
-    var tailscale = overlays.tailscale || null
-
-    if (overlayNames.length === 0) {
-      // No registered overlay: the host has no cross-host path at all.
-      modes.push(unavailable(t("mode.overlayGeneric"), t("reason.noOverlay")))
-    } else {
-      if (!tailscale) {
-        modes.push(unavailable(t("mode.tailscale"), t("reason.noTailscale")))
-      } else if (loopback) {
-        modes.push(unavailable(t("mode.tailscale"), t("reason.loopbackOnly")))
-      } else {
-        var tailscaleUrl = serviceUrl(protocol, tailscale.ip, service.port, path)
-        var tailscaleHint = host.magicDns ? null : t("reason.noMagicDns")
-        if (state.env === "tailscale") {
-          modes.push(available(t("mode.tailscale"), tailscaleUrl, { hint: tailscaleHint }))
-        } else {
-          modes.push(
-            conditional(t("mode.tailscale"), tailscaleUrl, t("reason.needsTailscale"), {
-              hint: tailscaleHint,
-            })
-          )
-        }
-      }
-
-      if (host.magicDns) {
-        if (loopback) {
-          modes.push(unavailable(t("mode.magicdns"), t("reason.loopbackOnly")))
-        } else {
-          var magicDnsUrl = serviceUrl(protocol, host.magicDns, service.port, path)
-          if (state.env === "tailscale") {
-            modes.push(available(t("mode.magicdns"), magicDnsUrl))
-          } else {
-            modes.push(conditional(t("mode.magicdns"), magicDnsUrl, t("reason.needsTailscale")))
-          }
-        }
-      }
-
-      overlayNames
-        .filter(function (name) {
-          return name !== "tailscale"
-        })
-        .forEach(function (name) {
-          var networkLabel = t("network." + name)
-          var modeLabel = t("mode.overlay", { network: networkLabel })
-          if (loopback) {
-            modes.push(unavailable(modeLabel, t("reason.loopbackOnly")))
-            return
-          }
-          var url = serviceUrl(protocol, overlays[name].ip, service.port, path)
-          if (state.env === "overlay" && state.overlayNetwork === name) {
-            modes.push(available(modeLabel, url))
-          } else {
-            modes.push(
-              conditional(modeLabel, url, t("reason.needsOverlay", { network: networkLabel }))
-            )
-          }
-        })
     }
 
     if (host.kind === "wsl") {
@@ -656,8 +679,65 @@
     }
   }
 
+  // Build-time entries (overlay addresses, MagicDNS) arrive with the page data.
+  function seedExposures() {
+    Object.keys(DATA.hosts).forEach(function (hostKey) {
+      ;(DATA.hosts[hostKey].services || []).forEach(function (service) {
+        ;(service.exposures || []).forEach(function (entry) {
+          addExposure({
+            host: hostKey,
+            service: service.name,
+            provider: entry.provider,
+            url: entry.url,
+            label: entry.label,
+          })
+        })
+      })
+    })
+  }
+
+  // Each runtime file is a flat array of { host, service, provider, url }: one
+  // provider per entry, any number of entries per service, any URL scheme. A
+  // missing file (provider not deployed, collector not run yet) is ignored.
+  function loadExposures() {
+    var files = DATA.exposureFiles || []
+    if (files.length === 0) {
+      return Promise.resolve()
+    }
+    return Promise.all(
+      files.map(function (file) {
+        return fetch(file, { cache: "no-store" })
+          .then(function (response) {
+            return response.ok ? response.json() : null
+          })
+          .catch(function () {
+            return null
+          })
+      })
+    ).then(function (results) {
+      var changed = false
+      results.forEach(function (list) {
+        if (!Array.isArray(list)) {
+          return
+        }
+        list.forEach(function (entry) {
+          if (addExposure(entry)) {
+            changed = true
+          }
+        })
+      })
+      if (changed) {
+        render()
+      }
+    })
+  }
+
+  var OVERLAY_PROVIDERS = overlayProviders()
+
   state.lang = resolveLanguage()
   state.env = detectEnvironment()
   state.view = resolveView()
+  seedExposures()
   render()
+  loadExposures()
 })()

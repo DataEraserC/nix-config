@@ -260,6 +260,9 @@ rec {
   #   - the service overview page, which derives one card per enabled
   #     (service x host) row from this attribute set and from `homepage.hosts`
   #     below - ports, bind addresses and enablement stay single-sourced here;
+  #   - `localOrigins` below, the generic loopback-origin map a front door
+  #     consumes (modules.cloudflared.quickTunnels today). Tunnel modules read
+  #     that map, never this attribute set;
   #   - modules.http-aggregate, which fronts every entry carrying
   #     `catalog.aggregate` on the hosts whose row is enabled.
   # ==========================================================================
@@ -983,7 +986,11 @@ rec {
     http-aggregate = {
       hosts = {
         idols-ai = {
-          enable = true;
+          # Switched off: path prefixes only serve apps that emit relative
+          # URLs, and most registered backends hardcode root paths. The
+          # `catalog.aggregate` markers stay so the port can be brought back
+          # per host without touching the registry shape.
+          enable = false;
           host = "127.0.0.1";
           port = 18090;
         };
@@ -1090,6 +1097,39 @@ rec {
       magicDns = null;
     };
   };
+
+  # ==========================================================================
+  # localOrigins.<hostKey>.<service> - the loopback origin of every enabled
+  # catalog service on that host, `http://127.0.0.1:<port>`, with the port
+  # resolved through `catalog.portKey` exactly like the page does. This is the
+  # generic input for a front door: `modules.cloudflared` takes such a map as
+  # `quickTunnels` and knows nothing about this registry, and any other tunnel
+  # module (frp, cpolar, ...) can consume the same shape. Keys are registry
+  # service names so a tunnel's exposure entry lines up with the page card.
+  # ==========================================================================
+  localOrigins = lib.mapAttrs (
+    hostKey: _:
+    lib.mapAttrs'
+      (
+        name: service:
+        lib.nameValuePair name "http://127.0.0.1:${
+          toString (
+            lib.getAttrFromPath (lib.splitString "." (
+              service.catalog.portKey or "port"
+            )) service.hosts.${hostKey}
+          )
+        }"
+      )
+      (
+        lib.filterAttrs (
+          _: service:
+          let
+            row = service.hosts.${hostKey} or null;
+          in
+          service ? catalog && row != null && (row.enable or true)
+        ) services
+      )
+  ) homepage.hosts;
 
   # endpoints.<device>.<network> - the overlay ip of every device on every
   # network it joined, `devices` flattened for consumers that only need an

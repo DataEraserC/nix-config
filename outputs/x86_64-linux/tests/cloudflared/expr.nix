@@ -1,9 +1,11 @@
-# modules.http-aggregate + modules.cloudflared: two separate services.
-# The aggregator (network/http-aggregate) is a tunnel-agnostic loopback Caddy
-# vhost with a directory page; ports resolve from the service registry in
-# vars/networking-downstream.nix and must agree fleet-wide. cloudflared only
-# dials Cloudflare: quick mode fronts the aggregator address, named mode goes
-# through nixpkgs' services.cloudflared with per-host credentials.
+# modules.cloudflared: per-service quick tunnels (+ named mode).
+#
+# The module takes `name -> origin` only: the host wires
+# myvars.networking.localOrigins.<hostKey> (one entry per enabled catalog row,
+# port through catalog.portKey), because a Cloudflare quick tunnel carries
+# exactly one origin. Their ephemeral URLs are published as generic exposure
+# entries in /var/lib/cloudflared/exposures.json, which any page can consume.
+# Named mode is passed through to nixpkgs' services.cloudflared.
 {
   lib,
   outputs,
@@ -14,17 +16,17 @@ let
   on = base.config;
   off = outputs.nixosConfigurations.aquamarine.config;
 
-  aggAddr = on.modules.http-aggregate.address;
-  aggSite = on.modules.http-aggregate.siteAddress;
-  aggVhost = on.services.caddy.virtualHosts.${aggSite}.extraConfig;
+  unit = name: on.systemd.services."cloudflared-quick-${name}";
+  exec = name: (unit name).serviceConfig.ExecStart;
 
-  # Named-tunnel mode with two fake tunnels.
+  # Named-tunnel mode with two fake tunnels (quick mode off).
   named =
     (base.extendModules {
       modules = [
         {
           modules.cloudflared = {
-            quickTunnel = false;
+            quickTunnels = lib.mkForce { };
+            exposureHost = lib.mkForce null;
             tunnels = {
               test-a = {
                 credentialsFile = "/run/agenix/cloudflared-a.json";
@@ -41,57 +43,71 @@ let
       ];
     }).config;
 
-  # Named mode without tunnels must be rejected.
-  missingTunnels =
-    (base.extendModules {
-      modules = [ { modules.cloudflared.quickTunnel = false; } ];
-    }).config;
-
-  # Quick mode without the aggregator must be rejected. mkForce lives in a
-  # module file (the extendModules lambda has no lib in scope).
-  missingAggregate =
+  # Both modes at once must be rejected.
+  bothModes =
     (base.extendModules {
       modules = [
-        (
-          { lib, ... }:
-          {
-            modules.http-aggregate.enable = lib.mkForce false;
-          }
-        )
+        {
+          modules.cloudflared.tunnels.test-a.credentialsFile = "/run/agenix/cloudflared-a.json";
+        }
       ];
     }).config;
 
   tunnelUnit = name: named.systemd.services."cloudflared-tunnel-${name}";
 in
 {
-  bothEnabledOnIdolsAi = on.modules.http-aggregate.enable && on.modules.cloudflared.enable;
-
+  enabledOnIdolsAi = on.modules.cloudflared.enable;
   disabledElsewhere =
-    !off.modules.http-aggregate.enable
-    && !off.modules.cloudflared.enable
-    && !(off.systemd.services ? cloudflared);
+    !off.modules.cloudflared.enable && !(off.systemd.services ? "cloudflared-quick-homepage");
 
-  # Aggregator: loopback origin for front doors, a host-agnostic site that
-  # still binds only loopback (so localhost/::1 serves the same vhost as
-  # 127.0.0.1), the prefix route to the registry port, and the directory page
-  # behind a catch-all handle.
-  aggregatorAddress = aggAddr == "http://127.0.0.1:18090" && aggSite == ":18090";
-  aggregatorBindsLoopback = lib.hasInfix "bind 127.0.0.1 ::1" aggVhost;
-  aggregatorRoutes =
-    lib.hasInfix "handle_path /ofm/*" aggVhost
-    && lib.hasInfix "reverse_proxy 127.0.0.1:1107" aggVhost
-    && lib.hasInfix "file_server" aggVhost;
+  # One unit per enabled catalog service, each with its own origin. Ports go
+  # through catalog.portKey, so the WebUI ports show up rather than the APIs.
+  oneUnitPerService =
+    (unit "homepage").serviceConfig.ExecStart != ""
+    && lib.hasInfix "--url http://127.0.0.1:8090" (exec "homepage")
+    && lib.hasInfix "--url http://127.0.0.1:1102" (exec "opencode2api")
+    && lib.hasInfix "--url http://127.0.0.1:3100" (exec "acb")
+    && lib.hasInfix "--url http://127.0.0.1:24501" (exec "sub-store")
+    && lib.hasInfix "--url http://127.0.0.1:1114" (exec "magpie");
+  quickUnitShape = lib.all (name: lib.hasInfix "--protocol http2" (exec name)) [
+    "homepage"
+    "webmux"
+    "alist"
+  ];
+  # Host-validating apps get the loopback Host their origin already implies;
+  # everyone else keeps Cloudflare's forwarded hostname.
+  hostHeaderWired =
+    lib.hasInfix "--http-host-header 127.0.0.1:1115" (exec "pi-web")
+    && lib.hasInfix "--http-host-header 127.0.0.1:1107" (exec "our-free-model-standalone")
+    && !(lib.hasInfix "--http-host-header" (exec "homepage"));
+  noSingleUnitLeft = !(on.systemd.services ? cloudflared);
+  unitsOrderedAfterCaddy = builtins.elem "caddy.service" (unit "homepage").after;
 
-  # cloudflared quick unit fronts the aggregator over http2 (fleet egress
-  # drops UDP 7844), ordered after Caddy.
-  quickTunnelPointsAtAggregator =
-    lib.hasInfix "--url ${aggAddr}" on.systemd.services.cloudflared.serviceConfig.ExecStart
-    && lib.hasInfix "--protocol http2" on.systemd.services.cloudflared.serviceConfig.ExecStart;
-  quickUnitOrderedAfterCaddy =
-    builtins.elem "caddy.service" on.systemd.services.cloudflared.after
-    && builtins.elem "caddy.service" on.systemd.services.cloudflared.wants;
+  # Exposure collector: a JSON array of { host, service, provider, url } that
+  # any page can consume without knowing cloudflared.
+  exposureService =
+    on.systemd.services.cloudflared-exposures.serviceConfig.StateDirectory == "cloudflared"
+    &&
+      builtins.match ".*exposures\\.json.*" (
+        builtins.readFile on.systemd.services.cloudflared-exposures.serviceConfig.ExecStart
+      ) != null;
+  exposureHostFiled =
+    on.modules.cloudflared.exposureHost == "idols-ai"
+    && on.modules.cloudflared.exposureFile == "/var/lib/cloudflared/exposures.json";
+  exposureTimerWanted = builtins.elem "timers.target" on.systemd.timers.cloudflared-exposures.wantedBy;
 
-  # Named mode: upstream module receives the tunnels verbatim; restart
+  # Homepage consumes the file through the generic option, served on a fixed
+  # index path that rewrites to the writer's basename.
+  homepageRoute =
+    on.modules.homepage.exposures == [ "/var/lib/cloudflared/exposures.json" ]
+    && lib.hasInfix "handle /exposures/0.json" on.services.caddy.virtualHosts.":8090".extraConfig
+    && lib.hasInfix "rewrite * /exposures.json" on.services.caddy.virtualHosts.":8090".extraConfig
+    &&
+      on.modules.homepage.pageData.exposureFiles == [
+        "/exposures/0.json"
+      ];
+
+  # Named mode: upstream module receives the tunnels verbatim, restart
   # triggers follow the deployed credential paths.
   upstreamEnabledInNamedMode = named.services.cloudflared.enable;
   tunnelsWired =
@@ -105,12 +121,8 @@ in
     (tunnelUnit "test-a").restartTriggers == [ "/run/agenix/cloudflared-a.json" ]
     && (tunnelUnit "test-b").restartTriggers == [ "/run/agenix/cloudflared-b.json" ];
 
-  namedAssertionRejectsMissingTunnels = lib.any (
-    a: !a.assertion && lib.hasInfix "tunnels" a.message
-  ) missingTunnels.assertions;
-  quickAssertionRejectsMissingAggregate = lib.any (
-    a: !a.assertion && lib.hasInfix "http-aggregate" a.message
-  ) missingAggregate.assertions;
-
+  bothModesRejected = lib.any (
+    a: !a.assertion && lib.hasInfix "alternative modes" a.message
+  ) bothModes.assertions;
   noFailedAssertionsOnIdolsAi = lib.all (a: a.assertion) on.assertions;
 }

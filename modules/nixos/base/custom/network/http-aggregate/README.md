@@ -4,6 +4,13 @@ One loopback Caddy vhost that fronts several local HTTP services behind path pre
 directory page at `/`. Tunnel-agnostic: cloudflared, frp, cpolar or a plain LAN client all point at
 the same origin.
 
+> **Currently disabled on idols-ai.** Path prefixes only work for backends that emit relative URLs,
+> and most of the registry hardcodes root paths (`/assets/...`, `/static/...`), so the aggregator
+> was retired in favour of one Cloudflare quick tunnel per service: see
+> [cloudflared](../cloudflared.nix) and `cat /var/lib/cloudflared/exposures.json`. The registry
+> `catalog.aggregate` markers and this module stay in place for a future host whose services can
+> live under a prefix.
+
 ## What you get
 
 ```

@@ -75,6 +75,10 @@ Consumers:
   one, else `ssh.defaultPort`)
 - the service overview page (`modules/nixos/base/custom/services/homepage`), which derives one card
   per enabled row, plus the row's optional `catalog` block (protocol, path, tags, note)
+- `localOrigins.<hostKey>.<service>`, the loopback origin (`http://127.0.0.1:<port>`, port through
+  `catalog.portKey`) of every enabled catalog service - the generic `name -> origin` map a front
+  door consumes (`modules.cloudflared.quickTunnels` today). Tunnel modules read that map, never
+  `services` itself; the exposure entries they publish come back to the page as data
 
 ## Host Categories
 

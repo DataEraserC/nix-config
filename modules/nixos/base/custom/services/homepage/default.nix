@@ -10,12 +10,18 @@
 # is one row in `homepage.hosts` plus the four options below in the host file.
 #
 # The page is plain HTML/CSS/JS served by Caddy on `port`. The service data and
-# both locale catalogs are embedded in the document, so no JSON fetch and no
-# client-side framework are involved. Runtime host detection compares the page
-# host with the registered overlay and MagicDNS addresses and falls back to the
-# host key this page was generated for. LAN addresses are deliberately not read:
-# cross-host access is defined by the overlay registrations in
-# myvars.networking.devices only.
+# both locale catalogs are embedded in the document, so no client-side framework
+# is involved. Exposure URLs (how a service is reached from outside its machine)
+# are a list per service: overlay addresses and the MagicDNS name are computed
+# here at build time, and runtime files listed in `exposures` add the providers
+# that only exist after boot (a Cloudflare quick-tunnel hostname). The page
+# knows no provider; it renders whatever entries it finds, for every host it
+# lists, so a front door on one machine can publish another machine's URL.
+#
+# Runtime host detection compares the page host with the registered overlay and
+# MagicDNS addresses and falls back to the host key this page was generated for.
+# LAN addresses are deliberately not read: cross-host access is defined by the
+# overlay registrations in myvars.networking.devices only.
 #
 # Check service status
 #   systemctl status caddy
@@ -103,6 +109,38 @@ let
     else
       value;
 
+  # Path handling shared with app.js: a catalog path is a prefix, so it needs
+  # its leading slash when the registry omits it.
+  urlPath = path: if path == "" || lib.hasPrefix "/" path then path else "/${path}";
+
+  # Build-time exposure entries: the overlay addresses (and MagicDNS name) a
+  # service on a host is reachable through. A loopback bind never leaves the
+  # machine, so those services get no entry. Runtime files add the same shape
+  # for providers that only exist after boot (a quick-tunnel hostname).
+  exposuresOf =
+    hostKey: service:
+    let
+      catalog = service.catalog;
+      meta = network.homepage.hosts.${hostKey};
+      device = meta.device or null;
+      protocol = catalog.protocol or "http";
+      path = urlPath (catalog.path or "/");
+      loopback = service.bind == "127.0.0.1" || service.bind == "::1";
+      overlays = if device == null then { } else lib.attrByPath [ device "addrs" ] { } network.devices;
+      urlOf = address: "${protocol}://${address}:${toString service.port}${path}";
+    in
+    if loopback then
+      [ ]
+    else
+      lib.mapAttrsToList (name: overlay: {
+        provider = name;
+        url = urlOf overlay.ip;
+      }) overlays
+      ++ lib.optional ((meta.magicDns or null) != null) {
+        provider = "magicdns";
+        url = urlOf meta.magicDns;
+      };
+
   # Enabled (service x host) rows in port order, matching the registry's
   # ordering convention. Rows without `enable` (ssh) default to enabled, but ssh
   # carries no catalog block and is therefore not listed.
@@ -134,6 +172,11 @@ let
               # Local port on the page host that forwards to this remote
               # endpoint; null when no matching tunnel is declared.
               forwardPort = forwardPortOf hostKey port;
+              exposures = exposuresOf hostKey {
+                inherit (service) catalog;
+                inherit port;
+                bind = lib.attrByPath (lib.splitString "." (catalog.bindKey or "host")) null row;
+              };
             }
           ]
       ) (lib.attrNames catalogServices)
@@ -171,11 +214,19 @@ let
       throw "modules.homepage: no locale catalog at ${toString file} for language \"${lang}\""
   );
 
+  # Runtime exposure files, served under fixed index paths so two providers
+  # may write files with the same basename in different directories.
+  exposureFiles = lib.imap0 (index: path: {
+    inherit path;
+    url = "/exposures/${toString index}.json";
+  }) cfg.exposures;
+
   pageData = {
     servedHost = cfg.hostKey;
     defaultLanguage = cfg.defaultLanguage;
     languages = cfg.languages;
     hosts = hostData;
+    exposureFiles = map (file: file.url) exposureFiles;
   };
 
   # The skeleton carries no user-facing text: every label is created by app.js
@@ -263,6 +314,32 @@ in
       ];
       description = "Locale catalogs under ./locales; each value needs a matching <lang>.json file.";
     };
+
+    exposures = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        Runtime exposure files: each is a JSON array of
+        `{ host, service, provider, url }` entries, published by whatever
+        front door runs on this machine (modules.cloudflared writes quick-tunnel
+        URLs; any other provider may write the same shape). Entries are matched
+        to cards by host key and service name, a service may carry any number of
+        entries, and any URL scheme is passed through untouched. The page merges
+        every listed file; a missing file is ignored.
+      '';
+      example = lib.literalExpression ''[ "/var/lib/cloudflared/exposures.json" ]'';
+    };
+
+    pageData = lib.mkOption {
+      type = lib.types.attrs;
+      internal = true;
+      default = pageData;
+      description = ''
+        The JSON model embedded in the page: hosts, per-service access data and
+        the build-time overlay/MagicDNS exposure entries. Exposed for
+        evaluation tests, not for host wiring.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -292,8 +369,17 @@ in
       # machinery, so no auto_https override is needed here.
       virtualHosts.${siteAddr}.extraConfig = ''
         encode gzip
-        root * ${site}
-        file_server
+        ${lib.concatMapStrings (file: ''
+          handle ${file.url} {
+            root * ${builtins.dirOf file.path}
+            rewrite * /${builtins.baseNameOf file.path}
+            file_server
+          }
+        '') exposureFiles}
+        handle {
+          root * ${site}
+          file_server
+        }
       '';
     };
 

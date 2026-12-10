@@ -296,11 +296,26 @@ in
     registryHost = serviceHost;
     port = (svc "http-aggregate").port;
   };
-  # Cloudflare quick tunnel (shared modules/nixos/base/custom/network/cloudflared.nix).
-  # No account/domain/public IP: one ephemeral trycloudflare.com URL fronts
-  # the aggregator above. Find the current URL after boot:
-  #   journalctl -u cloudflared | grep trycloudflare
-  modules.cloudflared.enable = true;
+  # Cloudflare quick tunnels (shared modules/nixos/base/custom/network/cloudflared.nix).
+  # One tunnel per enabled catalog service of this host's registry row: a
+  # quick tunnel carries exactly one origin, so there is one ephemeral
+  # trycloudflare URL per service instead of one path-prefixed URL. The module
+  # takes `name -> origin` only; the origins come from the registry-derived
+  # localOrigins map. URLs land in /var/lib/cloudflared/exposures.json
+  # (cloudflared-exposures timer) and the page above links them:
+  #   cat /var/lib/cloudflared/exposures.json
+  modules.cloudflared = {
+    enable = true;
+    quickTunnels = myvars.networking.localOrigins.${serviceHost};
+    exposureHost = serviceHost;
+    # These two answer 403 "Untrusted request" (pi-web) / 403 to a foreign
+    # Host; their tunnels send the loopback Host the app expects.
+    quickLocalHost = [
+      "pi-web"
+      "our-free-model-standalone"
+    ];
+  };
+  modules.homepage.exposures = [ "/var/lib/cloudflared/exposures.json" ];
   # EasyTier decentralized P2P VPN
   modules.easytier.enable = true;
   # Authenticated SOCKS5 + HTTP proxy (shared

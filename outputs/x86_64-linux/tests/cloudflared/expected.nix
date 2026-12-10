@@ -1,15 +1,23 @@
 {
-  bothEnabledOnIdolsAi = true;
+  enabledOnIdolsAi = true;
   disabledElsewhere = true;
-  aggregatorAddress = true;
-  aggregatorBindsLoopback = true;
-  aggregatorRoutes = true;
-  quickTunnelPointsAtAggregator = true;
-  quickUnitOrderedAfterCaddy = true;
+
+  oneUnitPerService = true;
+  quickUnitShape = true;
+  hostHeaderWired = true;
+  noSingleUnitLeft = true;
+  unitsOrderedAfterCaddy = true;
+
+  exposureService = true;
+  exposureHostFiled = true;
+  exposureTimerWanted = true;
+
+  homepageRoute = true;
+
   upstreamEnabledInNamedMode = true;
   tunnelsWired = true;
   restartTriggersWired = true;
-  namedAssertionRejectsMissingTunnels = true;
-  quickAssertionRejectsMissingAggregate = true;
+
+  bothModesRejected = true;
   noFailedAssertionsOnIdolsAi = true;
 }
