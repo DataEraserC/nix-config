@@ -68,6 +68,22 @@ in
       '';
     };
 
+    quickProtocol = lib.mkOption {
+      type = lib.types.enum [
+        "auto"
+        "http2"
+        "quic"
+      ];
+      default = "http2";
+      description = ''
+        Transport for the quick tunnel. Default http2: this fleet's egress
+        drops UDP 7844, and quick tunnels ignore the precheck's protocol
+        suggestion and keep retrying QUIC forever (observed on idols-ai).
+        http2 needs only outbound TCP 443. Set "quic" where UDP egress
+        works, or "auto" to let cloudflared choose.
+      '';
+    };
+
     tunnels = lib.mkOption {
       type = lib.types.attrs;
       default = { };
@@ -139,7 +155,7 @@ in
           ];
           wantedBy = [ "multi-user.target" ];
           serviceConfig = {
-            ExecStart = "${lib.getExe cfg.package} tunnel --no-autoupdate --url ${aggregate.address}";
+            ExecStart = "${lib.getExe cfg.package} tunnel --no-autoupdate --protocol ${cfg.quickProtocol} --url ${aggregate.address}";
             Restart = "on-failure";
             RestartSec = "5s";
             DynamicUser = true;

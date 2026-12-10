@@ -78,8 +78,11 @@ in
     && lib.hasInfix "reverse_proxy 127.0.0.1:1107" aggVhost
     && lib.hasInfix "file_server" aggVhost;
 
-  # cloudflared quick unit fronts the aggregator, ordered after Caddy.
-  quickTunnelPointsAtAggregator = lib.hasInfix "--url ${aggAddr}" on.systemd.services.cloudflared.serviceConfig.ExecStart;
+  # cloudflared quick unit fronts the aggregator over http2 (fleet egress
+  # drops UDP 7844), ordered after Caddy.
+  quickTunnelPointsAtAggregator =
+    lib.hasInfix "--url ${aggAddr}" on.systemd.services.cloudflared.serviceConfig.ExecStart
+    && lib.hasInfix "--protocol http2" on.systemd.services.cloudflared.serviceConfig.ExecStart;
   quickUnitOrderedAfterCaddy =
     builtins.elem "caddy.service" on.systemd.services.cloudflared.after
     && builtins.elem "caddy.service" on.systemd.services.cloudflared.wants;
