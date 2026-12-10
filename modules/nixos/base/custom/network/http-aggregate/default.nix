@@ -129,11 +129,12 @@ in
 
     port = lib.mkOption {
       type = lib.types.port;
-      default = 18090;
       description = ''
-        Loopback port of the aggregate vhost. Fleet-wide value, identical on
-        every device. Default 18090 sits in the loopback-backend block of
-        vars/ports.nix (18080 onwards), clear of the registered backends.
+        Loopback port of the aggregate vhost; the host sets it explicitly
+        from the port registry (myvars.ports.httpAggregate,
+        vars/ports-downstream.nix). Fleet-wide value: identical on every
+        device, no default on purpose - same convention as
+        modules.homepage.port.
       '';
     };
 
