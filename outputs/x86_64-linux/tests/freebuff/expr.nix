@@ -29,7 +29,7 @@ in
   multiInstance = {
     executable = app.executable;
     stateDirectoryKey = app.stateDirectoryKey;
-    inherit (app) paths persist;
+    inherit (app) paths persist identityFiles;
     desktop = app.desktop;
     specLines = lib.filter (lib.hasPrefix "freebuff|") specLines;
     preservedPaths = lib.filter (

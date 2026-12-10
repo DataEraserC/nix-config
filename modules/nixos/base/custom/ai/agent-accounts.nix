@@ -57,8 +57,12 @@ let
     # Its launcher exports these paths unconditionally.
     # Freebuff keeps its login, settings, analytics ID and project transcripts
     # below ~/.config/manicode. CLI-only: use `multi-instance freebuff N freebuff`.
+    # The service groups accounts by a device fingerprint built from
+    # /etc/machine-id, DMI data, CPU and MAC addresses, so a per-instance
+    # machine-id is required to keep the daily allowances apart.
     freebuff = {
       paths = [ ".config/manicode" ];
+      identityFiles = [ "/etc/machine-id" ];
       persist = [
         {
           directory = ".config/manicode";

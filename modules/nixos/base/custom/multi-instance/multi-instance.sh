@@ -3,9 +3,10 @@
 #
 # This file holds no program-specific data. Nix supplies the inputs it needs
 # from modules.multi-instance:
-#   MULTI_INSTANCE_SPEC         one "cli-key|executable|state-key|path|path..."
+#   MULTI_INSTANCE_SPEC         one "cli-key|executable|state-key|path|..."
 #                               line per canonical app or compatibility alias,
-#                               with state paths relative to $HOME
+#                               with state paths relative to $HOME and
+#                               !-prefixed absolute system identity files
 #   MULTI_INSTANCE_ROOT         instance store, one directory per
 #                               <state-key>/<instance>
 #   MULTI_INSTANCE_SHARED_ROOT  read-only files to inject into every instance
@@ -45,6 +46,13 @@
 # GUI app's login (a bridge reading the GUI's token file) instead of holding
 # its own: the GUI instance logs in, the paired CLI instance of the same
 # number follows. Read-only, because the path belongs to the other app.
+#
+# One field may start with !: "!/abs/path" is a system identity file such as
+# /etc/machine-id. Each instance gets its own copy under $dir/system/abs,
+# initialised with 32 random hex characters on first use and read-only bound
+# over the real path. Programs that hash the machine ID into a device
+# fingerprint (Freebuff's enhanced fingerprint, for example) then see a
+# different device per instance instead of one shared by every account.
 #
 # By default the whole instance store is a tmpfs inside the sandbox, so an
 # instance never sees another's state and a launcher started inside another
@@ -167,11 +175,13 @@ data=
 paths=()
 env_dirs=()
 paired=()
+identity=()
 for field in "${fields[@]:3}"; do
   case $field in
     @*) data=${field#@} ;;
     =*) env_dirs+=("${field#=}") ;;
     ^*) paired+=("${field#^}") ;;
+    '!'*) identity+=("${field#!}") ;;
     *) paths+=("$field") ;;
   esac
 done
@@ -206,6 +216,32 @@ for rel in "${paths[@]}"; do
   # grants group/other any access, and every directory here holds credentials.
   install -d -m 700 "$dir/$rel"
   mounts+=(--bind "$dir/$rel" "$HOME/$rel")
+done
+
+# Per-instance system identity files; see the header. The copy lives inside the
+# instance store so it survives restarts, and keeps the machine-id shape: one
+# line of 32 hex characters. Read-only, because the program only reads it.
+identity_mounts=()
+for abs in "${identity[@]}"; do
+  case $abs in
+    /?*) ;;
+    *)
+      echo "multi-instance: identity file must be an absolute path: $abs" >&2
+      exit 2
+      ;;
+  esac
+  if [ ! -f "$abs" ]; then
+    echo "multi-instance: identity file target does not exist: $abs" >&2
+    exit 2
+  fi
+  src=$dir/system$abs
+  install -d -m 700 "$(dirname "$src")"
+  if [ ! -e "$src" ]; then
+    od -An -tx1 -N16 /dev/urandom | tr -d ' \n' >"$src"
+    printf '\n' >>"$src"
+    chmod 444 "$src"
+  fi
+  identity_mounts+=(--ro-bind "$src" "$abs")
 done
 
 # Read-only deployment files for this state key. dotglob is required: the
@@ -324,6 +360,7 @@ exec bwrap \
   "${tmp[@]}" \
   "${cwd[@]}" \
   "${mounts[@]}" \
+  "${identity_mounts[@]}" \
   "${shared_mounts[@]}" \
   "${root_mount[@]}" \
   "${data_mounts[@]}" \

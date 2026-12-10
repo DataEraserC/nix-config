@@ -343,6 +343,20 @@ rec {
         inherit lib;
         outputs = { inherit nixosConfigurations; };
       };
+      # Identity files get one machine-id-shaped copy per instance. /etc/passwd
+      # stands in for /etc/machine-id so the build sandbox needs no real one.
+      freebuff-multi-instance-identity = import ./x86_64-linux/tests/freebuff/runtime.nix {
+        config =
+          (nixosConfigurations.ai-niri.extendModules {
+            modules = [
+              {
+                modules.multi-instance.apps.freebuff.identityFiles = lib.mkForce [ "/etc/passwd" ];
+              }
+            ];
+          }).config;
+        pkgs = nixpkgs.legacyPackages.${system};
+        inherit lib;
+      };
     }
   );
 

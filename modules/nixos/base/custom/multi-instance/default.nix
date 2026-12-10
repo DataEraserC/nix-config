@@ -77,6 +77,19 @@ let
         '';
       };
 
+      identityFiles = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "/etc/machine-id" ];
+        description = ''
+          Absolute system identity files, such as `/etc/machine-id`, that a
+          program reads to derive a device identifier. Each instance gets its
+          own copy, initialised with 32 random hex characters on first use and
+          read-only bind-mounted over the real path. This keeps per-device
+          fingerprints distinct when several accounts run on one host.
+        '';
+      };
+
       userDataDir = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
@@ -195,8 +208,10 @@ let
   # with the accepted CLI key, executable and stable state-directory key,
   # followed by the canonical app's state paths, an @-prefixed user data
   # directory when it has one, =-prefixed per-instance environment variables
-  # naming state directories, and ^-prefixed pairings that read-only bind
-  # another app's same-instance directory. Aliases expand to the same canonical
+  # naming state directories, ^-prefixed pairings that read-only bind another
+  # app's same-instance directory, and !-prefixed absolute system identity
+  # files (e.g. /etc/machine-id) replaced by a per-instance copy. Aliases
+  # expand to the same canonical
   # app data; they never create a second app, launcher or persistence
   # declaration. Keeping it a file, not shell arguments, means a path with a
   # space (`Trae CN`) never goes through desktop-entry quoting.
@@ -212,6 +227,7 @@ let
       ++ lib.optional (app.userDataDir != null) "@${app.userDataDir}"
       ++ lib.mapAttrsToList (name: value: "=${name}=${value}") app.env
       ++ lib.concatMap (p: [ "^${p.stateKey}:${p.path}" ]) app.pair
+      ++ lib.concatMap (path: [ "!${path}" ]) app.identityFiles
     );
   canonicalSpecLines = lib.mapAttrsToList (name: specLine name name) cfg.apps;
   aliasSpecLines = lib.concatLists (
@@ -480,6 +496,15 @@ in
             lib.attrValues cfg.apps
           );
           message = "modules.multi-instance.apps: `paths` are relative to $HOME, so they cannot start with /";
+        }
+        {
+          assertion = lib.all (
+            app:
+            lib.all (
+              path: lib.hasPrefix "/" path && path != "/" && !lib.hasInfix "|" path && !lib.hasInfix ".." path
+            ) app.identityFiles
+          ) (lib.attrValues cfg.apps);
+          message = "modules.multi-instance.apps: `identityFiles` must be absolute file paths without .. or |";
         }
         {
           assertion = lib.all (app: app.userDataDir == null || lib.elem app.userDataDir app.paths) (

@@ -13,6 +13,12 @@
 # Freebuff 0.2.38 has no ACP server. WebMux can run these commands in terminal
 # mode (including through its Shell preset), but chat mode and same-session
 # chat/terminal switching are unavailable until an official ACP endpoint ships.
+#
+# Freebuff derives its device fingerprint from the host machine-id (plus DMI,
+# CPU, hostname and MAC data) and the service treats every account with the
+# same fingerprint as one device sharing a daily allowance. The agent-accounts
+# entry therefore adds /etc/machine-id to `identityFiles`, giving each instance
+# a persistent random machine-id so the fingerprints differ.
 # ===============================================================================
 {
   config,
