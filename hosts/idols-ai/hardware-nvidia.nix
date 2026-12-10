@@ -40,11 +40,13 @@
     __VK_LAYER_NV_optimus = "NVIDIA_only";
   };
 
-  boot.kernelParams = [
-    # Since NVIDIA does not load kernel mode setting by default,
-    # enabling it is required to make Wayland compositors function properly.
-    "nvidia-drm.fbdev=1"
-  ];
+  # nixpkgs enables nvidia-drm.fbdev together with modesetting for driver 545+,
+  # but the internal panel and console are driven by the Intel iGPU here and the
+  # dGPU has no display attached, so its console takeover makes nvidia-modeset
+  # re-detect outputs at shutdown: the 2026-12-10 reboot hung there after
+  # "Failed detecting connected display devices" (DS-028 in
+  # WORKAROUNDS_downstream.md). modeset, which Wayland needs, stays on.
+  hardware.nvidia.moduleParams."nvidia-drm".fbdev = lib.mkForce 0;
   services.xserver.videoDrivers = [ "nvidia" ]; # will install nvidia-vaapi-driver by default
 
   hardware.nvidia = {
