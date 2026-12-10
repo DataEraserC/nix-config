@@ -39,9 +39,11 @@
 #   Sub-Store has no built-in auth, so the module can front the API and the panel
 #   with a Caddy reverse proxy enforcing Basic Auth (htpasswd lines in auth.file).
 #   Sub-Store then binds loopback-internal ports while Caddy holds the public
-#   ones. Passwordless on purpose: loopback clients (dae, the local panel) and
-#   every GET /download/* - subscription links stay direct links for any client.
-#   Password: the panel page and the remaining management API, remotely.
+#   ones. Passwordless on purpose: a loopback client that addresses the
+#   loopback Host (dae, the local panel) and every GET /download/* - subscription
+#   links stay direct links for any client. A tunnel or port forwarder also
+#   dials Caddy from 127.0.0.1 but keeps its own Host, so it still meets the
+#   prompt. Password: the panel page and the remaining management API, remotely.
 #   The panel site doubles as the panel's API origin: Caddy routes /api/* and
 #   /download/* on frontend.port to the backend and everything else to the
 #   static frontend, so the browser never sends a cross-origin (preflighted)
@@ -160,6 +162,14 @@ let
   # Caddy routes /api/* there too, keeping API calls same-origin so no CORS
   # preflight runs into Basic Auth. Without auth the public API port as before.
   panelApiPort = if cfg.auth.enable then cfg.frontend.port else cfg.port;
+
+  # Hosts a same-machine client addresses Caddy with. The loopback remote_ip
+  # exemption alone would also match anything dialing from 127.0.0.1 - a quick
+  # tunnel, a port forwarder, another local reverse proxy - so the passwordless
+  # shortcut also requires one of these Host names. A tunnel keeps its public
+  # hostname and therefore meets Basic Auth. Caddy's `host` matcher compares the
+  # hostname only (the port is stripped), so these are bare names.
+  loopbackHosts = "localhost 127.0.0.1 ::1";
 
   # Origins the panel page is opened with on loopback. The backend has no
   # same-origin rule (see the header), so without them the panel could read but
@@ -429,8 +439,10 @@ in
     # Basic Auth front: with auth.enable, Caddy holds the public ports on cfg.host
     # while Sub-Store runs on loopback behind it (apiHost/frontendHost above).
     # The API site skips the prompt for GET /download/* (subscription links stay
-    # direct links) and for loopback callers (dae, local panel); the panel site
-    # skips it for loopback and /download/* too, then splits traffic: /api/* and
+    # direct links) and for a loopback caller that addresses the loopback Host
+    # (dae, local panel); a tunnel or forwarder reaches Caddy over loopback too
+    # but keeps its own Host, so it still meets the prompt. The panel site
+    # skips the same two cases, then splits traffic: /api/* and
     # /download/* to the backend, everything else to the static frontend - the
     # panel's own origin serves its API, so authenticated XHR never preflights.
     # Every other remote request needs auth.file.
@@ -448,6 +460,7 @@ in
               }
               not {
                 remote_ip 127.0.0.1 ::1
+                host ${loopbackHosts}
               }
             }
             basic_auth @apiAuth {
@@ -464,6 +477,7 @@ in
               }
               not {
                 remote_ip 127.0.0.1 ::1
+                host ${loopbackHosts}
               }
             }
             basic_auth @panelAuth {
