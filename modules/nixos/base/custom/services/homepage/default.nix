@@ -171,6 +171,10 @@ let
               label = catalog.label or name;
               protocol = catalog.protocol or "http";
               path = catalog.path or "/";
+              # A `{name}` token in the path stands for a secret the registry
+              # must not carry (a panel key), so the page renders the URL as
+              # text and asks the reader to substitute the value.
+              pathTemplate = lib.hasInfix "{" (catalog.path or "/");
               tags = catalog.tags or [ ];
               note = catalog.note or null;
               bind = lib.attrByPath (lib.splitString "." (catalog.bindKey or "host")) null row;

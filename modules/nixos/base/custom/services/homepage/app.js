@@ -398,6 +398,14 @@
       }
     }
 
+    // The path itself holds a secret placeholder (`/admin?key={key}`): every
+    // URL for this service is shown as text, never as a link.
+    if (service.pathTemplate === true) {
+      modes.forEach(function (mode) {
+        mode.template = true
+      })
+    }
+
     return modes
   }
 
@@ -441,7 +449,11 @@
 
   function renderMode(mode) {
     var value
-    if (mode.url && mode.status !== "unavailable") {
+    if (mode.url && mode.template) {
+      // A templated path carries a secret the page does not have; a link would
+      // either leak the key or open a URL that cannot work.
+      value = '<span class="url template">' + escapeHtml(mode.url) + "</span>"
+    } else if (mode.url && mode.status !== "unavailable") {
       value = '<a class="url" href="' + escapeHtml(mode.url) + '">' + escapeHtml(mode.url) + "</a>"
     } else {
       value = '<span class="url muted">' + escapeHtml(t("mode.unavailableValue")) + "</span>"
@@ -453,7 +465,11 @@
       escapeHtml(t("status." + mode.status)) +
       "</span>"
     var reason = mode.reason ? '<span class="reason">' + escapeHtml(mode.reason) + "</span>" : ""
-    var hint = mode.hint ? '<span class="hint">' + escapeHtml(mode.hint) + "</span>" : ""
+    var hint = mode.hint
+      ? '<span class="hint">' + escapeHtml(mode.hint) + "</span>"
+      : mode.template
+        ? '<span class="hint">' + escapeHtml(t("mode.keyPlaceholder")) + "</span>"
+        : ""
     return (
       '<div class="mode">' +
       '<span class="mode-label">' +

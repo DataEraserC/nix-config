@@ -714,6 +714,9 @@ rec {
         };
       };
       catalog = {
+        # The management panel is the browser entry point; the API shares the
+        # port and stays reachable at the root.
+        path = "/panel";
         tags = [
           "llm"
           "gateway"
@@ -739,6 +742,10 @@ rec {
         };
       };
       catalog = {
+        # The panel needs the secret key as a query parameter. The registry
+        # carries a placeholder only: the homepage renders a templated path as
+        # text, never as a link, so the key never lands in a page or a link.
+        path = "/admin?key={key}";
         tags = [
           "llm"
           "gateway"

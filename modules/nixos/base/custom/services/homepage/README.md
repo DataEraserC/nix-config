@@ -46,8 +46,15 @@ my-service = {
     protocol = "https";           # optional: default "http"
     path = "/dashboard";          # optional: default "/"
   };
-};
+}
 ```
+
+A `{name}` token in `path` marks a value the registry must not carry — a panel opened as
+`/admin?key={key}`. The page then renders that service's URLs as plain text with a hint
+(`mode.keyPlaceholder`) instead of links, so the secret is never written into the page and a
+placeholder link never looks clickable. The key itself stays in the service's own configuration.;
+
+````
 
 Rules:
 
@@ -77,7 +84,7 @@ modules.homepage = {
   port = (svc "homepage").port;
   hostKey = serviceHost; # registry key, e.g. `idols-ai`, not hostName `ai`
 };
-```
+````
 
 `hostKey` is required and is not always `config.networking.hostName`: `wsl-work` runs with hostName
 `work`. It must also exist in `myvars.networking.homepage.hosts`, and that entry needs the

@@ -307,6 +307,13 @@ input[type="search"]:focus {
   color: var(--muted);
 }
 
+/* A URL with a secret placeholder is text, not a link. */
+.url.template,
+.url.template:hover {
+  color: var(--muted);
+  text-decoration: none;
+}
+
 .status {
   padding: 1px 7px;
   border-radius: 999px;

@@ -43,6 +43,20 @@ in
   # A loopback bind never leaves its machine, so it gets no exposure entry.
   loopbackHasNoExposure = (service "idols-ai" "our-free-model-standalone").exposures == [ ];
 
+  # The browser entry is the management panel, not the API root.
+  panelPath = (service "idols-ai" "workbuddy2api").path == "/panel";
+
+  # A keyed panel path stays a template: the page must render it as text so a
+  # placeholder never becomes a working (or leaking) link.
+  keyedPanelTemplate =
+    (service "idols-ai" "xiaohuanxiong2api").pathTemplate
+    && lib.hasInfix "{key}" (service "idols-ai" "xiaohuanxiong2api").path
+    && (service "idols-ai" "xiaohuanxiong2api").exposures != [ ]
+    &&
+      lib.all (entry: lib.hasInfix "{key}" entry.url)
+        (service "idols-ai" "xiaohuanxiong2api").exposures
+    && !(service "idols-ai" "workbuddy2api").pathTemplate;
+
   # Runtime files are a list; each is served on its own fixed index path.
   exposureFilesAreAddressable =
     data.exposureFiles == [
