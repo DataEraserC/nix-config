@@ -56,8 +56,13 @@ in
     hostKey = serviceHost;
   };
 
-  # Oray PgyVisitor SDN client
-  modules.pgy.enable = true;
+  # Oray PgyVisitor SDN client. Hyper-V re-randomizes eth0's MAC on every WSL
+  # start and WSL exposes no SMBIOS UUID, so the daemon's machine code (and the
+  # login token bound to it) would change each boot; pin a host-derived one.
+  modules.pgy = {
+    enable = true;
+    machineCode.pinToHostName = true;
+  };
 
   # EasyTier decentralized P2P VPN
   modules.easytier.enable = true;
