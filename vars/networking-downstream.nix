@@ -244,6 +244,9 @@ rec {
   #                   tags      stable tokens translated by the page locales
   #                   note      locale-key suffix under `note.`; the translated
   #                             text lives in the page locales, never here
+  #                   aggregate opt-in for modules.http-aggregate: joins the
+  #                             loopback path aggregator under `pathPrefix`,
+  #                             with an optional `label`
   #
   # Consumed by:
   #   - host wiring of `options.modules.<name>` in the hosts/* files: each
@@ -256,7 +259,9 @@ rec {
   #     that machine's row when it has one, else `defaultPort`;
   #   - the service overview page, which derives one card per enabled
   #     (service x host) row from this attribute set and from `homepage.hosts`
-  #     below - ports, bind addresses and enablement stay single-sourced here.
+  #     below - ports, bind addresses and enablement stay single-sourced here;
+  #   - modules.http-aggregate, which fronts every entry carrying
+  #     `catalog.aggregate` on the hosts whose row is enabled.
   # ==========================================================================
   services = {
     # --- sshd; the per-host listen ports live here, not on hostsAddr ---
@@ -388,6 +393,10 @@ rec {
           "gateway"
         ];
         note = "new-api";
+        aggregate = {
+          pathPrefix = "new-api";
+          label = "New API";
+        };
       };
     };
 
@@ -421,6 +430,10 @@ rec {
           "ui"
         ];
         note = "opencode2api";
+        aggregate = {
+          pathPrefix = "opencode";
+          label = "OpenCode2API";
+        };
       };
     };
 
@@ -448,6 +461,10 @@ rec {
           "gateway"
         ];
         note = "mimocode2api";
+        aggregate = {
+          pathPrefix = "mimocode";
+          label = "MiMoCode2API";
+        };
       };
     };
 
@@ -475,6 +492,10 @@ rec {
           "gateway"
         ];
         note = "m365-copilot2api";
+        aggregate = {
+          pathPrefix = "m365";
+          label = "M365 Copilot2API";
+        };
       };
     };
 
@@ -502,6 +523,10 @@ rec {
           "gateway"
         ];
         note = "cliproxyapi";
+        aggregate = {
+          pathPrefix = "cliproxy";
+          label = "CLIProxyAPI";
+        };
       };
     };
 
@@ -520,6 +545,10 @@ rec {
           "ui"
         ];
         note = "omniroute";
+        aggregate = {
+          pathPrefix = "omniroute";
+          label = "OmniRoute";
+        };
       };
     };
 
@@ -553,9 +582,8 @@ rec {
           "loopback"
         ];
         note = "our-free-model-standalone";
-        # Join modules.http-aggregate under pathPrefix - only for apps that
-        # serve correctly from a sub-path (relative asset URLs). Card text
-        # comes from the homepage locale catalogs through `note`.
+        # Join modules.http-aggregate under pathPrefix. Card text comes from
+        # the homepage locale catalogs through `note`.
         aggregate = {
           pathPrefix = "ofm";
           label = "Our Free Model";
@@ -586,6 +614,10 @@ rec {
           "ui"
         ];
         note = "agent2api";
+        aggregate = {
+          pathPrefix = "agent2api";
+          label = "Agent2API";
+        };
       };
     };
 
@@ -617,6 +649,10 @@ rec {
           "ui"
         ];
         note = "webmux";
+        aggregate = {
+          pathPrefix = "webmux";
+          label = "WebMux";
+        };
       };
     };
 
@@ -645,6 +681,10 @@ rec {
           "ui"
         ];
         note = "meoo2api";
+        aggregate = {
+          pathPrefix = "meoo";
+          label = "Meoo2API";
+        };
       };
     };
 
@@ -677,6 +717,10 @@ rec {
           "ui"
         ];
         note = "workbuddy2api";
+        aggregate = {
+          pathPrefix = "workbuddy";
+          label = "WorkBuddy2API";
+        };
       };
     };
 
@@ -698,6 +742,10 @@ rec {
           "ui"
         ];
         note = "xiaohuanxiong2api";
+        aggregate = {
+          pathPrefix = "xiaohuanxiong";
+          label = "Xiaohuanxiong2API";
+        };
       };
     };
 
@@ -727,6 +775,10 @@ rec {
           "ui"
         ];
         note = "magpie";
+        aggregate = {
+          pathPrefix = "magpie";
+          label = "Magpie";
+        };
       };
     };
 
@@ -764,6 +816,10 @@ rec {
           "ui"
         ];
         note = "pi-web";
+        aggregate = {
+          pathPrefix = "pi-web";
+          label = "Pi Web";
+        };
       };
     };
 
@@ -791,6 +847,10 @@ rec {
           "ui"
         ];
         note = "open-webui";
+        aggregate = {
+          pathPrefix = "open-webui";
+          label = "Open WebUI";
+        };
       };
     };
 
@@ -829,6 +889,10 @@ rec {
           "ui"
         ];
         note = "acb";
+        aggregate = {
+          pathPrefix = "acb";
+          label = "ACB Console";
+        };
       };
     };
 
@@ -849,6 +913,10 @@ rec {
           "ui"
         ];
         note = "alist";
+        aggregate = {
+          pathPrefix = "alist";
+          label = "AList";
+        };
       };
     };
 
@@ -868,6 +936,10 @@ rec {
           "ui"
         ];
         note = "astrbot";
+        aggregate = {
+          pathPrefix = "astrbot";
+          label = "AstrBot";
+        };
       };
     };
 
@@ -896,6 +968,10 @@ rec {
           "infra"
         ];
         note = "homepage";
+        aggregate = {
+          pathPrefix = "homepage";
+          label = "Homepage";
+        };
       };
     };
 
@@ -950,6 +1026,10 @@ rec {
           "ai"
         ];
         note = "ollama api";
+        aggregate = {
+          pathPrefix = "ollama";
+          label = "Ollama API";
+        };
       };
     };
 
@@ -971,6 +1051,10 @@ rec {
           "auth"
         ];
         note = "sub-store";
+        aggregate = {
+          pathPrefix = "sub-store";
+          label = "Sub-Store";
+        };
       };
     };
   };

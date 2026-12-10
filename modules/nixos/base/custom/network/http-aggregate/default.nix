@@ -54,6 +54,13 @@ let
 
   rowOf = name: registry.${name}.hosts.${cfg.registryHost} or null;
 
+  # Same rule as modules.homepage: `catalog.portKey` names the row field the
+  # browser target listens on (e.g. opencode2api's `adminPort`, magpie's
+  # `webPort`, acb's `ports.console`), defaulting to `port`.
+  portOf =
+    name: row:
+    lib.getAttrFromPath (lib.splitString "." (registry.${name}.catalog.portKey or "port")) row;
+
   # Per-host selection: the registry row must exist and be enabled on this
   # machine; `enabledServices` narrows that further when a host aggregates
   # only some of the services it runs.
@@ -79,7 +86,7 @@ let
       inherit (aggregate) pathPrefix;
       label = aggregate.label or service.catalog.label or name;
       note = service.catalog.note or null;
-      port = (rowOf name).port;
+      port = portOf name (rowOf name);
     }
   ) activeServices;
 
@@ -233,7 +240,7 @@ in
         assertion = lib.all (
           name:
           let
-            ports = lib.mapAttrsToList (_: row: row.port) registry.${name}.hosts;
+            ports = lib.mapAttrsToList (_: row: portOf name row) registry.${name}.hosts;
           in
           lib.all (p: p == builtins.head ports) ports
         ) (builtins.attrNames resolvedServices);

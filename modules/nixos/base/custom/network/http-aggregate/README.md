@@ -46,8 +46,9 @@ No service name appears in the module. Everything comes from the (service x host
    ```
 
 2. **Be enabled on this host.** The entry joins the page only when `hosts.<registryHost>.enable` is
-   true (or unset, which counts as enabled). The port always comes from that row; this module never
-   allocates ports.
+   true (or unset, which counts as enabled). The port always comes from that row — through
+   `catalog.portKey` when the browser target is not `port` (e.g. `adminPort`, `webPort`,
+   `ports.console`, `frontendPort`). This module never allocates ports.
 
 3. **Optionally narrow** per host with `enabledServices` (see below).
 
@@ -55,9 +56,10 @@ The directory card's description is the homepage catalog's `note.<catalog.note>`
 aggregate page and the service overview share one set of strings — add text once in
 `modules/nixos/base/custom/services/homepage/locales/{en,zh}.json`.
 
-An app joins only if it can serve from a sub-path. An app that hardcodes absolute asset paths
-(`/assets/app.js`) breaks under `/<prefix>/`; leave it out of `catalog.aggregate` and give it its
-own origin or tunnel instead.
+Every HTTP service in the registry currently opts in, so sub-path compatibility can be judged
+service by service. An app that hardcodes absolute asset paths (`/assets/app.js`) renders blank
+under `/<prefix>/`; once assessed, drop its `catalog.aggregate` block and give it its own origin or
+tunnel instead of shipping a broken card.
 
 ## Enabling on a host
 
