@@ -892,6 +892,29 @@ rec {
       };
     };
 
+    # --- HTTP path aggregator + directory page (base/custom/network/http-aggregate) ---
+    # Loopback-only Caddy vhost: path prefixes front the registered HTTP
+    # services, / serves the directory. modules.cloudflared's quick tunnel
+    # points at it. Fleet rule: same port on every device - the row is the
+    # reserved spot for per-host enable, never for a diverging port.
+    http-aggregate = {
+      hosts = {
+        idols-ai = {
+          enable = true;
+          host = "127.0.0.1";
+          port = 18090;
+        };
+      };
+      catalog = {
+        tags = [
+          "dashboard"
+          "infra"
+          "loopback"
+        ];
+        note = "http-aggregate";
+      };
+    };
+
     # --- subscription manager, fronted by Caddy (base/custom/network/sub-store) ---
     # The one service whose bind address a module option consumes directly
     # (`modules.sub-store.host`, see the shape notes above); its enable is

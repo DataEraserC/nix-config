@@ -44,6 +44,7 @@
   "reason.noOverlay": "该主机未登记覆盖网络地址，跨机访问不可用。",
   "reason.wslWindows": "要求 Windows 侧启用 WSL localhost 转发（默认开启）。",
   "note.homepage": "本页由端口注册表生成，服务清单没有第二份来源。",
+  "note.http-aggregate": "回环 Caddy 聚合入口：路径前缀反代本机 HTTP 服务，/ 为目录页；cloudflared quick 隧道指向这里。",
   "note.new-api": "兼容 OpenAI 的 LLM 网关。",
   "note.opencode2api": "API 监听 1101；本卡片指向 1102 的 WebUI。",
   "note.mimocode2api": "兼容 OpenAI 的 LLM 网关。",

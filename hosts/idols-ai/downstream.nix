@@ -292,8 +292,9 @@ in
   # vhost (127.0.0.1:18090) fronts the registered HTTP services under path
   # prefixes; / serves the directory. Tunnel-agnostic.
   modules.http-aggregate = {
-    enable = true;
+    enable = (svc "http-aggregate").enable;
     registryHost = serviceHost;
+    port = (svc "http-aggregate").port;
   };
   # Cloudflare quick tunnel (shared modules/nixos/base/custom/network/cloudflared.nix).
   # No account/domain/public IP: one ephemeral trycloudflare.com URL fronts

@@ -44,6 +44,7 @@
   "reason.noOverlay": "No overlay address is registered for this host; cross-host access is unavailable.",
   "reason.wslWindows": "Requires WSL localhost forwarding on Windows (default on).",
   "note.homepage": "Static page generated from the port registry; the service list has no second source.",
+  "note.http-aggregate": "Loopback Caddy vhost: path prefixes front local HTTP services, / is the directory; the cloudflared quick tunnel points here.",
   "note.new-api": "OpenAI-compatible LLM gateway.",
   "note.opencode2api": "The API listens on 1101; this card links the WebUI on 1102.",
   "note.mimocode2api": "OpenAI-compatible LLM gateway.",
