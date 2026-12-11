@@ -6,10 +6,8 @@
   ...
 }:
 {
-  imports = [
-    # Pi Coding Agent, shared with idols-ai.
-    ../../base/gui/ai/pi-coding-agent.nix
-  ];
+  # Pi Coding Agent, shared with idols-ai (module lives in home/base/custom/ai).
+  modules.pi-coding-agent.enable = true;
 
   # modules.desktop = {
   #   hyprland = {

@@ -3,6 +3,7 @@
   lib,
   pkgs,
   mylib,
+  myvars,
   nur-DataEraserC,
   ...
 }:
@@ -51,38 +52,15 @@
     # nur-DataEraserC.packages.${pkgs.system}.bqqnt
   ];
 
-  # Pi Coding Agent, configured independently from idols-ai (which uses the
-  # shared `home/base/gui/ai/pi-coding-agent.nix`): same shape, but the gateway
-  # is this host's own new-api, so the provider name says `work` instead of
-  # `y9000p2025`. The `pi` binary comes from llm-agents
-  # (home/base/tui/agents/packages.nix); `package = null` keeps this module to
-  # its config files, see the shared module for the full rationale.
-  programs.pi-coding-agent = {
+  # Same pi module as idols-ai and wsl-y9000p2025; only the gateway machine
+  # name and the magpie address differ. This host runs its own new-api, so the
+  # provider is `new-api-work-...`; magpie only runs on the y9000p2025 laptop,
+  # so it is reached over the easytier overlay and needs a real gateway key
+  # ($MAGPIE_API_KEY in /etc/agenix/ai-gateway-keys.env).
+  modules.pi-coding-agent = {
     enable = true;
-
-    package = null;
-
-    # One provider for every upstream: new-api on port 1100 fronts AgentRouter,
-    # CLIProxyAPI and the 2api gateways. `discoverModels` (provided by the
-    # `pi-models-discovery` package below) fills in the model list from
-    # GET http://localhost:1100/v1/models and caches it under
-    # ~/.pi/agent/extensions/pi-models-discovery/cache.json.
-    #
-    # The API key is a new-api token, exported as $NEW_API_API_KEY from the
-    # agenix secret by home/base/tui/agents/env.nix (secrets/nixos_agenix.nix
-    # makes it readable at /etc/agenix/new-api-api-key).
-    models.providers."new-api-work-openai-responses" = {
-      name = "new-api (work, OpenAI Responses)";
-      baseUrl = "http://localhost:1100/v1";
-      api = "openai-responses";
-      apiKey = "$NEW_API_API_KEY";
-      discoverModels = true;
-    };
-
-    settings = {
-      packages = [ "npm:pi-models-discovery@1.8.0" ];
-    };
-
-    keybindings = { };
+    gateway.name = "work";
+    magpie.enable = true;
+    magpie.baseUrl = "http://${myvars.networking.endpoints.y9000p2025.easytier}:1113/v1";
   };
 }

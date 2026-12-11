@@ -132,25 +132,15 @@ in
         }
         // user_readable;
 
-        # alias-for-work
-        "alias-for-work.nushell" = {
-          file = "${mysecrets}/alias-for-work.nushell.age";
-        }
-        // user_readable;
-
         # work git identity, symlinked to ~/work/.gitconfig by home-manager
         "work-gitconfig" = {
           file = "${mysecrets}/desktop/work-gitconfig.age";
         }
         // user_readable;
 
-        # new-api token for the pi agents (see secrets/nixos_agenix.nix).
-        "new-api-api-key" = {
-          file = "${mysecrets}/new-api-api-key.age";
-        }
-        // user_readable;
-        "alias-for-work.bash" = {
-          file = "${mysecrets}/alias-for-work.bash.age";
+        # Gateway keys, one KEY=VALUE line each (see secrets/nixos_agenix.nix).
+        "ai-gateway-keys.env" = {
+          file = "${mysecrets}/ai-gateway-keys.env.age";
         }
         // user_readable;
         # I do not have server for router request so I use dae locally
@@ -329,14 +319,6 @@ in
 
         # The following secrets are used by home-manager modules
         # So we need to make then readable by the user
-        "agenix/alias-for-work.nushell" = {
-          source = config.age.secrets."alias-for-work.nushell".path;
-          mode = "0644"; # both the original file and the symlink should be readable and executable by the user
-        };
-        "agenix/alias-for-work.bash" = {
-          source = config.age.secrets."alias-for-work.bash".path;
-          mode = "0644"; # both the original file and the symlink should be readable and executable by the user
-        };
         "agenix/cpolar-status.env" = {
           source = config.age.secrets."cpolar-status.env".path;
           mode = "0700";
@@ -360,8 +342,8 @@ in
           user = myvars.username;
         };
 
-        "agenix/new-api-api-key" = {
-          source = config.age.secrets."new-api-api-key".path;
+        "agenix/ai-gateway-keys.env" = {
+          source = config.age.secrets."ai-gateway-keys.env".path;
           mode = "0400";
           user = myvars.username;
         };

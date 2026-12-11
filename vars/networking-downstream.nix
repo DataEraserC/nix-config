@@ -803,21 +803,21 @@ rec {
           host = "0.0.0.0";
           port = 1115;
           passwordFile = "/run/agenix/pi-web-password";
-          apiKeyFile = "/run/agenix/new-api-api-key";
+          gatewayEnvFile = "/run/agenix/ai-gateway-keys.env";
         };
         wsl-y9000p2025 = {
           enable = true;
           host = "0.0.0.0";
           port = 1115;
           passwordFile = "/run/agenix/pi-web-password";
-          apiKeyFile = "/run/agenix/new-api-api-key";
+          gatewayEnvFile = "/run/agenix/ai-gateway-keys.env";
         };
         wsl-work = {
           enable = true;
           host = "0.0.0.0";
           port = 1115;
           passwordFile = "/run/agenix/pi-web-password";
-          apiKeyFile = "/run/agenix/new-api-api-key";
+          gatewayEnvFile = "/run/agenix/ai-gateway-keys.env";
         };
       };
       catalog = {

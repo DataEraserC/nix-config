@@ -118,28 +118,19 @@ in
         }
         // user_readable;
 
-        # alias-for-work
-        "alias-for-work.nushell" = {
-          file = "${mysecrets}/alias-for-work.nushell.age";
-        }
-        // user_readable;
-
         # work git identity, symlinked to ~/work/.gitconfig by home-manager
         "work-gitconfig" = {
           file = "${mysecrets}/desktop/work-gitconfig.age";
         }
         // user_readable;
 
-        # new-api token for the pi agents: every model gateway of this flake is
-        # fronted by the local new-api, so one token replaces the per-upstream
-        # API keys (AgentRouter, CLIProxyAPI, ...). models.json reads it
-        # through /etc/agenix/new-api-api-key, exported below.
-        "new-api-api-key" = {
-          file = "${mysecrets}/new-api-api-key.age";
-        }
-        // user_readable;
-        "alias-for-work.bash" = {
-          file = "${mysecrets}/alias-for-work.bash.age";
+        # Gateway keys, one KEY=VALUE line each: new-api, magpie, and the
+        # CLIProxyAPI client key (registered but not wired to an agent). The
+        # pi agents read them through /etc/agenix/ai-gateway-keys.env (exported
+        # by home/base/tui/agents/env.nix) and the pi-web unit reads the same
+        # file.
+        "ai-gateway-keys.env" = {
+          file = "${mysecrets}/ai-gateway-keys.env.age";
         }
         // user_readable;
         # I do not have server for router request so I use dae locally
@@ -326,14 +317,6 @@ in
 
         # The following secrets are used by home-manager modules
         # So we need to make then readable by the user
-        "agenix/alias-for-work.nushell" = {
-          source = config.age.secrets."alias-for-work.nushell".path;
-          mode = "0644"; # both the original file and the symlink should be readable and executable by the user
-        };
-        "agenix/alias-for-work.bash" = {
-          source = config.age.secrets."alias-for-work.bash".path;
-          mode = "0644"; # both the original file and the symlink should be readable and executable by the user
-        };
         "agenix/cpolar-status.env" = {
           source = config.age.secrets."cpolar-status.env".path;
           mode = "0700";
@@ -357,12 +340,11 @@ in
           user = myvars.username;
         };
 
-        # Read by the pi agents: home/base/tui/agents/env.nix exports it as
-        # $NEW_API_API_KEY for the TUI, and the pi-web unit exports the same
-        # variable from this file. It must stay user-readable rather than
-        # root-only.
-        "agenix/new-api-api-key" = {
-          source = config.age.secrets."new-api-api-key".path;
+        # Read by the pi agents: home/base/tui/agents/env.nix exports each line
+        # for the TUI, and the pi-web unit exports the same variables from this
+        # file. It must stay user-readable rather than root-only.
+        "agenix/ai-gateway-keys.env" = {
+          source = config.age.secrets."ai-gateway-keys.env".path;
           mode = "0400";
           user = myvars.username;
         };

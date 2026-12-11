@@ -1,7 +1,8 @@
-# Downstream gaming packages, kept in a separate file so the upstream
-# home/linux/gui/base/gaming.nix stays byte-identical. Gated on the same
-# downstream flag the NixOS-side gaming-stack module uses (the option is
-# defined in both module trees).
+# Downstream gaming packages, out of the upstream home/linux/gui/base/gaming.nix
+# so that file stays byte-identical. Gated on the same downstream flag the
+# NixOS-side gaming-stack module uses (the option is defined in both module
+# trees), so one host flag switches both halves. The package set is Linux-only;
+# the module is evaluated on macOS too but its config is lazy behind `enable`.
 {
   config,
   pkgs,

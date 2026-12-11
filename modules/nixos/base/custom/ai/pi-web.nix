@@ -19,10 +19,10 @@
 #   - `passwordFile`: a file whose content is the browser password; Pi Web
 #     enables password login when PI_WEB_PASSWORD is set. API clients may use
 #     Basic Auth with username `pi`.
-#   - `apiKeyFile`: a file whose content is exported as NEW_API_API_KEY, the
-#     variable models.json uses for the local new-api provider. Child agent
-#     sessions inherit the unit environment, and there is no login shell here
-#     to export it for them.
+#   - `gatewayEnvFile`: KEY=VALUE lines exported into the unit environment, the
+#     variables models.json uses for the local new-api and magpie providers.
+#     Child agent sessions inherit the unit environment, and there is no login
+#     shell here to export them for them.
 #   - Everything else (models, keys, installed packages) is shared with the
 #     TUI in `~/.pi/agent` and is edited from Pi Web's own Models panel.
 #
@@ -67,10 +67,26 @@ let
     unset readSecretValue
   '';
 
+  # Gateway keys are one KEY=VALUE line each, so the same file serves both the
+  # new-api and the magpie provider in models.json. A blank line or a line
+  # starting with # is skipped; an unreadable file fails the start.
+  readEnvFile = path: ''
+    if [ ! -r ${lib.escapeShellArg path} ]; then
+      echo "pi-web: gatewayEnvFile is not readable: ${path}" >&2
+      exit 1
+    fi
+    while IFS='=' read -r readEnvName readEnvValue; do
+      [ -n "$readEnvName" ] || continue
+      case "$readEnvName" in \#*) continue ;; esac
+      export "$readEnvName=$readEnvValue"
+    done < ${lib.escapeShellArg path}
+    unset readEnvName readEnvValue
+  '';
+
   start = pkgs.writeShellScript "pi-web-start" ''
     set -eu
     ${lib.optionalString (cfg.passwordFile != null) (readSecret "PI_WEB_PASSWORD" cfg.passwordFile)}
-    ${lib.optionalString (cfg.apiKeyFile != null) (readSecret "NEW_API_API_KEY" cfg.apiKeyFile)}
+    ${lib.optionalString (cfg.gatewayEnvFile != null) (readEnvFile cfg.gatewayEnvFile)}
     exec ${lib.escapeShellArg piWebExe} "$@"
   '';
 in
@@ -131,15 +147,16 @@ in
       '';
     };
 
-    apiKeyFile = lib.mkOption {
+    gatewayEnvFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      example = "/run/agenix/new-api-api-key";
+      example = "/run/agenix/ai-gateway-keys.env";
       description = ''
-        File holding the local new-api token, read at start into
-        NEW_API_API_KEY. Agent sessions started from the page inherit the unit
-        environment and there is no login shell to export the variable, so the
-        new-api provider in models.json cannot authenticate without it.
+        KEY=VALUE file holding the local gateway keys (NEW_API_API_KEY,
+        MAGPIE_API_KEY), exported into the unit environment at start. Agent
+        sessions started from the page inherit the unit environment and there
+        is no login shell to export the variables, so the providers in
+        models.json cannot authenticate without it.
       '';
     };
 
