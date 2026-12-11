@@ -673,8 +673,7 @@ rec {
 
     # Codeg multi-agent workspace server (base/downstream/ai/codeg). Same
     # posture as WebMux: binds 0.0.0.0 and the access token in
-    # /var/lib/codeg/env is its only authentication. No catalog entry yet, so
-    # the service page and the aggregate do not advertise it.
+    # /var/lib/codeg/env is its only authentication.
     codeg = {
       hosts = {
         idols-ai = {
@@ -687,6 +686,13 @@ rec {
           host = "0.0.0.0";
           port = 1116;
         };
+      };
+      catalog = {
+        tags = [
+          "agent"
+          "ui"
+        ];
+        note = "codeg";
       };
     };
 

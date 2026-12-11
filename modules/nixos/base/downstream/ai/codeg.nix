@@ -230,7 +230,9 @@ in
         User = cfg.user;
         Group = cfg.group;
         WorkingDirectory = home;
-        EnvironmentFile = tokenFile;
+        # The leading "-" lets systemd ignore a missing file on the very first
+        # start: ExecStartPre creates it, and subsequent restarts load it.
+        EnvironmentFile = "-${tokenFile}";
         ExecStart = codegExe;
         Restart = "on-failure";
         RestartSec = 5;
