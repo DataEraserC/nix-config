@@ -63,6 +63,10 @@ in
       iifname "tailscale0" accept
       iifname "zt5u4z6wb4" accept
       iifname "easytier0" accept
+      # Oray/Sunlogin's remote-desktop tunnel. Trusted like the overlays: it is
+      # the interface the vendor client drives this host through, so whoever
+      # reaches the host through that service gets LAN-equivalent access.
+      iifname "oray_vnc" accept
 
       # The home LAN is the trusted core.
       ip  saddr ${lanCidr} accept
