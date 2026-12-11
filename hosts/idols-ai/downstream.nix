@@ -683,31 +683,39 @@ in
     # symlinks, so both base names are in the process set. Login and sessions
     # live in ~/.trae/cli, the same tree the Trae IDE uses. Official docs gate
     # the CLI to the enterprise flagship plan; a personal account can be tried
-    # with `traecli --enable personal_user_login login --personal`.
-    {
-      traecli = {
-        title = "Trae CLI";
-        icon = "terminal";
-        processExecutables = [
-          "traecli"
-          "traex"
-        ];
-        commands = [
-          {
-            match = [ "traecli" ];
-            acp = [
-              "traecli"
-              "acp"
-              "serve"
-            ];
-            resume = [
-              "traecli"
-              "resume"
-            ];
-          }
-        ];
-      };
-    }
+    # with `traecli --enable personal_user_login login --personal`. Instances 1
+    # and 2 keep their own ~/.trae, so each needs its own login:
+    # `multi-instance traecli 1 traecli --enable personal_user_login login --personal`.
+    (acpAgentFamily {
+      key = "traecli";
+      title = "Trae CLI";
+      processExecutables = [
+        "traecli"
+        "traex"
+      ];
+      app = "traecli";
+      exe = "traecli";
+      count = 2;
+      acpArgs = [
+        "acp"
+        "serve"
+      ];
+      resumeArgs = [ "resume" ];
+      direct = [
+        {
+          match = [ "traecli" ];
+          acp = [
+            "traecli"
+            "acp"
+            "serve"
+          ];
+          resume = [
+            "traecli"
+            "resume"
+          ];
+        }
+      ];
+    })
   ];
 
   # opencode2api gateway, bound to 0.0.0.0:1101 (API) and 0.0.0.0:1102 (WebUI).

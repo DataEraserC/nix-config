@@ -281,6 +281,14 @@ let
       };
     };
 
+    # The CLI reads TRAE_HOME, which defaults to ~/.trae: login, sessions and
+    # the device identity all live below it, and the vendor refuses to place its
+    # helper binaries anywhere it considers temporary. So an account gets its own
+    # `.trae`, the same tree the IDE accounts replace, and starts logged out.
+    traecli = {
+      paths = [ ".trae" ];
+    };
+
     # The CN and international editions are one AppImage (same productName, no
     # dataFolderName), so one GUI app serves both: ~/.zcode holds CLI sessions,
     # wiki and agent runtimes; ~/.config/ZCode is the Electron user data
