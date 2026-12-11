@@ -8,6 +8,7 @@
   pkgs,
   pkgs-cuda,
   inputs,
+  nur-DataEraserC,
   myvars,
   ...
 }:
@@ -746,7 +747,8 @@ in
   # ~/.config/autoclaw-intl, ~/.config/office-raccoon, ~/.box-agent,
   # ~/RaccoonWork, ~/.openclaw, ~/.hermes, ~/.config/MobileClaw,
   # ~/.config/com.cmss.mobileclaw-desktop, ~/Documents/MobileClaw,
-  # ~/.qwenworkcn, ~/.config/QwenWorkCN) is persisted unconditionally in
+  # ~/.qwenworkcn, ~/.config/QwenWorkCN, ~/.config/Marvis) is persisted
+  # unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
   # See modules/nixos/base/custom/ai/{codebuddy-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
@@ -777,6 +779,10 @@ in
   modules.mobileclaw.enable = true;
   modules.mobileclaw-acp.enable = true;
   modules.qwenwork.enable = true;
+  # Tencent Marvis: Linux builds ship only through the Kylin/UOS/deepin
+  # stores, and nur-DataEraserC repacks the UOS deb. Gate on the attribute so
+  # a flake.lock that predates that NUR commit still evaluates.
+  modules.marvis.enable = nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system} ? marvis;
   # Office document toolchain for AI agents (shared
   # modules/nixos/base/custom/ai/office-tools.nix): headless LibreOffice +
   # poppler + one python env (openpyxl/python-docx/python-pptx/pandas/...) and
@@ -821,6 +827,7 @@ in
     xiaohuanxiong = 2;
     mobileclaw = 2;
     qwenwork = 2;
+    marvis = 4;
     codearts-agent = 2;
   };
   # Debugging/nesting on this desktop: bind the host instance store at its

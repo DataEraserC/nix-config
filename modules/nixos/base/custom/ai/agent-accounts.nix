@@ -686,6 +686,37 @@ let
         wmclass = "qwenworkcn";
       };
     };
+
+    # Tencent's Marvis (马维斯) desktop AI butler, distributed on Linux only
+    # through the Kylin/UOS/deepin app stores (com.tencent.marvis). On Linux it
+    # is an Electron app that, unlike its macOS build, does not set an explicit
+    # userData path: Electron derives `~/.config/Marvis` from the app name, and
+    # home-dir keeps everything private below `<userData>/MarvisData` (login,
+    # sessions, skills, schedules, ports). Redirecting XDG_CONFIG_HOME per
+    # instance keeps that directory at the name the app expects while giving
+    # every account its own copy and single-instance lock; the matching state
+    # path is mounted for the agent/gateway children that still read $HOME.
+    # The device GUID is derived from /etc/machine-id, so a per-instance copy
+    # keeps concurrent accounts from reporting the same device.
+    marvis = {
+      executable = "marvis";
+      paths = [ ".config/Marvis" ];
+      env = {
+        XDG_CONFIG_HOME = ".config";
+      };
+      identityFiles = [ "/etc/machine-id" ];
+      persist = [
+        {
+          directory = ".config/Marvis";
+          mode = "0700";
+        }
+      ];
+      desktop = {
+        label = "Marvis";
+        icon = "com.tencent.marvis";
+        wmclass = "Marvis";
+      };
+    };
   };
 in
 {
@@ -719,7 +750,7 @@ in
         have a launcher: workbuddy, workbuddy-ai, lobsterai, trae-cn, trae,
         zcode, qoder, qoder-ide, qoder-cn, qoder-cn-ide,
         autoclaw-cn, autoclaw-intl, xiaohuanxiong, mobileclaw, qwenwork,
-        codearts-agent.
+        marvis, codearts-agent.
       '';
     };
   };
