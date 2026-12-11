@@ -81,7 +81,7 @@ let
   '';
 in
 {
-  imports = [ ./codeg-agent-archives.nix ];
+  imports = [ ./codeg-agent-archives ];
 
   options.modules.codeg = {
     enable = lib.mkEnableOption "Codeg multi-agent workspace server";

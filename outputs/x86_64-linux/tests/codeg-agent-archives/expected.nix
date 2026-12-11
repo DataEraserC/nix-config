@@ -6,9 +6,14 @@
     hasAgents = true;
     allCanonical = true;
     allHaveAcpArgs = true;
-    codebuddyCount = 8;
+    codebuddyCount = 9;
+    globalCount = 8;
     legacyAliasExcluded = true;
     traeArgs = [
+      "acp"
+      "serve"
+    ];
+    traeGlobalArgs = [
       "acp"
       "serve"
     ];
@@ -18,10 +23,12 @@
       "1"
       "codearts-trust"
     ];
+    codeartsGlobalPretrust = [ "codearts-trust" ];
   };
 
   definition = {
     registryId = "multi-instance-traecli-2";
+    globalRegistryId = "global-traecli";
     version = "mi-d9bbaaa16fef";
     versionTracksArgv = true;
     platform = "linux-x86_64";

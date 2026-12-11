@@ -271,18 +271,10 @@ rec {
         );
 
       codeg-agent-archives-test =
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-          src = ../modules/nixos/base/downstream/ai;
-        in
-        pkgs.runCommand "codeg-agent-archives-test"
+        import ../modules/nixos/base/downstream/ai/codeg-agent-archives/package.nix
           {
-            nativeBuildInputs = [ pkgs.python3 ];
-          }
-          ''
-            python3 ${src}/codeg-agent-archives-test.py
-            touch $out
-          '';
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
 
       pre-commit-check = pre-commit-hooks.lib.${system}.run {
         src = mylib.relativeToRoot ".";

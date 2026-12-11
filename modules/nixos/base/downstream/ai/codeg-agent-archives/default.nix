@@ -23,6 +23,7 @@
 let
   cfg = config.modules.codeg.agentArchives;
   codeg = config.modules.codeg;
+  agentArchivePackage = import ./package.nix { inherit pkgs; };
 
   safeName = lib.match "[A-Za-z0-9][A-Za-z0-9._+-]*";
   safeInstance = lib.match "[A-Za-z0-9][A-Za-z0-9._-]*";
@@ -41,7 +42,13 @@ let
 
       instance = lib.mkOption {
         type = lib.types.str;
-        description = "Instance name passed to multi-instance.";
+        description = "Instance name passed to multi-instance, or `global` for the unsandboxed command.";
+      };
+
+      global = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Run the ACP command directly against the login user's global state.";
       };
 
       executable = lib.mkOption {
@@ -72,44 +79,54 @@ let
     && builtins.length command.acp >= 4
     && builtins.head command.acp == "multi-instance";
 
+  isGlobalCommand =
+    command: (command.launcher or null) == null && builtins.head command.acp != "multi-instance";
+
   discoveredAgents =
     let
       aliases = config.modules.multi-instance.aliases or { };
       webmuxAgents = config.modules.webmux.acpAgents or { };
       commands = lib.concatLists (
         lib.mapAttrsToList (
-          _: agent:
+          agentId: agent:
           map (
             command:
             let
-              app = builtins.elemAt command.acp 1;
-              instance = builtins.elemAt command.acp 2;
+              wrapped = isWrappedCommand command;
+              app = if wrapped then builtins.elemAt command.acp 1 else agentId;
+              instance = if wrapped then builtins.elemAt command.acp 2 else "global";
+              executable = builtins.elemAt command.acp (if wrapped then 3 else 0);
+              args = lib.drop (if wrapped then 4 else 1) command.acp;
             in
             {
+              global = !wrapped;
               pretrust = if command ? pretrust && command.pretrust != null then command.pretrust else [ ];
               name = agent.title;
-              inherit app instance;
-              executable = builtins.elemAt command.acp 3;
-              args = lib.drop 4 command.acp;
+              inherit
+                app
+                instance
+                executable
+                args
+                ;
             }
-          ) (lib.filter isWrappedCommand agent.commands)
+          ) (lib.filter (command: isWrappedCommand command || isGlobalCommand command) agent.commands)
         ) webmuxAgents
       );
       # WebMux keeps a seed-once legacy alias beside the canonical command.
       # Codeg only needs the canonical account, not a second picker entry.
       canonicalCommands = lib.filter (agent: !(aliases ? ${agent.app})) commands;
       byRegistryId = lib.foldl' (
-        acc: agent:
-        let
-          registryId = "multi-instance-${lib.replaceStrings [ "+" ] [ "-" ] agent.app}-${agent.instance}";
-        in
-        acc // { ${registryId} = agent; }
+        acc: agent: acc // { ${registryIdFor agent} = agent; }
       ) { } canonicalCommands;
     in
     lib.attrValues byRegistryId;
 
   registryIdFor =
-    agent: "multi-instance-${lib.replaceStrings [ "+" ] [ "-" ] agent.app}-${agent.instance}";
+    agent:
+    if agent.global then
+      "global-${lib.replaceStrings [ "+" ] [ "-" ] agent.app}"
+    else
+      "multi-instance-${lib.replaceStrings [ "+" ] [ "-" ] agent.app}-${agent.instance}";
 
   versionFor =
     agent:
@@ -122,7 +139,8 @@ let
           args
           pretrust
           ;
-      };
+      }
+      // lib.optionalAttrs agent.global { inherit (agent) global; };
     in
     "mi-${builtins.substring 0 12 (builtins.hashString "sha256" (builtins.toJSON command))}";
 
@@ -136,7 +154,11 @@ let
     // {
       registryId = registryIdFor agent;
       version = versionFor agent;
-      description = "multi-instance ${agent.app}/${agent.instance} (${agent.executable} ACP)";
+      description =
+        if agent.global then
+          "global ${agent.app} (${agent.executable} ACP)"
+        else
+          "multi-instance ${agent.app}/${agent.instance} (${agent.executable} ACP)";
       inherit platform;
       distributionKind = "binary";
       source = "manual";
@@ -154,7 +176,7 @@ let
   archiveServer = pkgs.writeShellApplication {
     name = "codeg-agent-archives";
     text = ''
-      exec ${pkgs.python3}/bin/python3 ${./codeg-agent-archives.py} \
+      exec ${agentArchivePackage}/bin/archive \
         --definitions ${lib.escapeShellArg definitionsFile} \
         --token-file ${lib.escapeShellArg tokenFile} \
         --port ${toString cfg.port}
@@ -164,7 +186,7 @@ let
   registerAgents = pkgs.writeShellApplication {
     name = "codeg-register-agents";
     text = ''
-      exec ${pkgs.python3}/bin/python3 ${./codeg-register-agents.py} \
+      exec ${agentArchivePackage}/bin/register \
         --api ${lib.escapeShellArg "http://127.0.0.1:${toString codeg.port}"} \
         --codeg-token-file ${lib.escapeShellArg "${codeg.stateDir}/env"} \
         --archive-token-file ${lib.escapeShellArg tokenFile} \
@@ -205,8 +227,8 @@ in
       default = discoveredAgents;
       description = ''
         ACP commands to expose in Codeg. By default this discovers canonical
-        `multi-instance` commands from `modules.webmux.acpAgents`; set it
-        explicitly to use a different list.
+        `multi-instance` accounts and direct global commands from
+        `modules.webmux.acpAgents`; set it explicitly to use a different list.
       '';
     };
 
@@ -254,29 +276,36 @@ in
         message = "modules.codeg.agentArchives: instance must be a safe directory name.";
       }
       {
+        assertion = lib.all (agent: !agent.global || agent.instance == "global") cfg.agents;
+        message = "modules.codeg.agentArchives: global agents must use the global instance key.";
+      }
+      {
         assertion = lib.all (
           agent:
           agent.pretrust == [ ]
           || (
-            builtins.length agent.pretrust >= 4
-            && builtins.elemAt agent.pretrust 0 == "multi-instance"
-            && builtins.elemAt agent.pretrust 1 == agent.app
-            && builtins.elemAt agent.pretrust 2 == agent.instance
-            && safeName (builtins.elemAt agent.pretrust 3) != null
+            if agent.global then
+              safeName (builtins.head agent.pretrust) != null
+            else
+              builtins.length agent.pretrust >= 4
+              && builtins.elemAt agent.pretrust 0 == "multi-instance"
+              && builtins.elemAt agent.pretrust 1 == agent.app
+              && builtins.elemAt agent.pretrust 2 == agent.instance
+              && safeName (builtins.elemAt agent.pretrust 3) != null
           )
         ) cfg.agents;
-        message = "modules.codeg.agentArchives: pretrust must be a matching multi-instance argv.";
+        message = "modules.codeg.agentArchives: pretrust must be a safe command matching the agent scope.";
       }
       {
         assertion =
           builtins.length (map registryIdFor cfg.agents)
           == builtins.length (lib.unique (map registryIdFor cfg.agents));
-        message = "modules.codeg.agentArchives: every app/instance pair must be unique.";
+        message = "modules.codeg.agentArchives: every registry id must be unique.";
       }
     ];
 
     systemd.services.codeg-agent-archives = {
-      description = "Codeg multi-instance agent archive server";
+      description = "Codeg ACP agent archive server";
       documentation = [ "https://github.com/spacering-net/codeg" ];
       after = [ "network.target" ];
       wantedBy = [ "multi-user.target" ];
@@ -297,7 +326,7 @@ in
     };
 
     systemd.services.codeg-agent-register = lib.mkIf cfg.register {
-      description = "Register Codeg multi-instance custom agents";
+      description = "Register Codeg ACP custom agents";
       after = [
         "codeg.service"
         "codeg-agent-archives.service"

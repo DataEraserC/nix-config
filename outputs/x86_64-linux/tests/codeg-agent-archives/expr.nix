@@ -14,8 +14,11 @@ let
     registryId: lib.findFirst (definition: definition.registryId == registryId) null definitions;
   codebuddy = findAgent "codebuddy-acp" "1";
   trae = findAgent "traecli" "2";
+  traeGlobal = findAgent "traecli" "global";
   codearts = findAgent "codearts-acp" "1";
+  codeartsGlobal = findAgent "codearts-acp" "global";
   traeDefinition = findDefinition "multi-instance-traecli-2";
+  globalTraeDefinition = findDefinition "global-traecli";
   traeVersion = "mi-${
     builtins.substring 0 12 (
       builtins.hashString "sha256" (
@@ -42,13 +45,17 @@ in
     allCanonical = lib.all (agent: !(cfg.modules.multi-instance.aliases ? ${agent.app})) agents;
     allHaveAcpArgs = lib.all (agent: agent.args != [ ]) agents;
     codebuddyCount = builtins.length (lib.filter (agent: agent.app == "codebuddy-acp") agents);
+    globalCount = builtins.length (lib.filter (agent: agent.global) agents);
     legacyAliasExcluded = findAgent "codebuddy" "1" == null;
     traeArgs = trae.args;
+    traeGlobalArgs = traeGlobal.args;
     codeartsPretrust = codearts.pretrust;
+    codeartsGlobalPretrust = codeartsGlobal.pretrust;
   };
 
   definition = {
     registryId = traeDefinition.registryId;
+    globalRegistryId = globalTraeDefinition.registryId;
     version = traeDefinition.version;
     versionTracksArgv = traeDefinition.version == traeVersion;
     platform = traeDefinition.platform;
