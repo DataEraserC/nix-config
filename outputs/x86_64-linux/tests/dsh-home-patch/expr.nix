@@ -6,7 +6,7 @@
 }:
 let
   cfg = outputs.nixosConfigurations.ai-niri.config;
-  yml = builtins.readFile ../../../../modules/nixos/base/custom/ai/dsh/common.yml;
+  yml = builtins.readFile ../../../../modules/nixos/base/downstream/ai/dsh/common.yml;
   activation = cfg.system.activationScripts.dsh-home.text;
   homePatchLink = cfg.modules.managedLinks.links.dsh-home-patch;
   homeLink = cfg.lib.mutableSources.link {

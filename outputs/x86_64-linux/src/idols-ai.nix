@@ -53,7 +53,7 @@ let
         # nixos hardening
         "hardening/nixpaks"
       ])
-      # daeuniverse (dae/daed) modules are imported by modules/nixos/base/custom/network/dae.nix
+      # daeuniverse (dae/daed) modules are imported by modules/nixos/base/downstream/network/dae.nix
       ++ [
         downstream-enable-modules.nixos
         inputs.chaotic.nixosModules.default

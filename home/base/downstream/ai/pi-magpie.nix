@@ -1,8 +1,8 @@
 # Second pi provider: the magpie gateway that runs next to new-api on a host
-# (modules/nixos/base/custom/ai/magpie.nix, API on port 1113).
+# (modules/nixos/base/downstream/ai/magpie.nix, API on port 1113).
 #
 # The provider name follows the same `<gateway>-<machine>-<API shape>` scheme
-# as the new-api provider in home/base/custom/ai/pi.nix, so a model reference
+# as the new-api provider in home/base/downstream/ai/pi.nix, so a model reference
 # says which gateway and which machine answer it. Discovery is the existing
 # `pi-models-discovery` package: GET {baseUrl}/models, cached under
 # ~/.pi/agent/extensions/pi-models-discovery/cache.json.

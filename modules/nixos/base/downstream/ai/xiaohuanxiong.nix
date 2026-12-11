@@ -10,7 +10,7 @@
 # The enable option installs the app for the single, global instance: it uses
 # the profile at ~/.config/office-raccoon and the workspace at ~/RaccoonWork.
 # Additional isolated accounts come from modules.agent-accounts (the app is in
-# its table as `xiaohuanxiong`); see modules/nixos/base/custom/ai/
+# its table as `xiaohuanxiong`); see modules/nixos/base/downstream/ai/
 # agent-accounts.nix.
 #
 # Check

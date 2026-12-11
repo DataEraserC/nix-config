@@ -973,7 +973,7 @@ in
       # (profile-boot), below the profile layers. The rows used to be
       # declared here (the two Settings rows plus the model catalog from
       # dsh-model-patch.json); they now live verbatim in the repo file
-      # `modules/nixos/base/custom/ai/dsh/common.yml`, which activation
+      # `modules/nixos/base/downstream/ai/dsh/common.yml`, which activation
       # symlinks to `$DSH_HOME/cordis.patch.yml` (see below).
       #
       # Leaving `patch` null is load-bearing, not an omission: the seed
@@ -1080,8 +1080,8 @@ in
     modules.managedLinks.links = {
       dsh-home-patch = {
         sourceName = "config";
-        subpath = "modules/nixos/base/custom/ai/dsh/common.yml";
-        fallback = ../../../../../.. + "/modules/nixos/base/custom/ai/dsh/common.yml";
+        subpath = "modules/nixos/base/downstream/ai/dsh/common.yml";
+        fallback = ../../../../../.. + "/modules/nixos/base/downstream/ai/dsh/common.yml";
         adoptExistingSymlink = true;
         target = "/home/${myvars.username}/.dsh/cordis.patch.yml";
         after = [ "dsh-home" ];

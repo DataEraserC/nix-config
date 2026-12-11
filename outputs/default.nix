@@ -324,7 +324,7 @@ rec {
           pkgs = nixpkgs.legacyPackages.${system};
         in
         pkgs.runCommand "managed-links-test" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-          MANAGED_LINKS_SCRIPT=${mylib.relativeToRoot "modules/nixos/base/custom/system/managed-links/managed_links.py"} \
+          MANAGED_LINKS_SCRIPT=${mylib.relativeToRoot "modules/nixos/base/downstream/system/managed-links/managed_links.py"} \
             python ${mylib.relativeToRoot "tests/managed-links/test_managed_links.py"}
           touch $out
         '';

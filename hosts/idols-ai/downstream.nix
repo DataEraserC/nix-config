@@ -168,7 +168,7 @@ in
   };
 
   # dae transparent proxy - the shared module lives in
-  # modules/nixos/base/custom/network/dae.nix and is only enabled on this host for now.
+  # modules/nixos/base/downstream/network/dae.nix and is only enabled on this host for now.
   # Its main config is the host-local ./config.dae, the subscription comes from agenix.
   modules.dae = {
     enable = true;
@@ -190,7 +190,7 @@ in
       }
     ];
   };
-  # Static service overview page (modules/nixos/base/custom/services/homepage).
+  # Static service overview page (modules/nixos/base/downstream/services/homepage).
   # Port, bind address and enable state come from services.homepage.hosts.idols-ai;
   # the page lists every registry service that carries a catalog block.
   modules.homepage = {
@@ -208,7 +208,7 @@ in
   # The host firewall still only trusts tailscale/zerotier/easytier, so
   # openFirewall stays off - flip it on later to reach the ports from the campus
   # LAN (asserted to require auth.enable).
-  # See modules/nixos/base/custom/network/sub-store/default.nix.
+  # See modules/nixos/base/downstream/network/sub-store/default.nix.
   modules.sub-store = {
     enable = (svc "sub-store").enable;
     host = (svc "sub-store").host;
@@ -268,7 +268,7 @@ in
     enable = true;
     inherit hostName;
   };
-  # cpolar tunnels (shared modules/nixos/base/custom/network/cpolar.nix).
+  # cpolar tunnels (shared modules/nixos/base/downstream/network/cpolar.nix).
   # The tunnel set lives in the agenix secret, not here: `start-all` starts
   # exactly what that YAML's `tunnels:` section lists. It currently carries the
   # ssh tunnel only - rdp (a public port in front of GNOME Remote Desktop), the
@@ -289,7 +289,7 @@ in
   # Oray PgyVisitor SDN client
   modules.pgy.enable = true;
   # HTTP path aggregator + directory page (shared
-  # modules/nixos/base/custom/network/http-aggregate). One loopback Caddy
+  # modules/nixos/base/downstream/network/http-aggregate). One loopback Caddy
   # vhost (127.0.0.1:18090) fronts the registered HTTP services under path
   # prefixes; / serves the directory. Tunnel-agnostic.
   modules.http-aggregate = {
@@ -297,7 +297,7 @@ in
     registryHost = serviceHost;
     port = (svc "http-aggregate").port;
   };
-  # Cloudflare quick tunnels (shared modules/nixos/base/custom/network/cloudflared.nix).
+  # Cloudflare quick tunnels (shared modules/nixos/base/downstream/network/cloudflared.nix).
   # One tunnel per enabled catalog service of this host's registry row: a
   # quick tunnel carries exactly one origin, so there is one ephemeral
   # trycloudflare URL per service instead of one path-prefixed URL. The module
@@ -332,7 +332,7 @@ in
   # EasyTier decentralized P2P VPN
   modules.easytier.enable = true;
   # Authenticated SOCKS5 + HTTP proxy (shared
-  # modules/nixos/base/custom/network/gost-proxy.nix).
+  # modules/nixos/base/downstream/network/gost-proxy.nix).
   # Two listeners on every interface, but the firewall only trusts the overlay
   # interfaces (easytier/tailscale/zerotier) and openFirewall stays off, so the
   # campus LAN cannot connect - proxy credentials are clear text there.
@@ -723,7 +723,7 @@ in
   # first start downloads the wheel set, so give it a few minutes.
   modules.astrbot.enable = (svc "astrbot").enable;
   modules.astrbot.port = (svc "astrbot").port;
-  # Clash Verge Rev GUI client (shared modules/nixos/base/custom/network/clash-verge.nix,
+  # Clash Verge Rev GUI client (shared modules/nixos/base/downstream/network/clash-verge.nix,
   # nixpkgs programs.clash-verge with the package from nixpkgs-master). Service
   # mode runs the mihomo core as a root systemd unit; autoStart and TUN stay off
   # (dae owns transparent proxying here, so no second TUN stack).
@@ -755,7 +755,7 @@ in
   # unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
-  # See modules/nixos/base/custom/ai/{codebuddy-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
+  # See modules/nixos/base/downstream/ai/{codebuddy-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
   modules.codebuddy-acp.enable = true;
   modules.freebuff.enable = true;
   modules.zcode-acp-native.enable = true;
@@ -788,7 +788,7 @@ in
   # a flake.lock that predates that NUR commit still evaluates.
   modules.marvis.enable = nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system} ? marvis;
   # Office document toolchain for AI agents (shared
-  # modules/nixos/base/custom/ai/office-tools.nix): headless LibreOffice +
+  # modules/nixos/base/downstream/ai/office-tools.nix): headless LibreOffice +
   # poppler + one python env (openpyxl/python-docx/python-pptx/pandas/...) and
   # the `office-render <file> [outdir] [dpi]` PDF->PNG verification helper.
   modules.office-tools = {
@@ -810,7 +810,7 @@ in
   # Best-effort ntfy push CLI for agents (moved from the home TUI profile).
   modules.notify-me.enable = true;
   # `multi-instance <app> <account>`: the same apps under bubblewrap with one
-  # state directory per account; see modules/nixos/base/custom/ai/agent-accounts.nix.
+  # state directory per account; see modules/nixos/base/downstream/ai/agent-accounts.nix.
   # CodeBuddy account 1 accepts the canonical `multi-instance codebuddy-acp 1 codebuddy-acp`
   # and the seed-once legacy `multi-instance codebuddy 1 codebuddy-acp`; both use the
   # historical ~/.local/state/multi-instance/codebuddy/1 directory.
@@ -853,7 +853,7 @@ in
   # myvars.networking.peers (easytier/zerotier/tailscale).
   # For temporary live tweaks without a rebuild use
   # `sudo auto-shutdown {disable|enable|grace|reset}`(changes reset on reboot).
-  # See modules/nixos/base/custom/system/auto-shutdown/default.nix.
+  # See modules/nixos/base/downstream/system/auto-shutdown/default.nix.
   modules.auto-shutdown = {
     enable = true;
     mode = "any";

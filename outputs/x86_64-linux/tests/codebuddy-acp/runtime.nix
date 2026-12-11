@@ -126,7 +126,7 @@ let
 
     printf '%s\n' "$BWRAP_CASE" >> "$BWRAP_TRACE"
   '';
-  launcher = ../../../../modules/nixos/base/custom/multi-instance/multi-instance.sh;
+  launcher = ../../../../modules/nixos/base/downstream/multi-instance/multi-instance.sh;
   # Prints the wrapper's MULTI_INSTANCE_* export preamble: the only lines the
   # wrapper adds to the launcher. Evaluated by the tests below so the fake
   # bwrap stays first on PATH (the real wrapper prepends real bubblewrap).

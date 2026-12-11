@@ -39,7 +39,7 @@ in
   modules.notify-me.enable = true;
 
   # Office document toolchain for AI agents (shared
-  # modules/nixos/base/custom/ai/office-tools.nix): headless LibreOffice +
+  # modules/nixos/base/downstream/ai/office-tools.nix): headless LibreOffice +
   # poppler + one python env (openpyxl/python-docx/python-pptx/pandas/...) and
   # the `office-render <file> [outdir] [dpi]` PDF->PNG verification helper.
   modules.office-tools = {
@@ -55,7 +55,7 @@ in
     ];
   };
 
-  # Static service overview page (modules/nixos/base/custom/services/homepage).
+  # Static service overview page (modules/nixos/base/downstream/services/homepage).
   # Port, bind address and enable state come from services.homepage.hosts.wsl-work.
   modules.homepage = {
     enable = (svc "homepage").enable;
@@ -72,7 +72,7 @@ in
     ];
   };
 
-  # Cloudflare quick tunnels (shared modules/nixos/base/custom/network/cloudflared.nix),
+  # Cloudflare quick tunnels (shared modules/nixos/base/downstream/network/cloudflared.nix),
   # limited to `cloudflareExposed`: this host is the one with services worth a
   # public URL, but only its browser front doors are published. `quickTunnels`
   # is a plain name -> origin map, so the subset is a filter over the
@@ -101,7 +101,7 @@ in
   modules.easytier.enable = true;
 
   # Authenticated SOCKS5 + HTTP proxies (shared
-  # modules/nixos/base/custom/network/gost-proxy.nix), named
+  # modules/nixos/base/downstream/network/gost-proxy.nix), named
   # `<destination-host>-<protocol>`:
   # - wsl-work-socks5 / wsl-work-http (1080 / 1081): direct proxy for reaching
   #   intranet/overlay resources via this host (SOCKS5 for curl & co, HTTP for

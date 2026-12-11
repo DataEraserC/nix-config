@@ -231,7 +231,7 @@ rec {
   #                 turns sshd on for every NixOS machine (base-wide)
   #   catalog       optional page metadata. Its presence opts the service into
   #                 the service overview page
-  #                 (modules/nixos/base/custom/services/homepage); services
+  #                 (modules/nixos/base/downstream/services/homepage); services
   #                 without it are not listed. Fields:
   #                   protocol  URL scheme of the listed endpoint (default http)
   #                   portKey   dotted path into the host row when the listed
@@ -296,7 +296,7 @@ rec {
       };
     };
 
-    # --- authenticated SOCKS5 + HTTP proxy (modules/nixos/base/custom/network/gost-proxy.nix)
+    # --- authenticated SOCKS5 + HTTP proxy (modules/nixos/base/downstream/network/gost-proxy.nix)
     # Instance keys are `<destination-host>-<protocol>`: the host whose network
     # the entry point resolves on, plus the wire protocol the client speaks.
     # So `idols-ai-socks5` means the same destination-and-protocol on every
@@ -555,7 +555,7 @@ rec {
       };
     };
 
-    # --- Our Free Model standalone gateway (base/custom/ai/our-free-model-standalone) ---
+    # --- Our Free Model standalone gateway (base/downstream/ai/our-free-model-standalone) ---
     # Takes the 1107 slot like the other gateways but stays loopback-only: the
     # gateway hard-binds 127.0.0.1 (the upstream entry point rejects any other
     # address), so nothing tunnels it; the row documents the port it is told to
@@ -595,7 +595,7 @@ rec {
     };
 
     # the API and the management panel share one port; `panelPort` in
-    # modules/nixos/base/custom/ai/agent2api.nix splits them when a host wants
+    # modules/nixos/base/downstream/ai/agent2api.nix splits them when a host wants
     # only the API reachable
     agent2api = {
       hosts = {
@@ -624,7 +624,7 @@ rec {
       };
     };
 
-    # WebMux browser terminal server (base/custom/ai/webmux). Not a gateway, but
+    # WebMux browser terminal server (base/downstream/ai/webmux). Not a gateway, but
     # it is the surface the CLI agents of this block are driven from, so it takes
     # the next free 11xx slot instead of opening a second range. The access token
     # in /var/lib/webmux/config.toml is its only authentication.
@@ -691,7 +691,7 @@ rec {
       };
     };
 
-    # workbuddy2api (base/custom/ai/workbuddy2api): WorkBuddy / Qoder / Trae /
+    # workbuddy2api (base/downstream/ai/workbuddy2api): WorkBuddy / Qoder / Trae /
     # MiniMax / Doubao / CodeArts gateway. The API and its management panel share
     # this port; the gateway API key is generated into
     # /var/lib/workbuddy2api/api-key on first start.
@@ -730,7 +730,7 @@ rec {
       };
     };
 
-    # xiaohuanxiong2api (base/custom/ai/xiaohuanxiong2api): SenseTime Raccoon
+    # xiaohuanxiong2api (base/downstream/ai/xiaohuanxiong2api): SenseTime Raccoon
     # gateway with the API and management panel on one port. Enabled only on
     # idols-ai for now; the API key and the panel key are agenix secrets.
     xiaohuanxiong2api = {
@@ -759,7 +759,7 @@ rec {
       };
     };
 
-    # magpie (base/custom/ai/magpie): one local gateway every coding agent
+    # magpie (base/downstream/ai/magpie): one local gateway every coding agent
     # points at, with the model picker behind it. Takes the next free 11xx
     # slot rather than upstream's default 3425, like the other gateways here.
     # 1113 is the API; 1114 is the web page used to configure it. The page
@@ -792,7 +792,7 @@ rec {
       };
     };
 
-    # Pi Web browser UI (base/custom/ai/pi-web): the web front end of the same
+    # Pi Web browser UI (base/downstream/ai/pi-web): the web front end of the same
     # `~/.pi/agent` state the pi TUI uses, so it takes the next free 11xx slot
     # next to WebMux. Its browser password is the agenix `pi-web-password`
     # secret (read with `sudo cat /run/agenix/pi-web-password`).
@@ -930,7 +930,7 @@ rec {
       };
     };
 
-    # AstrBot chatbot + WebUI (base/custom/ai/astrbot.nix). Keeps upstream's
+    # AstrBot chatbot + WebUI (base/downstream/ai/astrbot.nix). Keeps upstream's
     # default 6185 instead of a 11xx slot so the URL matches AstrBot's docs.
     astrbot = {
       hosts = {
@@ -953,7 +953,7 @@ rec {
       };
     };
 
-    # --- the service overview page (base/custom/services/homepage) ---
+    # --- the service overview page (base/downstream/services/homepage) ---
     homepage = {
       hosts = {
         idols-ai = {
@@ -985,7 +985,7 @@ rec {
       };
     };
 
-    # --- HTTP path aggregator + directory page (base/custom/network/http-aggregate) ---
+    # --- HTTP path aggregator + directory page (base/downstream/network/http-aggregate) ---
     # Loopback-only Caddy vhost: path prefixes front the registered HTTP
     # services, / serves the directory. modules.cloudflared's quick tunnel
     # points at it. Fleet rule: same port on every device - the row is the
@@ -1012,7 +1012,7 @@ rec {
       };
     };
 
-    # --- subscription manager, fronted by Caddy (base/custom/network/sub-store) ---
+    # --- subscription manager, fronted by Caddy (base/downstream/network/sub-store) ---
     # The one service whose bind address a module option consumes directly
     # (`modules.sub-store.host`, see the shape notes above); its enable is
     # wired from the row the same way. port / frontendPort document what

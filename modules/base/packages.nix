@@ -28,7 +28,7 @@
     unzipNLS
     p7zip
     # rar/unrar are unfree and opt-in per host:
-    # modules/nixos/base/custom/system/archive-tools.nix
+    # modules/nixos/base/downstream/system/archive-tools.nix
 
     # Text Processing
     # Docs: https://github.com/learnbyexample/Command-line-text-processing

@@ -81,9 +81,9 @@ in
   # The renderer knows providers only by their label key, never by name.
   noProviderInRenderer =
     !(lib.hasInfix "cloudflared" (
-      builtins.readFile ../../../../modules/nixos/base/custom/services/homepage/app.js
+      builtins.readFile ../../../../modules/nixos/base/downstream/services/homepage/app.js
     ))
     && !(lib.hasInfix "trycloudflare" (
-      builtins.readFile ../../../../modules/nixos/base/custom/services/homepage/app.js
+      builtins.readFile ../../../../modules/nixos/base/downstream/services/homepage/app.js
     ));
 }

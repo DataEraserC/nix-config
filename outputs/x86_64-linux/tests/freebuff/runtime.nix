@@ -27,7 +27,7 @@ let
     printf '%s\n' "$found" >>"$BWRAP_TRACE"
   '';
 
-  launcher = ../../../../modules/nixos/base/custom/multi-instance/multi-instance.sh;
+  launcher = ../../../../modules/nixos/base/downstream/multi-instance/multi-instance.sh;
 in
 pkgs.runCommandLocal "freebuff-multi-instance-identity-test"
   {

@@ -21,7 +21,7 @@ in
     inherit hostName;
   };
 
-  # Static service overview page (modules/nixos/base/custom/services/homepage).
+  # Static service overview page (modules/nixos/base/downstream/services/homepage).
   # Port, bind address and enable state come from
   # services.homepage.hosts.wsl-y9000p2025.
   modules.homepage = {

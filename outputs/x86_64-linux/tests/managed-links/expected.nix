@@ -6,7 +6,7 @@
     "dsh-home-patch"
   ];
   cordisSource = "config";
-  cordisSubpath = "modules/nixos/base/custom/ai/dsh/common.yml";
+  cordisSubpath = "modules/nixos/base/downstream/ai/dsh/common.yml";
   cordisTarget = "/home/nixos/.dsh/cordis.patch.yml";
   acbSource = "agentChatBridge";
   acbSubpath = "harnesses";

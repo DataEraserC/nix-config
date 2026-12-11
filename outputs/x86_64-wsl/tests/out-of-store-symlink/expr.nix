@@ -8,8 +8,8 @@ let
   cfg = outputs.nixosConfigurations.wsl-work.config;
   link = cfg.lib.mutableSources.link {
     name = "config";
-    subpath = "modules/nixos/base/custom/ai/dsh/default.nix";
-    fallback = mylib.relativeToRoot "modules/nixos/base/custom/ai/dsh/default.nix";
+    subpath = "modules/nixos/base/downstream/ai/dsh/default.nix";
+    fallback = mylib.relativeToRoot "modules/nixos/base/downstream/ai/dsh/default.nix";
   };
 in
 {

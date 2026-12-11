@@ -2,7 +2,7 @@
 # office-render <file> [outdir] [dpi] - render an Office document to per-page
 # PNG images: headless LibreOffice -> PDF -> pdftoppm.
 #
-# Packaged by modules/nixos/base/custom/ai/office-tools/default.nix via
+# Packaged by modules/nixos/base/downstream/ai/office-tools/default.nix via
 # writeShellApplication, which prepends `set -euo pipefail`, shellcheck and a
 # PATH containing soffice / pdftoppm / coreutils. No Nix interpolation happens
 # in this file: every runtime value is a script argument or computed here.

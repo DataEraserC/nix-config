@@ -4,7 +4,7 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../../../../" && pwd)
-launcher="$repo/modules/nixos/base/custom/multi-instance/multi-instance.sh"
+launcher="$repo/modules/nixos/base/downstream/multi-instance/multi-instance.sh"
 bwrap_bin=$(command -v bwrap || true)
 if [ -z "$bwrap_bin" ]; then
   echo "probe: bwrap not on PATH" >&2

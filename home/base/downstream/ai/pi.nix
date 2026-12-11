@@ -1,4 +1,4 @@
-# Pi Coding Agent configuration (downstream, in the home custom tree so every
+# Pi Coding Agent configuration (downstream, in the home downstream tree so every
 # part of it is opt-in per host instead of coming along with base/gui).
 #
 # The `pi` binary comes from llm-agents (home/base/tui/agents/packages.nix,
@@ -13,7 +13,7 @@
 # `modules.pi-coding-agent.gateway` is the per-host difference, so a host that
 # runs its own new-api only changes the machine part.
 #
-# magpie is a second, separate module: home/base/custom/ai/pi-magpie.nix
+# magpie is a second, separate module: home/base/downstream/ai/pi-magpie.nix
 # (`modules.pi-coding-agent.magpie.enable`).
 #
 # The model list is not written down: `discoverModels` makes the

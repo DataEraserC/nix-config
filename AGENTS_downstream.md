@@ -116,7 +116,7 @@ next merge. Push work outward, in this order, before writing it down here.
 3. **Prefer the upstream module to a local one.** If upstream already ships a NixOS or Home Manager
    module, import it and expose only the options we actually set - do not re-implement the service.
    A local module is for wiring, not for behaviour upstream already owns.
-4. **One tool, one module, one `enable`.** Small modules under `modules/nixos/base/custom/` that
+4. **One tool, one module, one `enable`.** Small modules under `modules/nixos/base/downstream/` that
    each own a single package are cheap to merge and cheap to drop; a combined module makes hosts
    share a switch they may not want together. Hosts opt in with one line
    (`modules.<name>.enable = true;`), and the package list stays out of `hosts/`.

@@ -3,7 +3,7 @@
 # agents-downstream - data module for the fork-only agent rules and tool docs.
 #
 # Registers the rules kept in ./rules as entries of the `modules.docs-trees`
-# generator (modules/nixos/base/custom/agents/) in the `downstream` tree,
+# generator (modules/nixos/base/downstream/agents/) in the `downstream` tree,
 # keeping the historical /etc/agents/downstream/ path and its single shared
 # index. Rules are collected under downstream/rules/, tool documentation
 # (registered by other fork modules, e.g. office-tools, notify-me) under

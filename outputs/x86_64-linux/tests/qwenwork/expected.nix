@@ -1,7 +1,7 @@
 {
   module = {
     # idols-ai is the host that runs it; the enable flag and the NUR wiring in
-    # modules/nixos/base/custom/ai/qwenwork.nix must land as one change.
+    # modules/nixos/base/downstream/ai/qwenwork.nix must land as one change.
     enabled = true;
     commandInstalled = true;
     installedIsNurPackage = true;

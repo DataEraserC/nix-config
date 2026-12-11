@@ -4,8 +4,8 @@
     ./mutableSources.nix
     ./outOfStoreSymlink.nix
     # Downstream-only modules, one `modules.<name>.enable` per feature; the
-    # counterpart of modules/nixos/base/custom.
-    ./custom
+    # counterpart of modules/nixos/base/downstream.
+    ./downstream
   ];
   # Home Manager needs a bit of information about you and the
   # paths it should manage.

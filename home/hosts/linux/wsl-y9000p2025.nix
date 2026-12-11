@@ -6,7 +6,7 @@
   ...
 }:
 {
-  # Pi Coding Agent, shared with idols-ai (module lives in home/base/custom/ai).
+  # Pi Coding Agent, shared with idols-ai (module lives in home/base/downstream/ai).
   modules.pi-coding-agent.enable = true;
 
   # modules.desktop = {

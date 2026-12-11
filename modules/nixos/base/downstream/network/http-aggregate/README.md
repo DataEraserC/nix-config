@@ -61,7 +61,7 @@ No service name appears in the module. Everything comes from the (service x host
 
 The directory card's description is the homepage catalog's `note.<catalog.note>` entry, so the
 aggregate page and the service overview share one set of strings — add text once in
-`modules/nixos/base/custom/services/homepage/locales/{en,zh}.json`.
+`modules/nixos/base/downstream/services/homepage/locales/{en,zh}.json`.
 
 Every HTTP service in the registry currently opts in, so sub-path compatibility can be judged
 service by service. An app that hardcodes absolute asset paths (`/assets/app.js`) renders blank

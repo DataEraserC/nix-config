@@ -463,7 +463,7 @@ in
         ".Trash-1000"
       ]
       # The multi-instance store and every app's state paths come from the one
-      # table in modules/nixos/base/custom/multi-instance, so a program added
+      # table in modules/nixos/base/downstream/multi-instance, so a program added
       # there is preserved here too.
       ++ config.modules.multi-instance.preserveDirectories;
     };

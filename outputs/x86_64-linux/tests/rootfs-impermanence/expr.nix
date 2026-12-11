@@ -1,6 +1,6 @@
 { lib, inputs, ... }:
 let
-  rootfsModule = ../../../../modules/nixos/base/custom/system/rootfs.nix;
+  rootfsModule = ../../../../modules/nixos/base/downstream/system/rootfs.nix;
 
   # The module owns one generated stage-1 script, so the guard evaluates the
   # module itself instead of reading a host: no host has to enable it, and the

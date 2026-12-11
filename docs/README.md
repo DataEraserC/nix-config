@@ -53,8 +53,8 @@ those entry points.
 
 - [NixOS and nix-darwin modules](../modules/README.md), including
   [Darwin modules](../modules/darwin/README.md),
-  [HTTP path aggregator](../modules/nixos/base/custom/network/http-aggregate/README.md),
-  [service overview page](../modules/nixos/base/custom/services/homepage/README.md),
+  [HTTP path aggregator](../modules/nixos/base/downstream/network/http-aggregate/README.md),
+  [service overview page](../modules/nixos/base/downstream/services/homepage/README.md),
   [Mihomo networking](../modules/nixos/desktop/networking/mihomo/README.md) and
   [Sunshine](../modules/nixos/desktop/networking/sunshine/README.md).
 - [Home Manager modules](../home/README.md).

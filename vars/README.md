@@ -73,7 +73,7 @@ Consumers:
 - `tunnels.work` remote ports/hosts (every entry targets the laptop, so the `idols-ai` rows)
 - the ssh_config fold (one `Port` per `Host` block: that machine's `ssh.hosts.<key>` row when it has
   one, else `ssh.defaultPort`)
-- the service overview page (`modules/nixos/base/custom/services/homepage`), which derives one card
+- the service overview page (`modules/nixos/base/downstream/services/homepage`), which derives one card
   per enabled row, plus the row's optional `catalog` block (protocol, path, tags, note)
 - `localOrigins.<hostKey>.<service>`, the loopback origin (`http://127.0.0.1:<port>`, port through
   `catalog.portKey`) of every enabled catalog service - the generic `name -> origin` map a front

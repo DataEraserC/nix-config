@@ -25,9 +25,9 @@ Keep one canonical home for each fact; link between layers instead of copying pa
   for `agents/`.
 - `global-rules.md` also carries one fork-only paragraph pointing at the downstream rule tree; that
   paragraph is the only local difference from upstream's file. The fork rules themselves live in
-  [`modules/nixos/base/custom/agents-downstream/rules/`](../modules/nixos/base/custom/agents-downstream/default.nix),
+  [`modules/nixos/base/downstream/agents-downstream/rules/`](../modules/nixos/base/downstream/agents-downstream/default.nix),
   registered as data and generated to `/etc/agents/downstream/` by the `docs-trees` module
-  ([`modules/nixos/base/custom/agents/`](../modules/nixos/base/custom/agents/default.nix)); agents
+  ([`modules/nixos/base/downstream/agents/`](../modules/nixos/base/downstream/agents/default.nix)); agents
   read them lazily via the generated `index.md`. The tree keeps one shared index with `rules/` and
   `tools/` categories (tool docs are registered by their own modules, e.g. office-tools, notify-me).
 - `skills/`: global skills kept in this repository, e.g.

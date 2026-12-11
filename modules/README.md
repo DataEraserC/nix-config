@@ -31,7 +31,7 @@ modules/
     │   ├── btop.nix       # System resource monitor
     │   ├── btrbk.nix      # Local btrfs snapshots
     │   ├── core.nix       # Core system settings
-    │   ├── custom/        # DataEraserC-specific modules, grouped by area
+    │   ├── downstream/    # DataEraserC-specific modules, grouped by area
     │   │   ├── ai/        # LLM gateways, agents, dsh (codebuddy-acp/codearts/workbuddy), astrbot
     │   │   ├── desktop/   # Session-level extras (wf-recorder)
     │   │   ├── hardware/  # Machine-specific tools (intel-gpu-tools, lenovo-legion)

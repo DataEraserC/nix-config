@@ -29,7 +29,7 @@ in
     # NOTE: disable bcs i use dsh.nix for dsh
     # dsh from nur-packages: llm-agents.nix's dsh cannot boot on nixpkgs node
     # (node-addon-require-builtin probe), this one shims it.
-    # NOTE: disable bcs the dsh custom module (modules/nixos/base/custom/ai/dsh)
+    # NOTE: disable bcs the dsh custom module (modules/nixos/base/downstream/ai/dsh)
     # ships dsh from the deepseek-harness input; the stock package would collide.
     # pkgs.dsh
 

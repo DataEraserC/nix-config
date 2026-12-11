@@ -187,7 +187,7 @@ in
       ];
       description = ''
         Locale catalogs reused from
-        modules/nixos/base/custom/services/homepage/locales, so the aggregate
+        modules/nixos/base/downstream/services/homepage/locales, so the aggregate
         page and the service overview share one set of strings.
       '';
     };

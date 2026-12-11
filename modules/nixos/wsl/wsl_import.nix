@@ -11,7 +11,7 @@
     ../desktop/appcast.nix
     ../base/i18n.nix
     ../base/user-group.nix
-    ../base/custom
+    ../base/downstream
     ./apparmor-workaround.nix
     ./wslg-restart
   ];
