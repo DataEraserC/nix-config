@@ -387,6 +387,9 @@ in
   modules.codeg.enable = (svc "codeg").enable;
   modules.codeg.host = (svc "codeg").host;
   modules.codeg.port = (svc "codeg").port;
+  # Expose the canonical WebMux multi-instance ACP commands in Codeg. The
+  # archive server stays on loopback and only emits allowlisted wrappers.
+  modules.codeg.agentArchives.enable = true;
   # Pi Web browser UI, bound to 0.0.0.0:1115. The web front end of the same
   # ~/.pi/agent the pi TUI uses, so it runs as the login user too; the browser
   # password and the local gateway keys (ai-gateway-keys.env) are agenix

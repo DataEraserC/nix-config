@@ -270,6 +270,20 @@ rec {
             "echo 'eval tests failed: evalTests is not empty' >&2; exit 1"
         );
 
+      codeg-agent-archives-test =
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          src = ../modules/nixos/base/downstream/ai;
+        in
+        pkgs.runCommand "codeg-agent-archives-test"
+          {
+            nativeBuildInputs = [ pkgs.python3 ];
+          }
+          ''
+            python3 ${src}/codeg-agent-archives-test.py
+            touch $out
+          '';
+
       pre-commit-check = pre-commit-hooks.lib.${system}.run {
         src = mylib.relativeToRoot ".";
         hooks = {

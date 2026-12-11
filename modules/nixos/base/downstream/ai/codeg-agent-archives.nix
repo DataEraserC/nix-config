@@ -1,0 +1,325 @@
+# ===============================================================================
+#
+# Codeg multi-instance agents
+#
+# Codeg's custom-agent binary channel downloads an archive and executes the file
+# named by `cmd`; it has no local-command distribution. This module serves a tiny
+# tar.gz whose only executable forwards to the current system's multi-instance
+# launcher. The archive endpoint is loopback-only, token-protected and limited
+# to the ACP commands discovered from WebMux (or explicitly declared below).
+#
+# The downloaded wrapper is cached by codeg under registryId/version/platform.
+# Its version is a hash of the complete multi-instance ACP argv, so a changed
+# command automatically selects a fresh cache entry while the registry id stays
+# stable. Ordinary multi-instance/agent upgrades need no wrapper refresh: the
+# wrapper resolves both commands from the codeg service's current PATH.
+# ===============================================================================
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.modules.codeg.agentArchives;
+  codeg = config.modules.codeg;
+
+  safeName = lib.match "[A-Za-z0-9][A-Za-z0-9._+-]*";
+  safeInstance = lib.match "[A-Za-z0-9][A-Za-z0-9._-]*";
+
+  agentType = lib.types.submodule {
+    options = {
+      name = lib.mkOption {
+        type = lib.types.str;
+        description = "Display name in Codeg's agent picker.";
+      };
+
+      app = lib.mkOption {
+        type = lib.types.str;
+        description = "Canonical multi-instance app key.";
+      };
+
+      instance = lib.mkOption {
+        type = lib.types.str;
+        description = "Instance name passed to multi-instance.";
+      };
+
+      executable = lib.mkOption {
+        type = lib.types.str;
+        description = "Agent executable resolved inside the instance.";
+      };
+
+      args = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Arguments that start the agent's stdio ACP server.";
+      };
+
+      pretrust = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = ''
+          Optional full `multi-instance <app> <instance> <command> [args...]`
+          argv run inside the same sandbox before the ACP server starts.
+        '';
+      };
+    };
+  };
+
+  isWrappedCommand =
+    command:
+    (command.launcher or null) == "bwrap"
+    && builtins.length command.acp >= 4
+    && builtins.head command.acp == "multi-instance";
+
+  discoveredAgents =
+    let
+      aliases = config.modules.multi-instance.aliases or { };
+      webmuxAgents = config.modules.webmux.acpAgents or { };
+      commands = lib.concatLists (
+        lib.mapAttrsToList (
+          _: agent:
+          map (
+            command:
+            let
+              app = builtins.elemAt command.acp 1;
+              instance = builtins.elemAt command.acp 2;
+            in
+            {
+              pretrust = if command ? pretrust && command.pretrust != null then command.pretrust else [ ];
+              name = agent.title;
+              inherit app instance;
+              executable = builtins.elemAt command.acp 3;
+              args = lib.drop 4 command.acp;
+            }
+          ) (lib.filter isWrappedCommand agent.commands)
+        ) webmuxAgents
+      );
+      # WebMux keeps a seed-once legacy alias beside the canonical command.
+      # Codeg only needs the canonical account, not a second picker entry.
+      canonicalCommands = lib.filter (agent: !(aliases ? ${agent.app})) commands;
+      byRegistryId = lib.foldl' (
+        acc: agent:
+        let
+          registryId = "multi-instance-${lib.replaceStrings [ "+" ] [ "-" ] agent.app}-${agent.instance}";
+        in
+        acc // { ${registryId} = agent; }
+      ) { } canonicalCommands;
+    in
+    lib.attrValues byRegistryId;
+
+  registryIdFor =
+    agent: "multi-instance-${lib.replaceStrings [ "+" ] [ "-" ] agent.app}-${agent.instance}";
+
+  versionFor =
+    agent:
+    let
+      command = {
+        inherit (agent)
+          app
+          instance
+          executable
+          args
+          pretrust
+          ;
+      };
+    in
+    "mi-${builtins.substring 0 12 (builtins.hashString "sha256" (builtins.toJSON command))}";
+
+  platform = "${pkgs.stdenv.hostPlatform.parsed.kernel.name}-${pkgs.stdenv.hostPlatform.parsed.cpu.name}";
+  archiveBase = "http://127.0.0.1:${toString cfg.port}/archive";
+  tokenFile = "${codeg.stateDir}/archive-token";
+
+  definitions = map (
+    agent:
+    agent
+    // {
+      registryId = registryIdFor agent;
+      version = versionFor agent;
+      description = "multi-instance ${agent.app}/${agent.instance} (${agent.executable} ACP)";
+      inherit platform;
+      distributionKind = "binary";
+      source = "manual";
+      supportsMcp = true;
+      spec.binary.${platform} = {
+        archive = archiveBase;
+        cmd = "./codeg-agent";
+        args = [ ];
+      };
+    }
+  ) cfg.agents;
+
+  definitionsFile = pkgs.writeText "codeg-agent-definitions.json" (builtins.toJSON definitions);
+
+  archiveServer = pkgs.writeShellApplication {
+    name = "codeg-agent-archives";
+    text = ''
+      exec ${pkgs.python3}/bin/python3 ${./codeg-agent-archives.py} \
+        --definitions ${lib.escapeShellArg definitionsFile} \
+        --token-file ${lib.escapeShellArg tokenFile} \
+        --port ${toString cfg.port}
+    '';
+  };
+
+  registerAgents = pkgs.writeShellApplication {
+    name = "codeg-register-agents";
+    text = ''
+      exec ${pkgs.python3}/bin/python3 ${./codeg-register-agents.py} \
+        --api ${lib.escapeShellArg "http://127.0.0.1:${toString codeg.port}"} \
+        --codeg-token-file ${lib.escapeShellArg "${codeg.stateDir}/env"} \
+        --archive-token-file ${lib.escapeShellArg tokenFile} \
+        --definitions ${lib.escapeShellArg definitionsFile}
+    '';
+  };
+
+  useStateDirectory = builtins.dirOf codeg.stateDir == "/var/lib";
+  stateDirectoryAttrs =
+    if useStateDirectory then
+      {
+        StateDirectory = [ (builtins.baseNameOf codeg.stateDir) ];
+        StateDirectoryMode = "0700";
+      }
+    else
+      {
+        ReadWritePaths = [ codeg.stateDir ];
+      };
+in
+{
+  options.modules.codeg.agentArchives = {
+    enable = lib.mkEnableOption "Codeg custom agents backed by multi-instance";
+
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 1117;
+      description = "Loopback-only port serving Codeg agent archives.";
+    };
+
+    register = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to upsert the generated custom agents through Codeg's local API.";
+    };
+
+    agents = lib.mkOption {
+      type = lib.types.listOf agentType;
+      default = discoveredAgents;
+      description = ''
+        ACP commands to expose in Codeg. By default this discovers canonical
+        `multi-instance` commands from `modules.webmux.acpAgents`; set it
+        explicitly to use a different list.
+      '';
+    };
+
+    definitions = lib.mkOption {
+      type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
+      readOnly = true;
+      description = "Generated, token-free Codeg custom-agent definitions.";
+    };
+
+    definitionsFile = lib.mkOption {
+      type = lib.types.path;
+      readOnly = true;
+      description = "Generated JSON manifest consumed by the archive and registration services.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    modules.codeg.agentArchives = {
+      inherit definitions definitionsFile;
+    };
+
+    assertions = [
+      {
+        assertion = codeg.enable;
+        message = "modules.codeg.agentArchives requires modules.codeg.enable.";
+      }
+      {
+        assertion = cfg.agents != [ ];
+        message = "modules.codeg.agentArchives.agents must not be empty.";
+      }
+      {
+        assertion = cfg.port != codeg.port;
+        message = "modules.codeg.agentArchives.port must differ from the Codeg server port.";
+      }
+      {
+        assertion = lib.all (
+          agent: safeName agent.app != null && safeName agent.executable != null
+        ) cfg.agents;
+        message = "modules.codeg.agentArchives: app and executable must be safe command basenames.";
+      }
+      {
+        assertion = lib.all (
+          agent: safeInstance agent.instance != null && agent.instance != "." && agent.instance != ".."
+        ) cfg.agents;
+        message = "modules.codeg.agentArchives: instance must be a safe directory name.";
+      }
+      {
+        assertion = lib.all (
+          agent:
+          agent.pretrust == [ ]
+          || (
+            builtins.length agent.pretrust >= 4
+            && builtins.elemAt agent.pretrust 0 == "multi-instance"
+            && builtins.elemAt agent.pretrust 1 == agent.app
+            && builtins.elemAt agent.pretrust 2 == agent.instance
+            && safeName (builtins.elemAt agent.pretrust 3) != null
+          )
+        ) cfg.agents;
+        message = "modules.codeg.agentArchives: pretrust must be a matching multi-instance argv.";
+      }
+      {
+        assertion =
+          builtins.length (map registryIdFor cfg.agents)
+          == builtins.length (lib.unique (map registryIdFor cfg.agents));
+        message = "modules.codeg.agentArchives: every app/instance pair must be unique.";
+      }
+    ];
+
+    systemd.services.codeg-agent-archives = {
+      description = "Codeg multi-instance agent archive server";
+      documentation = [ "https://github.com/spacering-net/codeg" ];
+      after = [ "network.target" ];
+      wantedBy = [ "multi-user.target" ];
+      restartTriggers = [ definitionsFile ];
+      serviceConfig = {
+        Type = "simple";
+        User = codeg.user;
+        Group = codeg.group;
+        ExecStart = lib.getExe archiveServer;
+        Restart = "on-failure";
+        RestartSec = 2;
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectSystem = "strict";
+        ReadWritePaths = [ codeg.stateDir ];
+      }
+      // stateDirectoryAttrs;
+    };
+
+    systemd.services.codeg-agent-register = lib.mkIf cfg.register {
+      description = "Register Codeg multi-instance custom agents";
+      after = [
+        "codeg.service"
+        "codeg-agent-archives.service"
+      ];
+      wants = [
+        "codeg.service"
+        "codeg-agent-archives.service"
+      ];
+      wantedBy = [ "multi-user.target" ];
+      restartTriggers = [ definitionsFile ];
+      serviceConfig = {
+        Type = "oneshot";
+        User = codeg.user;
+        Group = codeg.group;
+        ExecStart = lib.getExe registerAgents;
+        Restart = "on-failure";
+        RestartSec = 5;
+        TimeoutStartSec = 120;
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectSystem = "strict";
+      };
+    };
+  };
+}
