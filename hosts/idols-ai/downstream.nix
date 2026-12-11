@@ -677,6 +677,37 @@ in
         }
       ];
     }))
+    # TRAE CLI 2.0 (traecli): ByteDance's terminal agent. `acp serve` is a
+    # standard stdio ACP server and `traecli resume <id>` reopens the TUI
+    # session. The vendor binary is named traex; traecli and trae-cli are
+    # symlinks, so both base names are in the process set. Login and sessions
+    # live in ~/.trae/cli, the same tree the Trae IDE uses. Official docs gate
+    # the CLI to the enterprise flagship plan; a personal account can be tried
+    # with `traecli --enable personal_user_login login --personal`.
+    {
+      traecli = {
+        title = "Trae CLI";
+        icon = "terminal";
+        processExecutables = [
+          "traecli"
+          "traex"
+        ];
+        commands = [
+          {
+            match = [ "traecli" ];
+            acp = [
+              "traecli"
+              "acp"
+              "serve"
+            ];
+            resume = [
+              "traecli"
+              "resume"
+            ];
+          }
+        ];
+      };
+    }
   ];
 
   # opencode2api gateway, bound to 0.0.0.0:1101 (API) and 0.0.0.0:1102 (WebUI).
@@ -760,7 +791,7 @@ in
   # unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
-  # See modules/nixos/base/downstream/ai/{codebuddy-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
+  # See modules/nixos/base/downstream/ai/{codebuddy-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,traecli,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
   modules.codebuddy-acp.enable = true;
   modules.freebuff.enable = true;
   modules.zcode-acp-native.enable = true;
@@ -772,6 +803,7 @@ in
   modules.workbuddy-ai.enable = true;
   modules.lobsterai.enable = true;
   modules.trae-cn.enable = true;
+  modules.traecli.enable = true;
   # modules.trae-intl.enable = true;
   modules.zcode.enable = true;
   # modules.qoder.enable = true;
