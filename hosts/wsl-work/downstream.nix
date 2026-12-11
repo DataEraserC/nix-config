@@ -15,6 +15,14 @@ let
   svc = service: myvars.networking.services.${service}.hosts.${serviceHost};
   # A chained proxy hop, keyed by the destination host (gost-proxy.upstreams).
   upstream = name: myvars.networking.services.gost-proxy.upstreams.${name};
+  # The only services this host publishes through Cloudflare. Quick tunnels are
+  # public and unauthenticated at the edge, so the host opts in per service;
+  # `localOrigins.wsl-work` carries every enabled catalog service, this list is
+  # the public subset. Add a registry key here to expose one more.
+  cloudflareExposed = [
+    "webmux"
+    "pi-web"
+  ];
 in
 {
   # ntfy notifications on network up/down events(NM dispatcher, shared script)
@@ -54,6 +62,31 @@ in
     host = (svc "homepage").host;
     port = (svc "homepage").port;
     hostKey = serviceHost;
+    # Merge this host's quick-tunnel URLs into the page, and pull idols-ai's
+    # aggregate over easytier so its runtime exposure entries (its own quick
+    # tunnels) appear on this page too. The reverse direction is wired on
+    # hosts/idols-ai/downstream.nix (`modules.homepage.peers`).
+    exposures = [ "/var/lib/cloudflared/exposures.json" ];
+    peers = [
+      "http://${myvars.networking.devices.y9000p2025.addrs.easytier.ip}:${toString myvars.networking.services.homepage.hosts.idols-ai.port}"
+    ];
+  };
+
+  # Cloudflare quick tunnels (shared modules/nixos/base/custom/network/cloudflared.nix),
+  # limited to `cloudflareExposed`: this host is the one with services worth a
+  # public URL, but only its browser front doors are published. `quickTunnels`
+  # is a plain name -> origin map, so the subset is a filter over the
+  # registry-derived localOrigins. URLs land in /var/lib/cloudflared/exposures.json
+  # and the homepage above links them; the file is also what the idols-ai page
+  # pulls through its peer entry. pi-web rejects a foreign Host header, so its
+  # tunnel sends the loopback one.
+  modules.cloudflared = {
+    enable = true;
+    quickTunnels = lib.filterAttrs (name: _: lib.elem name cloudflareExposed) (
+      myvars.networking.localOrigins.${serviceHost}
+    );
+    exposureHost = serviceHost;
+    quickLocalHost = [ "pi-web" ];
   };
 
   # Oray PgyVisitor SDN client. Hyper-V re-randomizes eth0's MAC on every WSL
