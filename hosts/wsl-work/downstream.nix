@@ -31,6 +31,9 @@ in
     inherit hostName;
   };
 
+  # Windows-side Bluetooth radio (Quick Settings toggle) via PowerShell/WinRT.
+  modules.win-bluetooth.enable = true;
+
   # Agent documentation tree (/etc/agents): generator + fork rules data.
   # Enabled only on the agent hosts (idols-ai, wsl-work).
   modules.docs-trees.enable = true;

@@ -21,6 +21,9 @@ in
     inherit hostName;
   };
 
+  # Windows-side Bluetooth radio (Quick Settings toggle) via PowerShell/WinRT.
+  modules.win-bluetooth.enable = true;
+
   # Static service overview page (modules/nixos/base/downstream/services/homepage).
   # Port, bind address and enable state come from
   # services.homepage.hosts.wsl-y9000p2025.
