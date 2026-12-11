@@ -253,15 +253,20 @@ func ArchiveBytes(definition Definition) ([]byte, error) {
 	return output.Bytes(), nil
 }
 
-// RegistrationParams constructs Codeg's authenticated custom-agent request body.
-func RegistrationParams(definition Definition, archiveToken string) (map[string]any, error) {
+// Distribution returns Codeg's binary-channel spec with the archive URL
+// carrying the capability token. It is the object Codeg's custom-agent form
+// accepts, and the page shows it verbatim for copying.
+func Distribution(definition Definition, archiveToken string) (Spec, error) {
 	target, ok := definition.Spec.Binary[definition.Platform]
 	if !ok {
-		return nil, fmt.Errorf("%s has no binary target for %s", definition.RegistryID, definition.Platform)
+		return Spec{}, fmt.Errorf("%s has no binary target for %s", definition.RegistryID, definition.Platform)
 	}
 	binary := make(map[string]BinaryTarget, len(definition.Spec.Binary))
 	for platform, entry := range definition.Spec.Binary {
 		binary[platform] = entry
+	}
+	if target.Args == nil {
+		target.Args = []string{}
 	}
 	query := url.Values{
 		"token":    {archiveToken},
@@ -273,6 +278,15 @@ func RegistrationParams(definition Definition, archiveToken string) (map[string]
 	// parameter must remain last and keep the .tar.gz suffix.
 	target.Archive += "?" + query.Encode() + "&file=" + url.QueryEscape(ArchiveName)
 	binary[definition.Platform] = target
+	return Spec{Binary: binary}, nil
+}
+
+// RegistrationParams constructs Codeg's authenticated custom-agent request body.
+func RegistrationParams(definition Definition, archiveToken string) (map[string]any, error) {
+	spec, err := Distribution(definition, archiveToken)
+	if err != nil {
+		return nil, err
+	}
 
 	return map[string]any{
 		"params": map[string]any{
@@ -281,7 +295,7 @@ func RegistrationParams(definition Definition, archiveToken string) (map[string]
 			"description":      definition.Description,
 			"version":          definition.Version,
 			"distributionKind": definition.DistributionKind,
-			"spec":             Spec{Binary: binary},
+			"spec":             spec,
 			"source":           definition.Source,
 			"supportsMcp":      definition.SupportsMCP,
 		},

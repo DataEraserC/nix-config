@@ -13,6 +13,11 @@
 # command automatically selects a fresh cache entry while the registry id stays
 # stable. Ordinary multi-instance/agent upgrades need no wrapper refresh: the
 # wrapper resolves both commands from the codeg service's current PATH.
+#
+# The same server answers `/` with a searchable page listing every generated
+# agent and its copy-ready distribution JSON, for pasting into Codeg's
+# custom-agent form when the automatic registration is not what you want.
+# The page is loopback-only and embeds the archive token; do not expose it.
 # ===============================================================================
 {
   config,

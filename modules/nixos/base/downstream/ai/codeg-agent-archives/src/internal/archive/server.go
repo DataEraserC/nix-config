@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"sort"
 	"time"
 
 	"codeg-agent-archives/internal/agent"
@@ -17,14 +18,16 @@ type agentKey struct {
 	global   bool
 }
 
-// Handler serves only the archives described by the supplied manifest.
+// Handler serves the search page and only the archives described by the
+// supplied manifest.
 type Handler struct {
 	definitions map[agentKey]agent.Definition
+	ordered     []agent.Definition
 	tokenFile   string
 	logger      *log.Logger
 }
 
-// NewHandler creates a loopback archive handler for the supplied definitions.
+// NewHandler creates a loopback handler for the supplied definitions.
 func NewHandler(definitions []agent.Definition, tokenFile string, logger *log.Logger) http.Handler {
 	if logger == nil {
 		logger = log.Default()
@@ -33,7 +36,17 @@ func NewHandler(definitions []agent.Definition, tokenFile string, logger *log.Lo
 	for _, definition := range definitions {
 		byKey[agentKey{app: definition.App, instance: definition.Instance, global: definition.Global}] = definition
 	}
-	return &Handler{definitions: byKey, tokenFile: tokenFile, logger: logger}
+	ordered := append([]agent.Definition(nil), definitions...)
+	sort.Slice(ordered, func(i, j int) bool {
+		if ordered[i].Name != ordered[j].Name {
+			return ordered[i].Name < ordered[j].Name
+		}
+		if ordered[i].App != ordered[j].App {
+			return ordered[i].App < ordered[j].App
+		}
+		return ordered[i].Instance < ordered[j].Instance
+	})
+	return &Handler{definitions: byKey, ordered: ordered, tokenFile: tokenFile, logger: logger}
 }
 
 func (handler *Handler) ServeHTTP(response http.ResponseWriter, request *http.Request) {
@@ -44,11 +57,17 @@ func (handler *Handler) ServeHTTP(response http.ResponseWriter, request *http.Re
 		writeError(response, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	if request.URL.Path != "/archive" {
+	switch request.URL.Path {
+	case "/":
+		handler.servePage(response)
+	case "/archive":
+		handler.serveArchive(response, request)
+	default:
 		writeError(response, http.StatusNotFound, "not found")
-		return
 	}
+}
 
+func (handler *Handler) serveArchive(response http.ResponseWriter, request *http.Request) {
 	token, err := agent.ReadToken(handler.tokenFile)
 	if err != nil {
 		writeError(response, http.StatusServiceUnavailable, fmt.Sprintf("archive token unavailable: %v", err))

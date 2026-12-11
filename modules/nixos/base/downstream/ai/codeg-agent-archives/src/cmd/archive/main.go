@@ -49,7 +49,7 @@ func main() {
 		}
 	}()
 
-	log.Printf("serving %d codeg agents on %s", len(definitions), server.Addr)
+	log.Printf("serving %d codeg agents on %s (page http://%s/)", len(definitions), server.Addr, server.Addr)
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
