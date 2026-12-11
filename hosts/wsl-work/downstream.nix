@@ -151,6 +151,12 @@ in
   modules.webmux.host = (svc "webmux").host;
   modules.webmux.port = (svc "webmux").port;
 
+  # Codeg multi-agent workspace server, bound to 0.0.0.0:1116 (runs as this
+  # distro's login user so agents reach its logins and HOME).
+  modules.codeg.enable = (svc "codeg").enable;
+  modules.codeg.host = (svc "codeg").host;
+  modules.codeg.port = (svc "codeg").port;
+
   # Pi Web browser UI, bound to 0.0.0.0:1115: the web front end of the login
   # user's ~/.pi/agent, with the agenix browser password and gateway keys.
   modules.pi-web.enable = (svc "pi-web").enable;

@@ -382,6 +382,11 @@ in
   modules.webmux.enable = (svc "webmux").enable;
   modules.webmux.host = (svc "webmux").host;
   modules.webmux.port = (svc "webmux").port;
+  # Codeg multi-agent workspace server, bound to 0.0.0.0:1116 (runs as this
+  # host's login user so agents reach its logins and HOME).
+  modules.codeg.enable = (svc "codeg").enable;
+  modules.codeg.host = (svc "codeg").host;
+  modules.codeg.port = (svc "codeg").port;
   # Pi Web browser UI, bound to 0.0.0.0:1115. The web front end of the same
   # ~/.pi/agent the pi TUI uses, so it runs as the login user too; the browser
   # password and the local gateway keys (ai-gateway-keys.env) are agenix

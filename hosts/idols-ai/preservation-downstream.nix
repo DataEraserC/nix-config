@@ -127,6 +127,15 @@ in
         mode = "0700";
       }
 
+      # codeg (env with the access token, SQLite database, uploads). Same
+      # login-user ownership as webmux above.
+      {
+        directory = "/var/lib/codeg";
+        user = "${username}";
+        group = "users";
+        mode = "0700";
+      }
+
       # magpie (dedicated account): providers, gateway keys, the web page key
       # and logs. The unit runs as the magpie system user, so the tmpfiles
       # rule must carry that owner instead of the preservation default.
