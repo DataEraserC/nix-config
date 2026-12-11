@@ -15,6 +15,7 @@ in
     ".pi/agent/AGENTS.md".source = link; # Pi
     ".agents/AGENTS.md".source = link; # cross-tool; dsh's `$DSH_AGENTS_HOME` from 0.2.1-alpha.2
     ".dsh/AGENTS.md".source = link; # dsh's `$DSH_HOME`, its only global scope before that
+    ".trae/AGENTS.md".source = link; # TRAE CLI
   };
 
   xdg.configFile."opencode/AGENTS.md".source = link; # OpenCode

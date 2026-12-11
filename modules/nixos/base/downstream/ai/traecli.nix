@@ -26,6 +26,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -50,6 +51,13 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = lib.optional (cfg.package != null) cfg.package;
+
+    # The instance sandbox hides ~/.trae, including Home Manager's AGENTS.md.
+    # Inject the same global rules read-only for every account and alias.
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/traecli/.trae/AGENTS.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
 
     assertions = [
       {
