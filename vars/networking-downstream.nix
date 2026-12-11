@@ -696,6 +696,37 @@ rec {
       };
     };
 
+    # Codeg agent archives (base/downstream/ai/codeg-agent-archives): the
+    # searchable distribution page plus the token-protected wrapper downloads
+    # Codeg fetches. The page embeds the archive token, so the row binds
+    # 0.0.0.0 only where the LAN and overlay are trusted; it is not a
+    # quick-tunnel origin.
+    codeg-agent-archives = {
+      hosts = {
+        idols-ai = {
+          enable = true;
+          host = "0.0.0.0";
+          port = 1117;
+        };
+        # Same port, loopback only: the page embeds the archive token and this
+        # distro has no homepage or public tunnel to serve from it. Codeg and
+        # the registration unit reach it on 127.0.0.1.
+        wsl-work = {
+          enable = true;
+          host = "127.0.0.1";
+          port = 1117;
+        };
+      };
+      catalog = {
+        label = "Codeg Agent Archives";
+        tags = [
+          "agent"
+          "ui"
+        ];
+        note = "codeg-agent-archives";
+      };
+    };
+
     meoo2api = {
       hosts = {
         idols-ai = {

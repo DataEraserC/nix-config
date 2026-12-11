@@ -159,6 +159,16 @@ in
   modules.codeg.enable = (svc "codeg").enable;
   modules.codeg.host = (svc "codeg").host;
   modules.codeg.port = (svc "codeg").port;
+  # Expose the canonical WebMux multi-instance ACP commands in Codeg: the
+  # archive server serves one launcher per agent plus the searchable
+  # distribution page, and the registration unit upserts them through Codeg's
+  # local API. The ACP agent accounts and their WebMux/Codeg bindings come from
+  # the shared table (modules/nixos/base/downstream/ai/acp-agent-accounts.nix);
+  # its bind address and port are the codeg-agent-archives registry row.
+  modules.acp-agent-accounts = {
+    enable = true;
+    codegAgentArchives = svc "codeg-agent-archives";
+  };
 
   # Pi Web browser UI, bound to 0.0.0.0:1115: the web front end of the login
   # user's ~/.pi/agent, with the agenix browser password and gateway keys.

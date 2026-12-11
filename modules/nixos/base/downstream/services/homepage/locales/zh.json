@@ -62,6 +62,7 @@
   "note.agent2api": "API 与管理面板共用同一端口。",
   "note.webmux": "浏览器里的持久终端；访问 token 位于其主机的 /var/lib/webmux/config.toml。",
   "note.codeg": "协作式多智能体编码工作区；访问 token 位于其主机的 /var/lib/codeg/env。",
+  "note.codeg-agent-archives": "可搜索的 Codeg agent archive 列表，提供可直接粘贴到自定义 agent 表单的 distribution JSON。",
   "note.pi-web": "pi coding agent 的网页界面；浏览器密码来自 agenix 的 pi-web-password。",
   "note.open-webui": "面向兼容 OpenAI 接口网关的聊天前端。",
   "note.acb": "AgentChatBridge 控制台；dsh 端点保持仅本机监听，未列入。",
