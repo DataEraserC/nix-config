@@ -27,7 +27,7 @@ func pageDefinition() agent.Definition {
 		Spec: agent.Spec{Binary: map[string]agent.BinaryTarget{
 			platform: {
 				Archive: "http://127.0.0.1:1117/archive",
-				Cmd:     "./codeg-agent",
+				Cmd:     agent.WrapperPath(agent.Definition{RegistryID: "multi-instance-codebuddy-acp-1"}),
 				Args:    []string{},
 			},
 		}},

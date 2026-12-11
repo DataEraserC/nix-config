@@ -101,7 +101,7 @@ func (handler *Handler) serveArchive(response http.ResponseWriter, request *http
 		writeError(response, http.StatusNotFound, "agent is not allowlisted")
 		return
 	}
-	payload, err := agent.ArchiveBytes(definition)
+	payload, err := agent.ArchiveBytes(agent.WithWrapperCmd(definition))
 	if err != nil {
 		writeError(response, http.StatusInternalServerError, "internal server error")
 		return

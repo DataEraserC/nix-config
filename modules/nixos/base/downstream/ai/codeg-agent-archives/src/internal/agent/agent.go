@@ -21,6 +21,13 @@ import (
 
 const ArchiveName = "codeg-agent.tar.gz"
 
+// WrapperDir is the directory inside the archive holding one launcher per
+// definition. Codeg caches an installed agent under registryId/version/platform,
+// so a fixed name would put two agents' wrappers in one cache entry; a name
+// derived from the definition keeps every agent's launcher its own file and
+// makes the registered `cmd` say which agent it starts.
+const WrapperDir = "codeg-agents"
+
 var (
 	safeName      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*$`)
 	safeInstance  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
@@ -226,6 +233,54 @@ func WrapperScript(definition Definition) []byte {
 	return []byte("#!/bin/sh\nexec " + ShellJoin(command) + " \"$@\"\n")
 }
 
+// WrapperName is the launcher file name for one definition, e.g.
+// `multi-instance-codebuddy-acp-1`.
+func WrapperName(definition Definition) string {
+	name := definition.RegistryID
+	if name == "" {
+		name = definition.App + "-" + definition.Instance
+	}
+	return SafeFileBase(name)
+}
+
+// SafeFileBase maps a name onto `[A-Za-z0-9._+-]`, the characters allowed in a
+// registry id, so it stays a plain file name and a quoted shell path.
+func SafeFileBase(name string) string {
+	var builder strings.Builder
+	for _, char := range name {
+		switch {
+		case char >= 'a' && char <= 'z', char >= 'A' && char <= 'Z', char >= '0' && char <= '9':
+			builder.WriteRune(char)
+		default:
+			builder.WriteByte('-')
+		}
+	}
+	// "." and ".." are directories, not files.
+	return strings.Trim(builder.String(), ".")
+}
+
+// WrapperPath is the archive-relative path Codeg should execute, matching the
+// tar entry ArchiveBytes writes.
+func WrapperPath(definition Definition) string {
+	return "./" + WrapperDir + "/" + WrapperName(definition)
+}
+
+// WithWrapperCmd returns the definition with the platform's `cmd` pointing at
+// its own launcher. The archive name, args and every other field stay as
+// supplied, so a manifest that omits `cmd` still gets the path the tar holds.
+func WithWrapperCmd(definition Definition) Definition {
+	target, ok := definition.Spec.Binary[definition.Platform]
+	if !ok {
+		return definition
+	}
+	if target.Args == nil {
+		target.Args = []string{}
+	}
+	target.Cmd = WrapperPath(definition)
+	definition.Spec.Binary[definition.Platform] = target
+	return definition
+}
+
 // ArchiveBytes builds a deterministic gzip-compressed tar archive.
 func ArchiveBytes(definition Definition) ([]byte, error) {
 	script := WrapperScript(definition)
@@ -234,7 +289,7 @@ func ArchiveBytes(definition Definition) ([]byte, error) {
 	compressed.Header.ModTime = time.Time{}
 	archive := tar.NewWriter(compressed)
 	if err := archive.WriteHeader(&tar.Header{
-		Name:     "codeg-agent",
+		Name:     WrapperDir + "/" + WrapperName(definition),
 		Mode:     0o755,
 		Size:     int64(len(script)),
 		Typeflag: tar.TypeReg,

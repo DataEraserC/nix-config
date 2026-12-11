@@ -30,7 +30,6 @@ func testDefinition() Definition {
 		Spec: Spec{Binary: map[string]BinaryTarget{
 			"linux-x86_64": {
 				Archive: "http://127.0.0.1:1117/archive",
-				Cmd:     "./codeg-agent",
 				Args:    []string{},
 			},
 		}},
@@ -85,7 +84,10 @@ func TestWrapperScriptGlobal(t *testing.T) {
 }
 
 func TestArchiveBytesDeterministic(t *testing.T) {
-	definition := testDefinition()
+	definition := WithWrapperCmd(testDefinition())
+	if want := "./codeg-agents/multi-instance-codebuddy-acp-1"; definition.Spec.Binary[definition.Platform].Cmd != want {
+		t.Fatalf("cmd = %q, want %q", definition.Spec.Binary[definition.Platform].Cmd, want)
+	}
 	first, err := ArchiveBytes(definition)
 	if err != nil {
 		t.Fatal(err)
@@ -108,7 +110,7 @@ func TestArchiveBytesDeterministic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if header.Name != "codeg-agent" || header.Mode != 0o755 || header.Typeflag != tar.TypeReg {
+	if header.Name != "codeg-agents/multi-instance-codebuddy-acp-1" || header.Mode != 0o755 || header.Typeflag != tar.TypeReg {
 		t.Fatalf("unexpected tar header: %+v", header)
 	}
 	payload, err := io.ReadAll(archive)
@@ -120,6 +122,30 @@ func TestArchiveBytesDeterministic(t *testing.T) {
 	}
 	if _, err := archive.Next(); err != io.EOF {
 		t.Fatalf("archive has extra entries: %v", err)
+	}
+}
+
+func TestWithWrapperCmdFillsMissingCmd(t *testing.T) {
+	definition := testDefinition()
+	delete(definition.Spec.Binary, definition.Platform)
+	if got := WithWrapperCmd(definition); got.Spec.Binary[definition.Platform].Cmd != "" || len(got.Spec.Binary) != 0 {
+		t.Fatalf("WithWrapperCmd invented a platform target: %+v", got.Spec.Binary)
+	}
+}
+
+func TestWrapperNamesAreUniqueAndSafe(t *testing.T) {
+	first := testDefinition()
+	second := testDefinition()
+	second.RegistryID = "multi-instance-codebuddy-acp-2"
+	second.Instance = "2"
+	if WrapperName(first) == WrapperName(second) {
+		t.Fatalf("two agents share the wrapper name %q", WrapperName(first))
+	}
+	if got, want := WrapperName(Definition{RegistryID: "global-zcode+acp"}), "global-zcode-acp"; got != want {
+		t.Fatalf("WrapperName = %q, want %q", got, want)
+	}
+	if got, want := WrapperName(Definition{App: "traecli", Instance: "global"}), "traecli-global"; got != want {
+		t.Fatalf("WrapperName fallback = %q, want %q", got, want)
 	}
 }
 

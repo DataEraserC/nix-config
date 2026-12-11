@@ -24,7 +24,7 @@ func testDefinition() agent.Definition {
 		Executable: "codebuddy-acp",
 		Platform:   "linux-x86_64",
 		Spec: agent.Spec{Binary: map[string]agent.BinaryTarget{
-			"linux-x86_64": {Archive: "http://127.0.0.1:1117/archive", Cmd: "./codeg-agent"},
+			"linux-x86_64": {Archive: "http://127.0.0.1:1117/archive"},
 		}},
 	}
 }
@@ -49,6 +49,10 @@ func TestRunRetriesAndSendsAuthenticatedRequest(t *testing.T) {
 		encoded, _ := json.Marshal(body)
 		if !bytes.Contains(encoded, []byte("file=codeg-agent.tar.gz")) {
 			t.Errorf("request lacks archive filename: %s", encoded)
+		}
+		wantCmd := "./codeg-agents/multi-instance-codebuddy-acp-1"
+		if !bytes.Contains(encoded, []byte(`"cmd":"`+wantCmd+`"`)) {
+			t.Errorf("request cmd is not the per-agent launcher %s: %s", wantCmd, encoded)
 		}
 		if requests.Load() == 1 {
 			response.WriteHeader(http.StatusServiceUnavailable)

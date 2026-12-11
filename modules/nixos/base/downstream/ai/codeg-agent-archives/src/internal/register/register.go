@@ -88,7 +88,7 @@ func (registrar Registrar) post(
 	client *http.Client,
 	definition agent.Definition,
 ) (int, string, error) {
-	params, err := agent.RegistrationParams(definition, registrar.ArchiveToken)
+	params, err := agent.RegistrationParams(agent.WithWrapperCmd(definition), registrar.ArchiveToken)
 	if err != nil {
 		return 0, "", err
 	}

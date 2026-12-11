@@ -33,7 +33,7 @@
     versionTracksArgv = true;
     platform = "linux-x86_64";
     archive = "http://127.0.0.1:1117/archive";
-    cmd = "./codeg-agent";
+    cmd = "./codeg-agents/multi-instance-traecli-2";
     distributionKind = "binary";
   };
 

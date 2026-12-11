@@ -62,7 +62,7 @@ func TestServer(t *testing.T) {
 	defer compressed.Close()
 	archive := tar.NewReader(compressed)
 	header, err := archive.Next()
-	if err != nil || header.Name != "codeg-agent" {
+	if err != nil || header.Name != "codeg-agents/codebuddy-acp-1" {
 		t.Fatalf("archive header = %+v, error = %v", header, err)
 	}
 	if strings.Contains(logs.String(), token) {

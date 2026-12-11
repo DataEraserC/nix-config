@@ -5,8 +5,11 @@
 # Codeg's custom-agent binary channel downloads an archive and executes the file
 # named by `cmd`; it has no local-command distribution. This module serves a tiny
 # tar.gz whose only executable forwards to the current system's multi-instance
-# launcher. The archive endpoint is loopback-only, token-protected and limited
-# to the ACP commands discovered from WebMux (or explicitly declared below).
+# launcher. `cmd` is `./codeg-agents/<registryId>` and the tar holds exactly that
+# file: Codeg caches installs per registryId/version/platform, so one launcher
+# per agent keeps the cache blocks apart and names the agent in process lists.
+# The archive endpoint is token-protected and limited to the ACP commands
+# discovered from WebMux (or explicitly declared below).
 #
 # The downloaded wrapper is cached by codeg under registryId/version/platform.
 # Its version is a hash of the complete multi-instance ACP argv, so a changed
@@ -17,7 +20,8 @@
 # The same server answers `/` with a searchable page listing every generated
 # agent and its copy-ready distribution JSON, for pasting into Codeg's
 # custom-agent form when the automatic registration is not what you want.
-# The page is loopback-only and embeds the archive token; do not expose it.
+# The page embeds the archive token; keep `host` on loopback unless the LAN
+# and overlay are trusted.
 # ===============================================================================
 {
   config,
@@ -150,14 +154,24 @@ let
     "mi-${builtins.substring 0 12 (builtins.hashString "sha256" (builtins.toJSON command))}";
 
   platform = "${pkgs.stdenv.hostPlatform.parsed.kernel.name}-${pkgs.stdenv.hostPlatform.parsed.cpu.name}";
+
+  # Codeg caches an installed agent under registryId/version/platform and runs
+  # `cmd` relative to the extracted archive. A fixed `./codeg-agent` name would
+  # collide between agents sharing a cache block and never says which agent a
+  # process is; `./codeg-agents/<registryId>` is one launcher per agent and
+  # matches the tar entry the archive server writes (agent.WrapperPath).
+  wrapperCmd = registryId: "./codeg-agents/${registryId}";
   archiveBase = "http://127.0.0.1:${toString cfg.port}/archive";
   tokenFile = "${codeg.stateDir}/archive-token";
 
   definitions = map (
     agent:
+    let
+      registryId = registryIdFor agent;
+    in
     agent
     // {
-      registryId = registryIdFor agent;
+      inherit registryId;
       version = versionFor agent;
       description =
         if agent.global then
@@ -170,7 +184,7 @@ let
       supportsMcp = true;
       spec.binary.${platform} = {
         archive = archiveBase;
-        cmd = "./codeg-agent";
+        cmd = wrapperCmd registryId;
         args = [ ];
       };
     }
@@ -184,6 +198,7 @@ let
       exec ${agentArchivePackage}/bin/archive \
         --definitions ${lib.escapeShellArg definitionsFile} \
         --token-file ${lib.escapeShellArg tokenFile} \
+        --host ${lib.escapeShellArg cfg.host} \
         --port ${toString cfg.port}
     '';
   };
@@ -218,7 +233,20 @@ in
     port = lib.mkOption {
       type = lib.types.port;
       default = 1117;
-      description = "Loopback-only port serving Codeg agent archives.";
+      description = "Port serving the Codeg agent archives and the page.";
+    };
+
+    host = lib.mkOption {
+      type = lib.types.str;
+      default = "127.0.0.1";
+      example = "0.0.0.0";
+      description = ''
+        Address the archive server binds to. The default keeps it on the
+        host; set 0.0.0.0 (normally through the port registry row) so the
+        homepage and other machines can reach the page. The page embeds the
+        archive token, so a non-loopback bind exposes that token to every
+        client that can reach the port.
+      '';
     };
 
     register = lib.mkOption {
@@ -315,6 +343,10 @@ in
       after = [ "network.target" ];
       wantedBy = [ "multi-user.target" ];
       restartTriggers = [ definitionsFile ];
+      # Create the token before the server is considered started: the
+      # registration unit is ordered after this one and reads it on its first
+      # attempt, so a missing file would fail the switch.
+      preStart = "exec ${lib.getExe agentArchivePackage} --init-token --token-file ${lib.escapeShellArg tokenFile}";
       serviceConfig = {
         Type = "simple";
         User = codeg.user;

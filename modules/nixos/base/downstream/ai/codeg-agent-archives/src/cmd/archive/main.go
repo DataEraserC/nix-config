@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -19,8 +20,19 @@ import (
 func main() {
 	definitionsFile := flag.String("definitions", "", "generated JSON definitions")
 	tokenFile := flag.String("token-file", "", "archive capability token file")
-	port := flag.Int("port", 1117, "loopback listen port")
+	host := flag.String("host", "127.0.0.1", "listen address")
+	port := flag.Int("port", 1117, "listen port")
+	initToken := flag.Bool("init-token", false, "create the token file if missing and exit")
 	flag.Parse()
+
+	// The registration unit starts after this unit, so the token must exist
+	// before the server process is forked. preStart runs this mode.
+	if *initToken {
+		if err := agent.EnsureToken(*tokenFile); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 
 	definitions, err := agent.LoadDefinitions(*definitionsFile)
 	if err != nil {
@@ -36,7 +48,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	server := &http.Server{
-		Addr:              "127.0.0.1:" + strconv.Itoa(*port),
+		Addr:              net.JoinHostPort(*host, strconv.Itoa(*port)),
 		Handler:           archive.NewHandler(definitions, *tokenFile, log.Default()),
 		ReadHeaderTimeout: archive.ReadHeaderTimeout,
 	}
@@ -49,7 +61,7 @@ func main() {
 		}
 	}()
 
-	log.Printf("serving %d codeg agents on %s (page http://%s/)", len(definitions), server.Addr, server.Addr)
+	log.Printf("serving %d codeg agents on %s (page /)", len(definitions), server.Addr)
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
