@@ -307,7 +307,11 @@ in
   #   cat /var/lib/cloudflared/exposures.json
   modules.cloudflared = {
     enable = true;
-    quickTunnels = myvars.networking.localOrigins.${serviceHost};
+    # ollama's HTTP API has no authentication at all - a public URL would let
+    # anyone list/pull/delete models and run inference. It stays on the
+    # LAN/overlays only, so drop it from the tunnel set (`localOrigins` still
+    # keeps the homepage card).
+    quickTunnels = removeAttrs myvars.networking.localOrigins.${serviceHost} [ "ollama" ];
     exposureHost = serviceHost;
     # These two answer 403 "Untrusted request" (pi-web) / 403 to a foreign
     # Host; their tunnels send the loopback Host the app expects.
