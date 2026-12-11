@@ -1,10 +1,10 @@
 # Downstream-only yazi overrides, kept out of upstream `yazi.nix` to avoid
-# merge conflicts. Yazi's built-in `edit` opener is `${EDITOR:-vi}`; `sudo`
-# resets the environment, so `sudo yazi` loses `$EDITOR` and falls back to
-# `vi`, which NixOS does not ship (only `hx` and `nvim` are installed) -
-# `sh: line 1: vi: command not found` on both idols-ai and wsl-work. Helix is
-# the repo's default editor (`modules/base/packages.nix`) and its wrapper is in
-# the system profile, so root can reach it too.
+# merge conflicts. Yazi's built-in `edit` opener is `${EDITOR:-vi}`; when
+# $EDITOR is unset (a service or any stripped environment) it tries `vi`,
+# which NixOS does not install. Fall back to Helix, the repo's default editor
+# (`modules/base/packages.nix`). This file only covers the user's config:
+# `sudo yazi` reads /root/.config/yazi, so its fix is the PAM session env and
+# sudo env_keep in `modules/nixos/base/editor-env_downstream.nix`.
 {
   programs.yazi.settings.opener.edit = [
     {
