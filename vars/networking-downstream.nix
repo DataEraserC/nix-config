@@ -148,6 +148,13 @@ rec {
           prefixLength = 24;
           iface = "easytier0";
         };
+        # Oray pgy (PgyVisitor) virtual network, the client's `oray_vnc`
+        # interface. The client hands out a /22, not a /24.
+        oray = {
+          ip = "172.16.1.130";
+          prefixLength = 22;
+          iface = "oray_vnc";
+        };
       };
     };
 
@@ -159,6 +166,11 @@ rec {
         easytier = {
           ip = "10.126.126.170";
           prefixLength = 24;
+        };
+        oray = {
+          ip = "172.16.1.134";
+          prefixLength = 22;
+          iface = "oray_vnc";
         };
       };
     };
@@ -1185,7 +1197,9 @@ rec {
         localPort = base + remotePort;
       };
       # Every entry targets the laptop (idols-ai), so fix host and base here.
-      laptop = mk 30000 endpoints.y9000p2025.easytier;
+      # Targets ride the Oray pgy overlay, not the easytier P2P mesh: busy
+      # P2P traffic on easytier made these forwards drop.
+      laptop = mk 30000 endpoints.y9000p2025.oray;
       infiniti = mk 40000 endpoints.infiniti.easytier;
       # Registry lookup by host key; `field` is a dotted path into the
       # service row, e.g. `regAi "new-api" "port"` or `regAi "acb" "ports.console"`.

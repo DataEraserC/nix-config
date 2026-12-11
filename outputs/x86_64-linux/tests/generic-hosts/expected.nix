@@ -13,10 +13,12 @@
     100.95.92.153 pstar_android_cli_tailscale.mayuri.org
 
     10.126.126.170 work_wsl_easytier.mayuri.org
+    172.16.1.134 work_wsl_oray.mayuri.org
 
     10.147.20.150 y9000p2025_nixos_zerotier.mayuri.org
     100.95.92.150 y9000p2025_nixos_tailscale.mayuri.org
     10.126.126.150 y9000p2025_nixos_easytier.mayuri.org
+    172.16.1.130 y9000p2025_nixos_oray.mayuri.org
   '';
   peers = {
     infiniti = {
@@ -34,6 +36,7 @@
     };
     work = {
       easytier = "10.126.126.170";
+      oray = "172.16.1.134";
     };
   };
   selfDevice = {
@@ -54,6 +57,11 @@
         ip = "10.126.126.150";
         prefixLength = 24;
         iface = "easytier0";
+      };
+      oray = {
+        ip = "172.16.1.130";
+        prefixLength = 22;
+        iface = "oray_vnc";
       };
     };
   };
