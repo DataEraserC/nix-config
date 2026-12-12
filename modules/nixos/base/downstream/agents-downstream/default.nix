@@ -52,11 +52,15 @@ in
           body = ./rules/git-delivery/assisted-by.md;
         };
         "rules/workspace" = {
-          summary = "concurrent edits and worktrees.";
+          summary = "workspace discipline: concurrent edits, worktrees, and /tmp isolation.";
         };
         "rules/workspace/concurrent-edits.md" = {
           summary = "prefer worktrees when multiple agents edit the same repository.";
           body = ./rules/workspace/concurrent-edits.md;
+        };
+        "rules/workspace/tmp-isolation.md" = {
+          summary = "/tmp is fully isolated and non-persistent; never store deliverables or anything needing persistence there.";
+          body = ./rules/workspace/tmp-isolation.md;
         };
       };
     };
