@@ -325,6 +325,21 @@ for sock in /tmp/.X11-unix /tmp/.ICE-unix; do
   fi
 done
 
+# The caller's temporary directory must exist inside the sandbox too. A caller
+# that creates a per-session directory under the host /tmp and exports it as
+# TMPDIR (codeg does) loses it to the fresh tmpfs above, and runtimes that
+# extract embedded libraries into $TMPDIR (Bun) then abort at startup. Recreate
+# the path, empty, inside this instance's tmpfs: the directory name keeps the
+# caller's per-session split, the tmpfs keeps the per-instance split. No bind:
+# the host directory may sit in a mount namespace this launcher cannot see,
+# and scratch files are private to whichever side wrote them, not shared state.
+for var in TMPDIR TMP TEMP; do
+  val=${!var:-}
+  case $val in
+    /tmp/?*) tmp+=(--dir "$val") ;;
+  esac
+done
+
 # A bind of a parent directory hides every mount made under it, so $PWD is bound
 # only when it is outside $HOME: started from $HOME (a plain shell, or a desktop
 # entry, which both run in $HOME), binding it again after the instance mounts
