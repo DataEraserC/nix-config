@@ -377,18 +377,16 @@ in
 
     tmpPassthrough = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [
-        "/tmp/.X11-unix"
-        "/tmp/.ICE-unix"
-      ];
+      default = [ ];
       example = [ "/tmp/codeg-delegation-*.sock" ];
       description = ''
         Absolute paths or shell globs under `/tmp` that are bound back into the
         per-instance tmpfs, so a host-owned endpoint stays reachable from the
         sandbox. Each entry is expanded against the host `/tmp` at launch time
         and every match is bound at its own path; a glob with no match is
-        skipped. The defaults are the desktop session's X11 and ICE socket
-        directories.
+        skipped. The module itself contributes the desktop session's X11 and
+        ICE socket directories with `mkBefore`; append with `mkAfter` to keep
+        them.
 
         This is for endpoints the sandboxed program must CONNECT to, not
         scratch space: unlike TMPDIR (recreated empty per instance), these
@@ -476,6 +474,15 @@ in
 
   config = lib.mkMerge [
     {
+      # Desktop session sockets stay reachable by default. Declared here, not
+      # as the option default, so a module appending its own endpoint with
+      # mkAfter extends the list instead of replacing the default (an option
+      # default is dropped wholesale once any definition exists).
+      modules.multi-instance.tmpPassthrough = lib.mkBefore [
+        "/tmp/.X11-unix"
+        "/tmp/.ICE-unix"
+      ];
+
       assertions = [
         {
           assertion = lib.hasPrefix "/" cfg.sharedRoot;

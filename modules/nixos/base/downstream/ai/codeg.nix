@@ -188,7 +188,7 @@ in
     # ENOENT. Declare the socket pattern here — the endpoint's owner — so the
     # launcher binds it back without knowing anything about codeg.
     modules.multi-instance.tmpPassthrough = lib.mkIf config.modules.multi-instance.enable (
-      lib.mkOrder 900 [ "/tmp/codeg-delegation-*.sock" ]
+      lib.mkAfter [ "/tmp/codeg-delegation-*.sock" ]
     );
 
     systemd.services.codeg = {
