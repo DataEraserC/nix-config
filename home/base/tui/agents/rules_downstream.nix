@@ -1,7 +1,11 @@
 { config, ... }:
 let
   # rules.nix projects agents/global-rules.md into codex/pi/dsh/opencode, but not
-  # into CodeBuddy. CodeBuddy auto-loads user-level rules from ~/.codebuddy/rules/
+  # into CodeBuddy or CodeArts. CodeArts (Huawei's opencode-derived kernel, config
+  # root ~/.codeartsdoer) reads its user-level global instructions from
+  # ~/.codeartsdoer/AGENTS.md — not OpenCode's ~/.config/opencode/AGENTS.md — so
+  # project the same single file there (read-only, like the rest below).
+  # CodeBuddy auto-loads user-level rules from ~/.codebuddy/rules/
   # (all .md, recursive, symlinks resolved), so project the same single-file
   # global rules there — NOT into CODEBUDDY.md: that is the agent's memory file,
   # and memory writes would follow the out-of-store symlink into the nix-config
@@ -17,5 +21,10 @@ let
   rules = "${config.home.homeDirectory}/nix-config/agents/global-rules.md";
 in
 {
-  home.file.".codebuddy/rules/global-rules.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+  home.file = {
+    ".codebuddy/rules/global-rules.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+    # CodeArts global instructions; stays read-only (Auto Memory writes memory/,
+    # not AGENTS.md), so the out-of-store symlink cannot write into the checkout.
+    ".codeartsdoer/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+  };
 }

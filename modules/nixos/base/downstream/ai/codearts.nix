@@ -16,6 +16,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -30,5 +31,13 @@ in
     environment.systemPackages = [
       nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.codearts
     ];
+
+    # Same shared-tree rule injection as modules.codearts-acp, keyed by this
+    # app's stateDirectoryKey ("codearts"). The pure CLI reads the same
+    # ~/.codeartsdoer/AGENTS.md, so a multi-instance sandbox must inject it too.
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/codearts/.codeartsdoer/AGENTS.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
   };
 }

@@ -18,6 +18,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -32,5 +33,16 @@ in
     environment.systemPackages = [
       nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.codearts-acp
     ];
+
+    # The multi-instance sandbox binds an empty instance directory over
+    # ~/.codeartsdoer, hiding the Home Manager projection of the single-file
+    # global rules. Deploy them read-only into the shared injection tree keyed
+    # by stateDirectoryKey ("codearts-acp"), so every account reads the same
+    # rule file and discovers /etc/agents/downstream/. AGENTS.md needs no
+    # alwaysApply frontmatter (that is a CodeBuddy IDE convention).
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/codearts-acp/.codeartsdoer/AGENTS.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
   };
 }

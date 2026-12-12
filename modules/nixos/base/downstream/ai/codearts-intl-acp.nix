@@ -18,6 +18,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -32,5 +33,13 @@ in
     environment.systemPackages = [
       nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.codearts-intl-acp
     ];
+
+    # Same shared-tree rule injection as modules.codearts-acp, keyed by this
+    # variant's own stateDirectoryKey ("codearts-intl-acp"). Each channel keeps
+    # its own per-instance store, so its rule file is keyed separately too.
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/codearts-intl-acp/.codeartsdoer/AGENTS.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
   };
 }
