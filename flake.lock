@@ -9836,16 +9836,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796349809,
-        "narHash": "sha256-X86Zo9nYkjbcULX1+C66JOQmyMQWNuPOM4YvphzG9bw=",
+        "lastModified": 1797101335,
+        "narHash": "sha256-iJ8AEBxDrv7h20RVTRjvuVRRNjTh8IV7xEIE5g6jIPM=",
         "owner": "desktop-tools-which-may-be-useful",
         "repo": "webmux",
-        "rev": "7f7d6af2ff9b179a459e4923ef3cf57667eebf84",
+        "rev": "d18b88dd9cd776e6299b2594bf4c7c78e2ad84a2",
         "type": "github"
       },
       "original": {
         "owner": "desktop-tools-which-may-be-useful",
-        "ref": "feat/external-acp-commands-v0.20.0",
+        "ref": "feat/external-acp-commands-v0.21.2",
         "repo": "webmux",
         "type": "github"
       }

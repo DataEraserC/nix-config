@@ -532,7 +532,7 @@
     # the project repo, not the NUR). deepseek-harness follows the root pin so
     # every bundle is built against the same kernel as the running harness.
     webmux-acp = {
-      url = "github:desktop-tools-which-may-be-useful/webmux/feat/external-acp-commands-v0.20.0";
+      url = "github:desktop-tools-which-may-be-useful/webmux/feat/external-acp-commands-v0.21.2";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };
