@@ -255,6 +255,7 @@ let
       export MULTI_INSTANCE_HIDE_STORE="''${MULTI_INSTANCE_HIDE_STORE:-${
         if cfg.hideInstanceStore then "1" else "0"
       }}"
+      export MULTI_INSTANCE_TMP_PASSTHROUGH=${lib.escapeShellArg (lib.concatStringsSep ":" cfg.tmpPassthrough)}
     ''
     + builtins.readFile ./multi-instance.sh;
   };
@@ -371,6 +372,29 @@ in
         file read-only at the matching $HOME path after the per-instance
         mounts, so a program cannot write through it. Unlike `pair`, this is a
         deployment fact, not cross-account writable state.
+      '';
+    };
+
+    tmpPassthrough = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "/tmp/.X11-unix"
+        "/tmp/.ICE-unix"
+      ];
+      example = [ "/tmp/codeg-delegation-*.sock" ];
+      description = ''
+        Absolute paths or shell globs under `/tmp` that are bound back into the
+        per-instance tmpfs, so a host-owned endpoint stays reachable from the
+        sandbox. Each entry is expanded against the host `/tmp` at launch time
+        and every match is bound at its own path; a glob with no match is
+        skipped. The defaults are the desktop session's X11 and ICE socket
+        directories.
+
+        This is for endpoints the sandboxed program must CONNECT to, not
+        scratch space: unlike TMPDIR (recreated empty per instance), these
+        paths are shared IPC whose identity is the host inode. A module that
+        owns such an endpoint declares its own pattern here, keeping the
+        launcher free of program-specific knowledge.
       '';
     };
 

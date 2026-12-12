@@ -181,6 +181,16 @@ in
 
     networking.firewall.allowedTCPPorts = lib.optional cfg.openFirewall cfg.port;
 
+    # The delegation broker's Unix socket lives in the host /tmp root (codeg
+    # keeps it out of its per-launch scratch TMPDIR so it survives the launch).
+    # Agents started through multi-instance get a fresh per-instance tmpfs
+    # /tmp, which hides it; codeg-mcp then fails every broker round-trip with
+    # ENOENT. Declare the socket pattern here — the endpoint's owner — so the
+    # launcher binds it back without knowing anything about codeg.
+    modules.multi-instance.tmpPassthrough = lib.mkIf config.modules.multi-instance.enable (
+      lib.mkOrder 900 [ "/tmp/codeg-delegation-*.sock" ]
+    );
+
     systemd.services.codeg = {
       description = "Codeg multi-agent workspace server";
       documentation = [ "https://docs.codeg.app/getting-started/deployment" ];

@@ -316,13 +316,32 @@ if [ -d "/run/user/$(id -u)" ]; then
   runtime=(--bind "/run/user/$(id -u)" "/run/user/$(id -u)")
 fi
 
-# /tmp starts empty in the sandbox; see the header. A socket directory the
-# desktop session owns is mounted back so the program can still reach its display.
+# /tmp starts empty in the sandbox; see the header. Host-owned endpoints the
+# program must connect to are bound back at their own paths, from a
+# colon-separated list of paths/globs the module layer supplies (the defaults
+# are the desktop session's X11 and ICE socket directories). Unlike TMPDIR
+# below, these are shared IPC: the host inode IS the endpoint, so binding is
+# the only faithful passthrough. A glob with no match is skipped; a socket
+# that appears after launch is not picked up (the caller starts the server
+# first).
 tmp=(--tmpfs /tmp)
-for sock in /tmp/.X11-unix /tmp/.ICE-unix; do
-  if [ -d "$sock" ]; then
-    tmp+=(--bind "$sock" "$sock")
-  fi
+oldIFS=$IFS
+IFS=:
+# Intentional word splitting: each colon-separated entry is a path or glob to
+# expand against the host /tmp.
+# shellcheck disable=SC2206
+passthrough=(${MULTI_INSTANCE_TMP_PASSTHROUGH:-/tmp/.X11-unix:/tmp/.ICE-unix})
+IFS=$oldIFS
+for pattern in "${passthrough[@]}"; do
+  [ -n "$pattern" ] || continue
+  # Unquoted on purpose: glob entries expand here; unmatched globs stay
+  # literal and fail the -e test.
+  # shellcheck disable=SC2066
+  for path in $pattern; do
+    if [ -e "$path" ]; then
+      tmp+=(--bind "$path" "$path")
+    fi
+  done
 done
 
 # The caller's temporary directory must exist inside the sandbox too. A caller
