@@ -7344,11 +7344,11 @@
         "treefmt-nix": "treefmt-nix_6"
       },
       "locked": {
-        "lastModified": 1797096636,
-        "narHash": "sha256-xgUaYkpnDpsU5/bw487ZT+//wXF2OxCMktK7Y1zdY3M=",
+        "lastModified": 1797108049,
+        "narHash": "sha256-b81ALy/y6e7GoSvHC1olboGOnGJwiV8+xnSXf9XqEGE=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "612767f1ecf46ed06fd22a692bc7dbd5dbab3100",
+        "rev": "6adc48543209e6577ca72844d6ce6d5a5b700fb2",
         "type": "github"
       },
       "original": {
@@ -7406,11 +7406,11 @@
         "treefmt-nix": "treefmt-nix_10"
       },
       "locked": {
-        "lastModified": 1797096636,
-        "narHash": "sha256-xgUaYkpnDpsU5/bw487ZT+//wXF2OxCMktK7Y1zdY3M=",
+        "lastModified": 1797108049,
+        "narHash": "sha256-b81ALy/y6e7GoSvHC1olboGOnGJwiV8+xnSXf9XqEGE=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "612767f1ecf46ed06fd22a692bc7dbd5dbab3100",
+        "rev": "6adc48543209e6577ca72844d6ce6d5a5b700fb2",
         "type": "github"
       },
       "original": {
