@@ -327,11 +327,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795788426,
-        "narHash": "sha256-dUn9hSsuCcH/0Jus3IC49haH98muq6EuG/1UPPrGRTc=",
+        "lastModified": 1797153427,
+        "narHash": "sha256-eD8TVqTxOOIA8iJes29+Z108PJkzxxqzpTPDOfwwKhs=",
         "owner": "desktop-tools-which-may-be-useful",
         "repo": "agent2api.nix",
-        "rev": "437f9e867517bb0cea7bd33530a6e3841b02fb42",
+        "rev": "3ead65984ee3a1775c8c6f5f41720e8404cdcb79",
         "type": "github"
       },
       "original": {
