@@ -571,6 +571,17 @@ routing {
     # sits above domain(geosite:google) below, so that rule no longer sees it.
     domain(keyword:'cloudcode-pa') -> gemini_jp
 
+    # Account region transfer (policies.google.com/country-association-form) and
+    # the account/payment pages it posts through: keep them on the Japan exit so
+    # the transfer request originates from the country the account is moved to.
+    # Without these they fall to domain(geosite:google) -> proxy and go out via
+    # US/UK/SG (dae log 2026-12-14 01:49, the transfer attempt).
+    domain(suffix: policies.google.com) -> gemini_jp
+    domain(suffix: accounts.google.com) -> gemini_jp
+    domain(keyword:'myaccount') -> gemini_jp
+    domain(suffix: pay.google.com) -> gemini_jp
+    domain(suffix: payments.google.com) -> gemini_jp
+
     # Steam
     # from https://hky.moe/archives/471/
     domain(suffix: steamserver.net) -> direct
