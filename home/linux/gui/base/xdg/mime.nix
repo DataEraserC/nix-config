@@ -48,6 +48,7 @@
         "application/wps-office.docx" = office;
         "application/x-php" = code;
         "text/plain" = editor;
+        "text/x-log" = editor;
         "text/x-makefile" = editor;
         "application/x-wine-extension-ini" = editor;
       };
@@ -88,6 +89,7 @@
         "text/html" = browser;
         "text/xml" = browser;
         "text/plain" = editor;
+        "text/x-log" = editor;
         "application/xml" = browser;
         "application/xhtml+xml" = browser;
         "application/xhtml_xml" = browser;
