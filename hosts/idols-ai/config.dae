@@ -277,29 +277,40 @@ group {
         policy: min_moving_avg
     }
 
-    gemini {
+# gemini: superseded by gemini_jp; kept (disabled 2026-12-14) for a future US
+# switch. Unused while commented out, so dae no longer loads its node pool.
+#    gemini {
+#        filter: name(keyword: '日本')
+#        filter: name(keyword: '韩国')
+#        filter: name(keyword: '新加坡')
+#        filter: name(keyword: '越南')
+#        filter: name(keyword: '美西')
+#        filter: name(keyword: '美国')
+#        filter: name(keyword: '美东')
+#        filter: name(keyword: '德国')
+#        filter: name(keyword: '洛杉矶')
+#        filter: name(keyword: '新加坡')
+#        filter: name(keyword: '圣何塞')
+#        filter: name(keyword: '斯巴达')
+#        filter: name(keyword: '台湾')
+#        filter: name(keyword: '澳洲')
+#        filter: name(keyword: '英国')
+#        filter: name(keyword: '法国')
+#        filter: name(keyword: '纽约')
+#        filter: name(keyword: '摩尔多瓦')
+#        # Probe Google, not the global cp.cloudflare.com: a node that dials
+#        # Google with HTTP 404 (authentication error) passes the Cloudflare
+#        # check but closes the AI Studio connection (Chrome
+#        # ERR_CONNECTION_CLOSED, dae log 2026-12-14).
+#        tcp_check_url: 'http://www.gstatic.com/generate_204'
+#        policy: min_moving_avg
+#    }
+
+    gemini_jp {
+        # Japan-only pool for AI Studio/Gemini: keep every Gemini exit in-country
+        # so the exit IP matches the account's registered region. Eligibility is
+        # gated on the latter, so a same-country exit is the point.
         filter: name(keyword: '日本')
-        filter: name(keyword: '韩国')
-        filter: name(keyword: '新加坡')
-        filter: name(keyword: '越南')
-        filter: name(keyword: '美西')
-        filter: name(keyword: '美国')
-        filter: name(keyword: '美东')
-        filter: name(keyword: '德国')
-        filter: name(keyword: '洛杉矶')
-        filter: name(keyword: '新加坡')
-        filter: name(keyword: '圣何塞')
-        filter: name(keyword: '斯巴达')
-        filter: name(keyword: '台湾')
-        filter: name(keyword: '澳洲')
-        filter: name(keyword: '英国')
-        filter: name(keyword: '法国')
-        filter: name(keyword: '纽约')
-        filter: name(keyword: '摩尔多瓦')
-        # Probe Google, not the global cp.cloudflare.com: a node that dials
-        # Google with HTTP 404 (authentication error) passes the Cloudflare
-        # check but closes the AI Studio connection (Chrome
-        # ERR_CONNECTION_CLOSED, dae log 2026-12-14).
         tcp_check_url: 'http://www.gstatic.com/generate_204'
         policy: min_moving_avg
     }
@@ -534,20 +545,20 @@ routing {
     #domain(regex:'.+\.openai$') -> sg
 
     ### Gemini
-    domain(suffix: gemini.google.com, suffix: bard.google.com, suffix: ai.google.dev) -> gemini
+    domain(suffix: gemini.google.com, suffix: bard.google.com, suffix: ai.google.dev) -> gemini_jp
     # AI Studio has no geosite entry of its own, so without these rules its pages
     # and the Gemini API endpoint fell through to domain(geosite:google) -> proxy;
     # proxy's full-pool min_moving_avg picked Hong Kong nodes (dae log 2026-12-14:
     # 341 HK picks). Hong Kong is not a supported AI Studio/Gemini region, so
     # Google redirected the apikey page to available-regions.
-    domain(suffix: aistudio.google.com) -> gemini
+    domain(suffix: aistudio.google.com) -> gemini_jp
     # AI Studio's MakerSuite backend and its region/availability check resolve
     # under googleapis.com / clients6.google.com, so geosite:google sent them to
     # proxy; the check then ran from a non-supported exit and the page still
     # bounced to available-regions even after the main page went via gemini.
-    domain(keyword:'alkalimakersuite') -> gemini
-    domain(full: generativelanguage.googleapis.com) -> gemini
-    domain(full: makersuite.google.com) -> gemini
+    domain(keyword:'alkalimakersuite') -> gemini_jp
+    domain(full: generativelanguage.googleapis.com) -> gemini_jp
+    domain(full: makersuite.google.com) -> gemini_jp
     # Gemini Code Assist / Antigravity reach their backend through the Cloud
     # Code API: observed in `journalctl -u dae` as
     # daily-cloudcode-pa.googleapis.com (Antigravity CLI, pname=agy) and
@@ -558,7 +569,7 @@ routing {
     # Code Assist individual tier is served. Pin the Cloud Code API family to
     # the existing gemini group (supported regions only) instead. This rule
     # sits above domain(geosite:google) below, so that rule no longer sees it.
-    domain(keyword:'cloudcode-pa') -> gemini
+    domain(keyword:'cloudcode-pa') -> gemini_jp
 
     # Steam
     # from https://hky.moe/archives/471/
