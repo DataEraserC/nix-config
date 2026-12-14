@@ -1265,6 +1265,8 @@ rec {
       # settings page on 1114, so they land on 31113 / 31114.
       (laptop "magpie" (regAi "magpie" "port"))
       (laptop "magpie-console" (regAi "magpie" "webPort"))
+      # The laptop's Codeg workspace server, also reachable on 31116 here.
+      (laptop "codeg" (regAi "codeg" "port"))
       (laptop "homepage" (regAi "homepage" "port"))
       # sub-store's panel is the browser entry point; its JSON API sits next
       # to it, so the pair becomes 54500 / 54501.
