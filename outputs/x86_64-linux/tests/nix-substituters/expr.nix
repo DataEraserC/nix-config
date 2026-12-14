@@ -1,6 +1,5 @@
-# The downstream substituters override uses mkForce, which also discards
-# nixpkgs' own mkAfter definition for https://cache.nixos.org. Guard against
-# dropping the official cache (and its signing key) again.
+# nixpkgs appends https://cache.nixos.org via mkAfter; guard against a future
+# substituter/trusted-key override dropping the official cache again.
 {
   lib,
   outputs,
