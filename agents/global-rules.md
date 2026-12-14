@@ -190,6 +190,12 @@ For an impactful change, follow these steps in order, scaled to its risk:
 - Use `gh` for authorized GitHub operations; keep SSH for GitHub Git remotes and make sure the
   Nix-managed `~/.ssh/config` is used. If SSH authentication is unavailable, stop and ask the user
   to grant access; do not silently fall back to HTTPS or another credential.
+- A non-interactive tool environment may start with `SSH_AUTH_SOCK` unset even when the user's
+  agent already holds the key; the symptom is `Permission denied (publickey)` although the key file
+  exists. Check the session's agent socket (e.g. `/run/user/<uid>/ssh-agent`, on this host
+  `/run/user/1000/ssh-agent`, or `$XDG_RUNTIME_DIR/ssh-agent`) and set `SSH_AUTH_SOCK` for that
+  command before concluding SSH is unavailable. This reuses the user's existing agent; it is not a
+  fallback to another credential.
 - Code layout: `~/codes` = personal, `~/work` = work code, `~/src/<repo>` = source checkouts.
 - Agents MUST publish only to repositories that are already public or that the user names, and MUST
   NOT publish content from private repositories or internal sources to a public repository.
