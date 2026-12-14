@@ -462,7 +462,7 @@ let
     # `multi-instance traecli 1 traecli --enable personal_user_login login --personal`.
     (acpAgentFamily {
       key = "traecli";
-      title = "Trae CLI";
+      title = "Trae CLI ACP";
       processExecutables = [
         "traecli"
         "traex"
