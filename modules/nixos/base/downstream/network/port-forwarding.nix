@@ -146,6 +146,33 @@ in
       default = [ ];
       description = "List of port forwarding tunnels to create";
     };
+
+    dynamicTargets = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            virtualAddress = lib.mkOption {
+              type = lib.types.str;
+              description = "Target IPv4 address used by tunnel remoteHost rules";
+            };
+            defaultTarget = lib.mkOption {
+              type = lib.types.str;
+              description = "Default target key under `targets`";
+            };
+            targets = lib.mkOption {
+              type = lib.types.attrsOf lib.types.str;
+              description = "Named backend IPv4 addresses (e.g. oray, easytier)";
+            };
+            cliName = lib.mkOption {
+              type = lib.types.str;
+              description = "Name of the generated runtime switching CLI binary";
+            };
+          };
+        }
+      );
+      default = { };
+      description = "Runtime-switchable target IP mappings via nftables output DNAT";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -195,16 +222,96 @@ in
     );
 
     # nftables implementation (optional)
-    networking.nftables = lib.mkIf (cfg.implementation == "nftables") {
-      enable = true;
-      ruleset = ''
-        table ip nat {
-          chain prerouting {
-            type nat hook prerouting priority dstnat;
-            ${nftablesRuleset}
+    networking.nftables = lib.mkMerge [
+      (lib.mkIf (cfg.implementation == "nftables") {
+        enable = true;
+        ruleset = ''
+          table ip nat {
+            chain prerouting {
+              type nat hook prerouting priority dstnat;
+              ${nftablesRuleset}
+            }
           }
-        }
-      '';
-    };
+        '';
+      })
+      (lib.mkIf (cfg.dynamicTargets != { }) {
+        enable = true;
+        tables = lib.mapAttrs' (
+          name: dt:
+          let
+            defaultIp = dt.targets.${dt.defaultTarget};
+            dnatRule = lib.optionalString (defaultIp != dt.virtualAddress) ''
+              ip daddr ${dt.virtualAddress} dnat to ${defaultIp}
+            '';
+          in
+          lib.nameValuePair "port-forward-dt-${name}" {
+            family = "ip";
+            content = ''
+              chain output {
+                type nat hook output priority -100; policy accept;
+                ${dnatRule}
+              }
+            '';
+          }
+        ) cfg.dynamicTargets;
+      })
+    ];
+
+    environment.systemPackages = lib.mapAttrsToList (
+      name: dt:
+      let
+        tableName = "port-forward-dt-${name}";
+        stateFile = "/run/${tableName}.mode";
+        cases = lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (
+            mode: ip:
+            let
+              applyCmd =
+                if ip == dt.virtualAddress then
+                  ""
+                else
+                  "\n  ${pkgs.nftables}/bin/nft add rule ip ${tableName} output ip daddr ${dt.virtualAddress} dnat to ${ip}";
+            in
+            ''
+              ${mode})
+                ${pkgs.nftables}/bin/nft flush chain ip ${tableName} output${applyCmd}
+                printf '%s\n' ${lib.escapeShellArg mode} > ${stateFile}
+                echo "Switched ${name} -> ${mode} (${ip})"
+                ;;''
+          ) dt.targets
+        );
+        pingChecks = lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (mode: ip: ''
+            echo -n "  ${mode} (${ip}): "
+            if ${pkgs.iputils}/bin/ping -c 1 -W 1 ${ip} >/dev/null 2>&1; then
+              ${pkgs.iputils}/bin/ping -c 1 -W 1 ${ip} | sed -n 's/.*time=/reachable (/p' | sed 's/ ms.*/ ms)/'
+            else
+              echo "unreachable"
+            fi'') dt.targets
+        );
+      in
+      pkgs.writeShellScriptBin dt.cliName ''
+        set -euo pipefail
+        MODE="''${1:-status}"
+        if [ "$MODE" = "status" ]; then
+          CURRENT="$(cat ${stateFile} 2>/dev/null || echo ${lib.escapeShellArg dt.defaultTarget})"
+          echo "Active target for ${name}: $CURRENT"
+          ${pkgs.nftables}/bin/nft list table ip ${tableName} 2>/dev/null || true
+          echo "Probes:"
+        ${pingChecks}
+          exit 0
+        fi
+        if [ "$(id -u)" -ne 0 ]; then
+          exec sudo "$0" "$@"
+        fi
+        case "$MODE" in
+        ${cases}
+          *)
+            echo "Usage: ${dt.cliName} [status|${lib.concatStringsSep "|" (lib.attrNames dt.targets)}]" >&2
+            exit 1
+            ;;
+        esac
+      ''
+    ) cfg.dynamicTargets;
   };
 }

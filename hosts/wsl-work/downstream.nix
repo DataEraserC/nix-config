@@ -224,5 +224,18 @@ in
     # myvars.networking.services and remote hosts from myvars.networking.endpoints,
     # so moving a gateway port is a one-line change there.
     tunnels = myvars.networking.tunnels.work;
+    dynamicTargets.idols-ai = {
+      virtualAddress = myvars.networking.endpoints.y9000p2025.oray;
+      defaultTarget = "oray";
+      targets = {
+        inherit (myvars.networking.endpoints.y9000p2025)
+          oray
+          easytier
+          tailscale
+          zerotier
+          ;
+      };
+      cliName = "switch-laptop-net";
+    };
   };
 }
