@@ -7338,11 +7338,11 @@
         "treefmt-nix": "treefmt-nix_5"
       },
       "locked": {
-        "lastModified": 1797275076,
-        "narHash": "sha256-gCfSZq0NoQ3ACNc0fiOKzicpoMfZhDA2i38gZKh62L4=",
+        "lastModified": 1797278760,
+        "narHash": "sha256-pwug3t/z/Yl1oAdVRDT53BfJ2C2w5isrs6kSoyepzHE=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "536e98c1e8f92ce7717e133a4cd175cf9b95cffa",
+        "rev": "f52c294fafa51b25322f0bf410d2e576c73cc510",
         "type": "github"
       },
       "original": {
