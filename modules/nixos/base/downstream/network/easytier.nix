@@ -34,6 +34,7 @@
   config,
   lib,
   pkgs,
+  nur-DataEraserC,
   myvars,
   ...
 }:
@@ -41,6 +42,10 @@ let
   cfg = config.modules.easytier;
   hostName = config.networking.hostName;
   et = myvars.networking.easytier;
+  # The NUR package carries a patch that answers `easytier-cli node config` from
+  # `dump_redacted()`. The management RPC portal authenticates by source address
+  # only, so without it every local user reads network_secret over loopback.
+  easytier = nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.easytier-redacted-config;
 in
 {
   options.modules.easytier = {
@@ -49,11 +54,12 @@ in
 
   config = lib.mkIf cfg.enable {
     # make the easytier command usable to users
-    environment.systemPackages = [ pkgs.easytier ];
+    environment.systemPackages = [ easytier ];
 
     # enable the easytier service
     services.easytier = {
       enable = true;
+      package = easytier;
       instances.main = {
         # Network identity and peers come from the agenix secret, so nothing
         # about the virtual network is baked into the store.
