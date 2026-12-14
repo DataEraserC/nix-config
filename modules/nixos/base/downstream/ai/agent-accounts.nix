@@ -54,6 +54,47 @@ let
     # a second app/state declaration.
     codebuddy-acp = codebuddyApp;
 
+    # ByteDance's terminal agent for the Doubao assistant. Login, sessions and
+    # the bundled Chromium profile live under ~/.local/share/doubao_cli
+    # (XDG_DATA_HOME), so one bind mount per account gives each its own login.
+    # CLI-only: the WebMux bindings come from the ACP family in
+    # acp-agent-accounts (one global account plus two multi-instance accounts).
+    doubao-cli = {
+      executable = "doubao";
+      stateDirectoryKey = "doubao";
+      paths = [ ".local/share/doubao_cli" ];
+      persist = [
+        {
+          directory = ".local/share/doubao_cli";
+          mode = "0700";
+        }
+      ];
+    };
+
+    # The official Doubao desktop client is the Windows build under Wine (there
+    # is no Linux native build). Its launcher derives the Wine prefix and the
+    # placed installer from XDG_DATA_HOME (~/.local/share/doubao-desktop), so one
+    # bind mount per account gives each its own prefix and login. GUI-only: one
+    # bare `doubao-desktop` global account plus two multi-instance launchers (the
+    # counts come from the acp-agent-accounts desktop table).
+    doubao-desktop = {
+      executable = "doubao-desktop";
+      paths = [ ".local/share/doubao-desktop" ];
+      persist = [
+        {
+          directory = ".local/share/doubao-desktop";
+          mode = "0700";
+        }
+      ];
+      desktop = {
+        label = "Doubao";
+        icon = "doubao-desktop";
+        # The window class comes from the package's own desktop file
+        # (StartupWMClass=doubao.exe), which is the Wine-hosted Doubao.exe.
+        wmclass = "doubao.exe";
+      };
+    };
+
     # Its launcher exports these paths unconditionally.
     # Freebuff keeps its login, settings, analytics ID and project transcripts
     # below ~/.config/manicode. CLI-only: use `multi-instance freebuff N freebuff`.

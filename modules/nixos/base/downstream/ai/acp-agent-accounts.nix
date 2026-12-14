@@ -59,6 +59,7 @@ let
     qwenwork = 2;
     marvis = 4;
     codearts-agent = 2;
+    doubao-desktop = 2;
   };
 
   # One wrapped account form: `multi-instance <app> <instance> <exe> [args]`.
@@ -515,6 +516,42 @@ let
       resumeExe = "codex";
       resumeArgs = [ "resume" ];
       count = 6;
+    }))
+    # Doubao CLI: ByteDance's terminal agent. `doubao acp serve` is a standard
+    # stdio ACP server and `doubao --resume` reopens the TUI session, so the chat
+    # view discovers and resumes terminal sessions. One global account (the bare
+    # `doubao` direct form) plus two multi-instance accounts: instances 1 and 2
+    # keep their own ~/.local/share/doubao_cli login (log in once per instance
+    # with `multi-instance doubao-cli N doubao login`). `icon` must be a
+    # supported launch-config key and WebMux has no doubao built-in, so use the
+    # terminal icon like the other vendor bridges without one.
+    (lib.mkIf config.modules.doubao-cli.enable (acpAgentFamily {
+      key = "doubao-cli";
+      title = "Doubao ACP";
+      icon = "terminal";
+      processExecutables = [ "doubao" ];
+      app = "doubao-cli";
+      exe = "doubao";
+      acpArgs = [
+        "acp"
+        "serve"
+      ];
+      resumeArgs = [ "--resume" ];
+      count = 2;
+      direct = [
+        {
+          match = [ "doubao" ];
+          acp = [
+            "doubao"
+            "acp"
+            "serve"
+          ];
+          resume = [
+            "doubao"
+            "--resume"
+          ];
+        }
+      ];
     }))
   ];
 in

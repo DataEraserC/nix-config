@@ -382,8 +382,10 @@ in
   # unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
-  # See modules/nixos/base/downstream/ai/{codebuddy-acp,codex-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,traecli,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
+  # See modules/nixos/base/downstream/ai/{codebuddy-acp,codex-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,traecli,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork,doubao-cli}.nix.
   modules.codebuddy-acp.enable = true;
+  # modules.doubao-cli.enable = true; # packaged + focused-tested; enable after the nur-DataEraserC input is bumped to a rev that carries doubao-cli.
+  # modules.doubao-desktop.enable = true; # packaged + focused-tested; enable after the nur-DataEraserC input is bumped to a rev that carries doubao-desktop.
   modules.freebuff.enable = true;
   modules.zcode-acp-native.enable = true;
   # modules.codearts.enable = true;
