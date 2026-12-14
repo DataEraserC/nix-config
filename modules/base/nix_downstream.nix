@@ -3,6 +3,8 @@
 # the preferred order is the CERNET mirror first, then our own and the community
 # caches. The two NUR-cache URLs that modules/base/cache.nix contributes are
 # restated here because a mkForce definition overrides that module's plain one.
+# The same applies to nixpkgs' own `substituters = mkAfter [ "https://cache.nixos.org/" ]`:
+# mkForce discards that definition too, so the official cache must be listed.
 {
   lib,
   nur-xddxdd,
@@ -79,6 +81,11 @@ in
       # optimal node per network line
       # ref: https://help.mirrors.cernet.edu.cn/nix-channels/
       "https://mirrors.cernet.edu.cn/nix-channels/store"
+
+      # Official binary cache. nixpkgs appends it via mkAfter, which the
+      # mkForce below overrides, so it has to be restated explicitly. Keep it
+      # ahead of the mirrors that can serve a narinfo while missing the nar.
+      "https://cache.nixos.org"
 
       # numtide's cache (niks3), which serves the prebuilt packages of the
       # numtide/llm-agents.nix flake input used for the AI agent CLIs.
