@@ -382,7 +382,7 @@ in
   # unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
-  # See modules/nixos/base/downstream/ai/{codebuddy-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,traecli,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
+  # See modules/nixos/base/downstream/ai/{codebuddy-acp,codex-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,traecli,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork}.nix.
   modules.codebuddy-acp.enable = true;
   modules.freebuff.enable = true;
   modules.zcode-acp-native.enable = true;
@@ -410,6 +410,10 @@ in
   modules.box-agent-acp.enable = true;
   modules.mobileclaw.enable = true;
   modules.mobileclaw-acp.enable = true;
+  # Codex ACP adapter, sharing ~/.codex with the Codex CLI from the TUI
+  # profile (preserved, so Codeg's built-in Codex agent and the CLI share one
+  # login).
+  modules.codex-acp.enable = true;
   modules.qwenwork.enable = true;
   # Tencent Marvis: Linux builds ship only through the Kylin/UOS/deepin
   # stores, and nur-DataEraserC repacks the UOS deb. Gate on the attribute so

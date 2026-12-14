@@ -5,7 +5,7 @@
     register = true;
     hasAgents = true;
     allCanonical = true;
-    allHaveAcpArgs = true;
+    agentsWithoutAcpArgs = [ "codex-acp" ];
     codebuddyCount = 9;
     globalCount = 8;
     legacyAliasExcluded = true;

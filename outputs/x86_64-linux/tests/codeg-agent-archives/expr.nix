@@ -43,7 +43,12 @@ in
     inherit (archive) port register;
     hasAgents = agents != [ ];
     allCanonical = lib.all (agent: !(cfg.modules.multi-instance.aliases ? ${agent.app})) agents;
-    allHaveAcpArgs = lib.all (agent: agent.args != [ ]) agents;
+    # codex-acp is the adapter that serves ACP without a flag (stdio is its
+    # only mode). Any other empty argv means a forgotten --acp, which would
+    # launch a TUI in the chat view.
+    agentsWithoutAcpArgs = lib.unique (
+      map (agent: agent.app) (lib.filter (agent: agent.args == [ ]) agents)
+    );
     codebuddyCount = builtins.length (lib.filter (agent: agent.app == "codebuddy-acp") agents);
     globalCount = builtins.length (lib.filter (agent: agent.global) agents);
     legacyAliasExcluded = findAgent "codebuddy" "1" == null;

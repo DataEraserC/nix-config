@@ -110,6 +110,17 @@ let
       ];
     };
 
+    # The Codex ACP adapter and the plain Codex CLI share ~/.codex: auth.json,
+    # config.toml and the thread rollouts. The state key is "codex" for that
+    # reason - `multi-instance codex-acp N codex resume <thread-id>` opens the
+    # session the adapter created in the same account. No persist entry: the
+    # agent hosts already preserve ~/.codex unconditionally, and a second
+    # declaration would only duplicate that mount. CLI-only: no launcher.
+    codex-acp = {
+      stateDirectoryKey = "codex";
+      paths = [ ".codex" ];
+    };
+
     # The desktop IDE of the same vendor (nur-DataEraserC.codearts-agent, a
     # VS Code fork), wired as an app of its own: the default state-directory
     # key keeps its accounts separate from the CLI's `codearts` ones. Its

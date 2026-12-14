@@ -170,6 +170,11 @@ in
     codegAgentArchives = svc "codeg-agent-archives";
   };
 
+  # Codex ACP adapter. This distro runs no TUI agent profile, so the module
+  # brings both halves: the adapter and the `codex` CLI its resume path uses.
+  # ~/.codex is preserved by preservation.nix.
+  modules.codex-acp.enable = true;
+
   # Pi Web browser UI, bound to 0.0.0.0:1115: the web front end of the login
   # user's ~/.pi/agent, with the agenix browser password and gateway keys.
   modules.pi-web.enable = (svc "pi-web").enable;

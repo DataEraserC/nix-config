@@ -71,32 +71,31 @@ let
       exe,
       acpArgs ? [ "--acp" ],
       resumeArgs ? [ "--resume" ],
+      # The resume argv may name another executable: an ACP-only adapter has no
+      # terminal UI, so its resume command is the vendor CLI's. It still runs
+      # in the same instance, because <app> selects the environment.
+      resumeExe ? exe,
       # Optional agent-owned folder-trust executable. WebMux runs it in the
       # session directory inside the same sandbox before the ACP start
       # (agent_pretrust), so the record lands in the instance's own state.
       trustExe ? null,
     }:
     let
-      prefix = [
+      command = executable: [
         "multi-instance"
         app
         (toString instance)
-        exe
+        executable
       ];
     in
     {
-      match = prefix;
-      acp = prefix ++ acpArgs;
-      resume = prefix ++ resumeArgs;
+      match = command exe;
+      acp = command exe ++ acpArgs;
+      resume = command resumeExe ++ resumeArgs;
       launcher = "bwrap";
     }
     // lib.optionalAttrs (trustExe != null) {
-      pretrust = [
-        "multi-instance"
-        app
-        (toString instance)
-        trustExe
-      ];
+      pretrust = command trustExe;
     };
 
   # WebMux renders one title per agent, so every account declared on one agent
@@ -113,6 +112,7 @@ let
       app,
       exe,
       acpArgs ? [ "--acp" ],
+      resumeExe ? exe,
       resumeArgs ? [ "--resume" ],
       count,
       direct ? [ ],
@@ -139,6 +139,7 @@ let
                 app
                 exe
                 acpArgs
+                resumeExe
                 resumeArgs
                 instance
                 trustExe
@@ -156,6 +157,7 @@ let
                 app
                 exe
                 acpArgs
+                resumeExe
                 resumeArgs
                 trustExe
                 ;
@@ -490,6 +492,30 @@ let
         }
       ];
     })
+    # Codex ACP: the adapter serves stdio ACP only (no flag) and has no TUI,
+    # but its sessions are Codex threads, so the terminal side resumes one
+    # with `codex resume <thread-id>` in the same instance. The adapter runs
+    # as node and the resumed TUI as codex; neither process is named
+    # codex-acp, so both names are in the process set. Only the wrapped
+    # accounts are declared: the global account needs no entry here, because
+    # Codeg's built-in Codex agent and WebMux's built-in Codex profile already
+    # launch `codex-acp` from PATH against the plain CLI's ~/.codex. Instances
+    # 1..6 keep their own ~/.codex ("codex" state key, shared with the CLI),
+    # so each needs its own login - `multi-instance codex-acp N codex login`.
+    (lib.mkIf config.modules.codex-acp.enable (acpAgentFamily {
+      key = "codex-acp";
+      title = "Codex ACP";
+      processExecutables = [
+        "node"
+        "codex"
+      ];
+      app = "codex-acp";
+      exe = "codex-acp";
+      acpArgs = [ ];
+      resumeExe = "codex";
+      resumeArgs = [ "resume" ];
+      count = 6;
+    }))
   ];
 in
 {
