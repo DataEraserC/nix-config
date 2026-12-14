@@ -3,15 +3,15 @@
 # file carries the downstream reality (see the review round, 2026-11-23).
 {
   cacheLivesOnDataVolume = true;
-  cachixProxyConfigured = true;
+  cachixProxyConfigured = false;
   cachixUpstream = "https://ryan4yin_cachix_org/";
   caddyVhostExists = true;
   directFallbacks = true;
   lanCacheFirst = false;
   nginxEnabled = true;
-  nixosProxyConfigured = true;
+  nixosProxyConfigured = false;
   nixosUpstream = "https://cache_nixos_org/";
-  numtideProxyConfigured = true;
+  numtideProxyConfigured = false;
   numtideUpstream = "https://cache_numtide_com/";
   upstreamServers = {
     cache_nixos_org = [
@@ -27,6 +27,6 @@
       "ryan4yin.cachix.org:443"
     ];
   };
-  ustcProxyConfigured = true;
+  ustcProxyConfigured = false;
   ustcUpstream = "https://mirrors_ustc_edu_cn/nix-channels/store/";
 }

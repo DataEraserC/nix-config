@@ -15,4 +15,5 @@ lib.genAttrs (builtins.attrNames outputs.nixosConfigurations) (
   in
   builtins.elem officialCache (map (lib.removeSuffix "/") settings.substituters)
   && builtins.elem officialKey settings.trusted-public-keys
+  && !(lib.any (lib.hasPrefix "https://nix-cache.writefor.fun/") settings.substituters)
 )

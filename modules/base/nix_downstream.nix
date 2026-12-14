@@ -1,9 +1,20 @@
-# Downstream substituter additions, kept in a separate file so the upstream
-# modules/base/nix.nix stays byte-identical. Plain list definitions merge with
-# upstream's list, modules/base/cache.nix and nixpkgs' own cache.nixos.org
-# (appended via mkAfter), so only caches not listed there belong here.
-{ ... }:
+# Downstream substituter configuration, kept in a separate file so the upstream
+# modules/base/nix.nix stays byte-identical. The module system can only merge
+# or force whole lists, not remove entries from upstream's list, so force the
+# full substituters list to drop the nix-cache.writefor.fun LAN mirrors that do
+# not exist downstream and restate the contributions of the other modules
+# (chaotic/nyx, cache.nix, upstream's direct fallbacks and nixpkgs' official
+# cache.nixos.org) that mkForce would otherwise discard.
+{
+  lib,
+  nur-xddxdd,
+  nur-DataEraserC,
+  ...
+}:
 let
+  attic = import "${nur-xddxdd}/helpers/meta.nix";
+  cachix = import "${nur-DataEraserC}/helpers/meta.nix";
+
   extra-substituters = [
     "https://catppuccin.cachix.org"
     # "https://nix-gaming.cachix.org"
@@ -54,20 +65,35 @@ let
 
     # "proxmox-nixos:D9RYSWpQQC/msZUWphOY2I5RLH5Dd6yQcaHIuug7dWM="
   ];
+  upstream-fallbacks = [
+    "https://mirrors.ustc.edu.cn/nix-channels/store"
+    "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
+    "https://cache.numtide.com"
+    "https://ryan4yin.cachix.org"
+  ];
 in
 {
-  nix.settings.substituters = [
-    # cache mirror located in China: unified CERNET entry, redirects to the
-    # optimal node per network line
-    # ref: https://help.mirrors.cernet.edu.cn/nix-channels/
-    "https://mirrors.cernet.edu.cn/nix-channels/store"
+  nix.settings.substituters = lib.mkForce (
+    [
+      "https://nyx-cache.chaotic.cx/"
+      attic.atticUrl
+      cachix.cachixUrl
+    ]
+    ++ upstream-fallbacks
+    ++ [
+      # cache mirror located in China: unified CERNET entry, redirects to the
+      # optimal node per network line
+      # ref: https://help.mirrors.cernet.edu.cn/nix-channels/
+      "https://mirrors.cernet.edu.cn/nix-channels/store"
 
-    "https://nykma.cachix.org"
-    "https://linyinfeng.cachix.org"
-    "https://program-learning.cachix.org"
-    "https://ai.cachix.org"
-  ]
-  ++ extra-substituters;
+      "https://nykma.cachix.org"
+      "https://linyinfeng.cachix.org"
+      "https://program-learning.cachix.org"
+      "https://ai.cachix.org"
+    ]
+    ++ extra-substituters
+    ++ [ "https://cache.nixos.org" ]
+  );
 
   nix.settings.trusted-public-keys = [
     "nykma.cachix.org-1:z04hZH9YnR1B2lpLperwiazdkaT5yczgOPa1p/NHqK4="
