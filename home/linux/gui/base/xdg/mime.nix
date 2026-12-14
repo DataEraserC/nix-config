@@ -49,6 +49,8 @@
         "application/x-php" = code;
         "text/plain" = editor;
         "text/x-log" = editor;
+        "text/x-diff" = editor;
+        "text/x-patch" = editor;
         "text/x-makefile" = editor;
         "application/x-wine-extension-ini" = editor;
       };
@@ -90,6 +92,8 @@
         "text/xml" = browser;
         "text/plain" = editor;
         "text/x-log" = editor;
+        "text/x-diff" = editor;
+        "text/x-patch" = editor;
         "application/xml" = browser;
         "application/xhtml+xml" = browser;
         "application/xhtml_xml" = browser;
