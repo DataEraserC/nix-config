@@ -1,16 +1,5 @@
 #!/usr/bin/env bash
 
-# source the work env file (tokens for gh/cachix/yt-dlp/work Claude etc.)
-# It is a synced dotfile under ~/.secrets, not an agenix secret: it changes
-# outside Nix and carries credentials Nix never reads. The dotfiles sync owns
-# the copy; a desktop without it keeps working, just without those values.
-alias_for_work=$HOME/.secrets/alias-for-work.bash
-if [ -f "$alias_for_work" ]; then
-	. "$alias_for_work"
-else
-  echo "No alias file found for work($alias_for_work)" >&2
-fi
-
 # source ntfy topic for the startup notification(best-effort)
 ntfy_topic_file=/etc/agenix/ntfy-topic.env
 if [ -f "$ntfy_topic_file" ]; then
