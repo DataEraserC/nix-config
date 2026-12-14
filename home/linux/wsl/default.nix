@@ -73,7 +73,7 @@
   # verifies that this really is a WSL kernel and that the Windows-side wsl.exe
   # is present, then rebuilds PATH from a fresh WSL shell:
   #
-  #   export PATH=$(/mnt/c/Windows/System32/wsl.exe echo '$PATH')
+  #   export PATH=$(/mnt/c/Windows/System32/wsl.exe printenv PATH)
   #
   # A child process cannot mutate its parent's PATH, so this is exposed as a
   # command in each configured shell instead of a plain executable.

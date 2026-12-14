@@ -8,7 +8,7 @@ end
 if not test -x /mnt/c/Windows/System32/wsl.exe
   return 1
 end
-set -l full (/mnt/c/Windows/System32/wsl.exe echo '$PATH')
+set -l full (/mnt/c/Windows/System32/wsl.exe printenv PATH)
 if test -z "$full"
   return 1
 end

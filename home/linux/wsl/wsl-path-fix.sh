@@ -7,7 +7,7 @@ wsl-path-fix() {
     *) return 1 ;;
   esac
   [ -x /mnt/c/Windows/System32/wsl.exe ] || return 1
-  full="$(/mnt/c/Windows/System32/wsl.exe echo '$PATH')" || return 1
+  full="$(/mnt/c/Windows/System32/wsl.exe printenv PATH)" || return 1
   [ -n "$full" ] || return 1
   export PATH="$full"
 }
