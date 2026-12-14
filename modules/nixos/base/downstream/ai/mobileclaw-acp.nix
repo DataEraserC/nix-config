@@ -26,6 +26,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -51,6 +52,20 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = lib.optional (cfg.package != null) cfg.package;
+
+    # The engine reads its global instructions from
+    # $XDG_CONFIG_HOME/mobileclaw/AGENTS.md. The bridge points XDG_CONFIG_HOME
+    # at its own engine tree, ~/.mobileclaw-acp/engine/config, so the file it
+    # loads is ~/.mobileclaw-acp/engine/config/mobileclaw/AGENTS.md. The
+    # multi-instance sandbox binds the account's .mobileclaw-acp over that tree,
+    # so a file in the real home would not be visible. Deploy the rules
+    # read-only into the shared tree keyed by stateDirectoryKey
+    # ("mobileclaw-acp") instead: every account reads the same file and
+    # discovers /etc/agents/downstream/.
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/mobileclaw-acp/.mobileclaw-acp/engine/config/mobileclaw/AGENTS.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
 
     assertions = [
       {

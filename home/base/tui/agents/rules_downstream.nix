@@ -1,7 +1,7 @@
 { config, ... }:
 let
   # rules.nix projects agents/global-rules.md into codex/pi/dsh/opencode, but not
-  # into CodeBuddy or CodeArts. CodeArts (Huawei's opencode-derived kernel, config
+  # into CodeBuddy, CodeArts or MobileClaw. CodeArts (Huawei's opencode-derived kernel, config
   # root ~/.codeartsdoer) reads its user-level global instructions from
   # ~/.codeartsdoer/AGENTS.md — not OpenCode's ~/.config/opencode/AGENTS.md — so
   # project the same single file there (read-only, like the rest below).
@@ -12,6 +12,12 @@ let
   # checkout. Rules are read-only to the agent (Auto Memory writes memories/).
   # CLI rule files default to alwaysApply: true; the shared multi-instance
   # injection adds the explicit frontmatter for IDE builds.
+  #
+  # MobileClaw's engine reads its global instructions from
+  # $XDG_CONFIG_HOME/mobileclaw/AGENTS.md, which is ~/.config/mobileclaw/AGENTS.md
+  # for the desktop app. A plain run reads this projection; a multi-instance
+  # desktop account does not bind .config/mobileclaw, so it reads the same real
+  # file. No shared-root copy is needed for the desktop.
   #
   # Fork-specific rules are NOT projected here: agents discover them through the
   # one reference paragraph in global-rules.md pointing at /etc/agents/downstream/
@@ -27,4 +33,6 @@ in
     # not AGENTS.md), so the out-of-store symlink cannot write into the checkout.
     ".codeartsdoer/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
   };
+
+  xdg.configFile."mobileclaw/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
 }
