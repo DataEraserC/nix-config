@@ -72,11 +72,6 @@ in
           "tcp://0.0.0.0:11010"
           "--listeners"
           "udp://0.0.0.0:11010"
-          # Try the UDP hole punch before a plain TCP connect to a reachable
-          # listener: the connector sorts candidates by this protocol first and
-          # returns on the first success, so the default "tcp" never punches.
-          "--default-protocol"
-          "udp"
         ];
       };
     };
