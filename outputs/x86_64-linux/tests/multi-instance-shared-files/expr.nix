@@ -9,6 +9,9 @@ let
   rel = "${lib.removePrefix "/etc/" root}/codebuddy/.codebuddy/rules/global-rules.md";
   entry = cfg.environment.etc.${rel} or null;
   rulesText = if entry == null then "" else builtins.readFile entry.source;
+  lobsteraiRel = "${lib.removePrefix "/etc/" root}/lobsterai/.config/LobsterAI/dsh-profile/AGENTS.md";
+  lobsteraiEntry = cfg.environment.etc.${lobsteraiRel} or null;
+  lobsteraiRulesText = if lobsteraiEntry == null then "" else builtins.readFile lobsteraiEntry.source;
   spec = builtins.readFile cfg.modules.multi-instance.specFile;
 in
 {
@@ -22,4 +25,7 @@ in
   notMemoryFile =
     !(cfg.environment.etc ? "${lib.removePrefix "/etc/" root}/codebuddy/.codebuddy/CODEBUDDY.md");
   specHasNoFifthPrefix = !(lib.hasInfix "|+" spec);
+  lobsteraiEntryDeployed = lobsteraiEntry != null;
+  lobsteraiSourceIsGlobalRules =
+    lobsteraiRulesText == builtins.readFile ../../../../agents/global-rules.md;
 }

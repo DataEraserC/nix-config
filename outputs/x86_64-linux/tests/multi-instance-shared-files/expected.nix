@@ -7,4 +7,6 @@
   keyedByStateKey = true;
   notMemoryFile = true;
   specHasNoFifthPrefix = true;
+  lobsteraiEntryDeployed = true;
+  lobsteraiSourceIsGlobalRules = true;
 }
