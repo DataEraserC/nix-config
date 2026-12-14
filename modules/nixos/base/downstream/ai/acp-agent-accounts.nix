@@ -336,15 +336,14 @@ let
     # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
     # from the desktop deb fully headless (one engine per --acp run on
     # loopback behind a per-run token) and speaks ACP over stdio; Martty is
-    # the TUI for the bare/resume paths. Instances 1 and 2 match
-    # `desktopAccounts.mobileclaw` numbering but keep their own state under
-    # the "mobileclaw-acp" stateDirectoryKey (~/.mobileclaw-acp plus the
-    # desktop config dir for the engine's token fallback); the pair mount
-    # (`^mobileclaw:` in the multi-instance spec) follows the same-numbered
-    # desktop instance's login, so `--login` is only needed to override the
-    # account or when the paired GUI instance is logged out. The bridge leads
-    # `processExecutables` for the Agent-tools panel; the engine's node
-    # interpreter stays in the set for terminal→chat process identity.
+    # the TUI for the bare/resume paths. Instances 1 and 2 keep their own
+    # state under the "mobileclaw-acp" stateDirectoryKey (~/.mobileclaw-acp),
+    # independent of the desktop `mobileclaw` accounts. The bridge
+    # authenticates only through its own token store, so
+    # `multi-instance mobileclaw-acp N mobileclaw-acp --login` is required for
+    # each account. The bridge leads `processExecutables` for the Agent-tools
+    # panel; the engine's node interpreter stays in the set for terminal→chat
+    # process identity.
     (acpAgentFamily {
       key = "mobileclaw-acp";
       title = "MobileClaw ACP";

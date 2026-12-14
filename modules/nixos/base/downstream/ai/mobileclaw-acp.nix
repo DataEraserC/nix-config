@@ -13,11 +13,11 @@
 #   ~/.mobileclaw-acp/engine/{data,config,state,cache}  engine XDG tree
 #   ~/.mobileclaw-acp/engine.json                       MOBILECLAW_CONFIG_PATH
 #   ~/.mobileclaw-acp/bridge/token.json                 QR-login credential
-# The desktop client's ~/.config/com.cmss.mobileclaw-desktop/config.json is
-# reused read-only when it holds a login; `--login` (QR) writes the bridge's
-# own token store instead of touching the desktop state.
+# The bridge authenticates only through this token store (or
+# MOBILECLAW_ACP_TOKEN) and never reads the desktop client's state; `--login`
+# (QR) is the only sign-in path and writes the store.
 # modules.agent-accounts gives each `multi-instance mobileclaw-acp N mobileclaw-acp` account
-# its own copy of both (stateDirectoryKey "mobileclaw-acp", separate from the
+# its own copy of that tree (stateDirectoryKey "mobileclaw-acp", separate from the
 # desktop mobileclaw accounts).
 #
 # Check

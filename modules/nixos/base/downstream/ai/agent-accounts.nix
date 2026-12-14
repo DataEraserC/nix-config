@@ -590,30 +590,17 @@ let
       ];
     };
 
-    # The MobileClaw ACP bridge keeps the engine's whole XDG tree plus its
-    # own engine.json and login token store under ~/.mobileclaw-acp (see
+    # The MobileClaw ACP bridge keeps the engine's whole XDG tree, its own
+    # engine.json and its login token store under ~/.mobileclaw-acp (see
     # modules.mobileclaw-acp). A separate stateDirectoryKey keeps ACP accounts
-    # independent from the desktop `mobileclaw` accounts, and the `pair`
-    # entry reads the desktop login instead of holding one: instance N of the
-    # bridge read-only mounts instance N's ~/.config/com.cmss.mobileclaw-desktop
-    # (config, device id, auth token), where the bridge's own fallback — and
-    # the engine's DesktopConfig read — pick the desktop token up and follow
-    # the desktop client's refreshes. Log in inside `multi-instance mobileclaw
-    # N mobileclaw` (the GUI), then `multi-instance mobileclaw-acp N mobileclaw-acp` is signed in; a
-    # bridge `--login` in the same account still wins over the paired desktop
-    # token because the bridge's own store ranks first. The desktop-config
-    # path is deliberately absent from `paths`: the pair owns it, read-only,
-    # and the desktop app's own persist covers the plain-run state. CLI-only:
-    # no launcher entry.
+    # independent from the desktop `mobileclaw` accounts: the bridge owns its
+    # login in ~/.mobileclaw-acp/bridge/token.json (or MOBILECLAW_ACP_TOKEN)
+    # and never reads the desktop client's state, so
+    # `multi-instance mobileclaw-acp N mobileclaw-acp --login` is the only
+    # sign-in path. CLI-only: no launcher entry.
     mobileclaw-acp = {
       stateDirectoryKey = "mobileclaw-acp";
       paths = [ ".mobileclaw-acp" ];
-      pair = [
-        {
-          stateKey = "mobileclaw";
-          path = ".config/com.cmss.mobileclaw-desktop";
-        }
-      ];
       persist = [
         {
           directory = ".mobileclaw-acp";
