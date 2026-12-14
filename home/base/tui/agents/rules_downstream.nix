@@ -1,8 +1,10 @@
 { config, ... }:
 let
-  # rules.nix projects agents/global-rules.md into codex/pi/dsh/opencode, but not
-  # into CodeBuddy, CodeArts or MobileClaw. CodeArts (Huawei's opencode-derived kernel, config
-  # root ~/.codeartsdoer) reads its user-level global instructions from
+  # rules.nix projects agents/global-rules.md into Codex, Pi, dsh and OpenCode.
+  # TRAE CLI also reads ~/.trae/AGENTS.md, so project the same single file there.
+  # CodeBuddy, CodeArts and MobileClaw need their own targets. CodeArts
+  # (Huawei's opencode-derived kernel, config root ~/.codeartsdoer) reads its
+  # user-level global instructions from
   # ~/.codeartsdoer/AGENTS.md — not OpenCode's ~/.config/opencode/AGENTS.md — so
   # project the same single file there (read-only, like the rest below).
   # CodeBuddy auto-loads user-level rules from ~/.codebuddy/rules/
@@ -28,6 +30,7 @@ let
 in
 {
   home.file = {
+    ".trae/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
     ".codebuddy/rules/global-rules.md".source = config.lib.file.mkOutOfStoreSymlink rules;
     # CodeArts global instructions; stays read-only (Auto Memory writes memory/,
     # not AGENTS.md), so the out-of-store symlink cannot write into the checkout.

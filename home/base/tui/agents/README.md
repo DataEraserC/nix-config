@@ -9,7 +9,8 @@ Markdown with no Nix dependency; this module only wires it into place.
 
 ## Files
 
-- `rules.nix`: links the global rules to every agent's config location.
+- `rules.nix` and `rules_downstream.nix`: link the global rules to each agent's config location;
+  downstream-only targets stay in `rules_downstream.nix`.
 - `skills.nix`: links the global skills into `~/.agents/skills/<name>`, from pinned flake inputs and
   from `agents/skills/`; the inventory is
   [agents/skills/README.md](../../../../agents/skills/README.md).
@@ -31,6 +32,9 @@ Markdown with no Nix dependency; this module only wires it into place.
 | Pi         | `~/.pi/agent/AGENTS.md`        |
 | Cross-tool | `~/.agents/AGENTS.md`          |
 | dsh        | `~/.dsh/AGENTS.md`             |
+
+`rules_downstream.nix` adds downstream-specific targets, including TRAE CLI at
+`~/.trae/AGENTS.md`.
 
 dsh reads both `~/.dsh/AGENTS.md` (`$DSH_HOME`) and, from `0.2.1-alpha.2` on, `~/.agents/AGENTS.md`
 (`$DSH_AGENTS_HOME`); identical content renders once.
