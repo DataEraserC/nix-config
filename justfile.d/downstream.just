@@ -48,6 +48,24 @@ droid mode="default":
 
 ############################################################################
 #
+#  nur-packages input sync
+#
+############################################################################
+
+# Copy this flake's pinned input revisions (whatever `inputs.nur-DataEraserC`
+# follows) into the nur-packages checkout, so the binary cache that repository's
+# CI builds matches what this flake evaluates. Run it after bumping nixpkgs,
+# then commit and push nur-packages. The reverse half lives in
+# tools/nix-config-follows.txt there: its nightly update skips these inputs.
+[linux]
+[group('nix')]
+nur-sync dir="~/Documents/code/nur-packages":
+  #!/usr/bin/env nu
+  let nur = ("{{dir}}" | path expand)
+  python3 $"($nur)/tools/update-flake-inputs.py" --sync-only --from "{{justfile_directory()}}/flake.lock"
+
+############################################################################
+#
 #  Nix build memory guard
 #
 ############################################################################
