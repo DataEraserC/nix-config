@@ -1,6 +1,6 @@
 # =============================================================================
 #
-# `bluetooth on|off|toggle|status`: switch the Windows 11 Bluetooth radio from
+# `win-bluetooth on|off|toggle|status`: switch the Windows 11 Bluetooth radio from
 # this WSL distro through PowerShell 5.1 + the WinRT Radio API. This is the
 # same toggle as the Quick Settings button; it never disables the adapter.
 #
@@ -48,7 +48,7 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [
       (pkgs.writeShellApplication {
-        name = "bluetooth";
+        name = "win-bluetooth";
         text = builtins.readFile script;
       })
     ];

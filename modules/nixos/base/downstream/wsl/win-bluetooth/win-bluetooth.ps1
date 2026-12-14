@@ -1,7 +1,7 @@
 # Toggle the Windows 11 Bluetooth radio (the Quick Settings switch) through
 # the WinRT Radio API. This does not disable the Bluetooth adapter.
 #
-# Invoked by the `bluetooth` wrapper as:
+# Invoked by the `win-bluetooth` wrapper as:
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File win-bluetooth.ps1 <action>
 
 param(
