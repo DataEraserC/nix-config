@@ -24,6 +24,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -38,5 +39,15 @@ in
     environment.systemPackages = [
       nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.lobsterai-dsh-wrapper
     ];
+
+    # The multi-instance sandbox binds an instance directory over
+    # ~/.config/LobsterAI, hiding the Home Manager projection of the global
+    # rules. Inject the same rules read-only into the shared tree keyed by
+    # stateDirectoryKey ("lobsterai"), so every account reads them and
+    # discovers /etc/agents/downstream/.
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/lobsterai/.config/LobsterAI/dsh-profile/AGENTS.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
   };
 }

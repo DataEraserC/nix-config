@@ -36,6 +36,11 @@ in
     # not AGENTS.md), so the out-of-store symlink cannot write into the checkout.
     ".codeartsdoer/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
     ".copilot/copilot-instructions.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+    # LobsterAI embeds dsh with a private DSH_HOME (~/.config/LobsterAI/dsh-profile)
+    # and DSH_AGENTS_HOME (~/.config/LobsterAI/dsh-profile/agents-home), so the
+    # shared ~/.dsh and ~/.agents projections are not read. Project the rules
+    # into its DSH_HOME instead; both scopes are deduplicated if present.
+    ".config/LobsterAI/dsh-profile/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
   };
 
   xdg.configFile = {
