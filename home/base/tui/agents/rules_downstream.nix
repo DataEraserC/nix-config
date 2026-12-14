@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, mylib, ... }:
 let
   # rules.nix projects agents/global-rules.md into Codex, Pi, dsh and OpenCode.
   # TRAE CLI also reads ~/.trae/AGENTS.md, so project the same single file there.
@@ -35,7 +35,18 @@ in
     # CodeArts global instructions; stays read-only (Auto Memory writes memory/,
     # not AGENTS.md), so the out-of-store symlink cannot write into the checkout.
     ".codeartsdoer/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+    ".copilot/copilot-instructions.md".source = config.lib.file.mkOutOfStoreSymlink rules;
   };
 
-  xdg.configFile."mobileclaw/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+  xdg.configFile = {
+    "mobileclaw/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+    # VS Code Copilot user-level instructions require `applyTo: "**"` frontmatter
+    # to apply globally across all workspaces.
+    "Code/User/prompts/global-rules.instructions.md".text = ''
+      ---
+      applyTo: "**"
+      ---
+    ''
+    + builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+  };
 }
