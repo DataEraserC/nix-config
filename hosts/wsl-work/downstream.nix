@@ -41,6 +41,9 @@ in
   # Best-effort ntfy push CLI for agents (moved from the home TUI profile).
   modules.notify-me.enable = true;
 
+  # Azure CLI (`az`) for Azure DevOps access from the shell.
+  modules.azure-cli.enable = true;
+
   # Office document toolchain for AI agents (shared
   # modules/nixos/base/downstream/ai/office-tools.nix): headless LibreOffice +
   # poppler + one python env (openpyxl/python-docx/python-pptx/pandas/...) and
