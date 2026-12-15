@@ -9809,11 +9809,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797337338,
-        "narHash": "sha256-yUuO875uLaroQ2W7DeTtb3xLtUupZKjsxIODBbvlDg8=",
+        "lastModified": 1797340746,
+        "narHash": "sha256-CGGVWPcVh0Ohln3fLkK0NPXWDJRRZCN2PoErCIZMPtE=",
         "owner": "desktop-tools-which-may-be-useful",
         "repo": "webmux",
-        "rev": "3f296482222393f02c0c3a3857f4a96f360d035e",
+        "rev": "268093ca40ab14e7545b66b2139866fba030cd02",
         "type": "github"
       },
       "original": {
