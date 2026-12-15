@@ -373,7 +373,14 @@ let
     })
     # CodeArts ACP: the acp-enabled CLI overlay (nur-DataEraserC
     # codearts-acp) runs the TUI, and the same binary serves `acp` with the
-    # launcher's QP command blacklist patched out. Both forms share
+    # launcher's QP command blacklist patched out. Chats start through
+    # codearts-acp-proxy instead of the vendor CLI: each ACP process gets a
+    # private kernel data directory (the vendor stores bash mode, permission
+    # rules and the sandbox network policy once per account, so concurrent
+    # chats shared them), and it adds the sandbox/permission config options
+    # and slash commands ACP does not surface. The proxy execs into the vendor
+    # CLI for every argv that is not `acp`, so the terminal side is unchanged.
+    # Both forms share
     # ~/.codeartsdoer, so a login made in the TUI (portal flow, or the
     # CODEARTS_CLI_AK/SK environment variables) authorizes the chat side too -
     # the ACP auth gate runs before initialize, so log in through the TUI once
@@ -395,12 +402,16 @@ let
       title = "CodeArts ACP";
       # The kernel is one process through two exec'd bash scripts (bin/codearts
       # -> libexec/codearts/codearts -> libexec/codearts/bin/codearts), so the
-      # name webmux must match is the vendor ELF's basename "codearts", not the
-      # "codearts-acp" command name; WM-ACP-05 needs exactly one matching direct
-      # child of the launcher's bwrap for the terminal->chat switch.
-      processExecutables = [ "codearts" ];
+      # terminal name webmux must match is the vendor ELF's basename "codearts",
+      # not the "codearts-acp" command name. A chat keeps the proxy as its
+      # direct child (the kernel is then a grandchild), which is why the proxy
+      # leads the set; WM-ACP-05 needs exactly one match per path.
+      processExecutables = [
+        "codearts-acp-proxy"
+        "codearts"
+      ];
       app = "codearts-acp";
-      exe = "codearts-acp";
+      exe = "codearts-acp-proxy";
       count = 2;
       acpArgs = [ "acp" ];
       resumeArgs = [ "--session" ];
@@ -410,11 +421,11 @@ let
         {
           match = [ "codearts-acp" ];
           acp = [
-            "codearts-acp"
+            "codearts-acp-proxy"
             "acp"
           ];
           resume = [
-            "codearts-acp"
+            "codearts-acp-proxy"
             "--session"
           ];
           pretrust = [ "codearts-trust" ];

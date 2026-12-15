@@ -32,6 +32,9 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [
       nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.codearts-acp
+      # Chat start: per-session kernel settings plus the sandbox/permission
+      # options ACP does not expose (see the webmux agent binding below).
+      nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.codearts-acp-proxy
     ];
 
     # The multi-instance sandbox binds an empty instance directory over
