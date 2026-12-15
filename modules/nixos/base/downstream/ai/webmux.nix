@@ -70,9 +70,10 @@
 # sudo, write /tmp, use /dev, ...), so ProtectHome / PrivateTmp / NoNewPrivileges
 # cannot be enabled without breaking what the service is for.
 #
-# `Restart` restarts end every running session (upstream behaviour: sessions and
-# scrollback live in memory), so a redeploy or `systemctl restart webmux` drops
-# whatever an agent was doing - finish or detach it first.
+# Ordinary PTY sessions live in the Sidecar PTY daemon, which keeps them for
+# reattach across a server restart. systemd must signal only the main process
+# (`KillMode=process`, as in the upstream unit): the default control-group mode
+# also kills Sidecar and drops every terminal.
 #
 # Check service status
 #   systemctl status webmux
@@ -467,6 +468,10 @@ in
         );
         Restart = "on-failure";
         RestartSec = 5;
+        # Stop/restart only the server; Sidecar PTY sessions stay alive in the
+        # cgroup for the next server to reattach.
+        KillMode = "process";
+        TimeoutStopSec = "15s";
       }
       // lib.optionalAttrs useStateDirectory {
         StateDirectory = [ (builtins.baseNameOf stateDir) ];
