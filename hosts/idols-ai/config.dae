@@ -306,12 +306,32 @@ group {
 #        policy: min_moving_avg
 #    }
 
+    jp {
+        # Generic Japan pool: any service that must exit in-country, plus
+        # `cmd_jp` probes. The AI groups below keep their own copy on purpose:
+        # one of them may need a different region later, and moving it must
+        # not silently move this pool or the other group.
+        filter: name(keyword: '日本')
+        policy: min_moving_avg
+    }
+
     gemini_jp {
         # Japan-only pool for AI Studio/Gemini: keep every Gemini exit in-country
         # so the exit IP matches the account's registered region. Eligibility is
         # gated on the latter, so a same-country exit is the point.
         filter: name(keyword: '日本')
         tcp_check_url: 'http://www.gstatic.com/generate_204'
+        policy: min_moving_avg
+    }
+
+    openai_jp {
+        # OpenAI refuses exits in unsupported regions with
+        # unsupported_country_region_territory. proxy's min_moving_avg held a
+        # Hong Kong exit (2026-12-15), which is on that list, so the Codex
+        # OAuth authorize page returned that error instead of the consent
+        # screen. Japan only: the closest supported region from here. Change
+        # the keyword to move the pool (美西, 新加坡, ...).
+        filter: name(keyword: '日本')
         policy: min_moving_avg
     }
 
@@ -442,6 +462,9 @@ routing {
     pname(cmd_mojie) -> mojie
     pname(cmd_free) -> free
     pname(cmd_sg) -> sg
+    pname(cmd_openai_jp) -> openai_jp
+    pname(cmd_gemini_jp) -> gemini_jp
+    pname(cmd_jp) -> jp
 
     # Put it in the front to prevent broadcast, multicast and other packets that should be sent to the LAN from being
     # forwarded by the proxy.
@@ -539,10 +562,10 @@ routing {
     domain(geosite:docker) -> proxy-avoid-rate-limits
 
     ### OpenAI
-    domain(geosite:openai) -> proxy
-    domain(regex:'.+\.openai$') -> proxy
-    #domain(geosite:openai) -> sg
-    #domain(regex:'.+\.openai$') -> sg
+    # The exit region decides whether OpenAI serves the request at all, so these
+    # go to the Japan pool instead of proxy (see the openai_jp group).
+    domain(geosite:openai) -> openai_jp
+    domain(suffix: openai.com, suffix: chatgpt.com, suffix: oaistatic.com, suffix: oaiusercontent.com) -> openai_jp
 
     ### Gemini
     domain(suffix: gemini.google.com, suffix: bard.google.com, suffix: ai.google.dev) -> gemini_jp
