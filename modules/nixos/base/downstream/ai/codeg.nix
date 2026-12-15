@@ -132,10 +132,14 @@ in
 
     package = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
-      default = nur-DataEraserC.packages.${system}.codeg-server or null;
+      default =
+        nur-DataEraserC.packages.${system}.codeg-server-nightly
+        or nur-DataEraserC.packages.${system}.codeg-server
+        or null;
       description = ''
-        Package providing `codeg-server`. Defaults to the build from the
-        DataEraserC NUR.
+        Package providing `codeg-server`. Prefers `codeg-server-nightly` from
+        the DataEraserC NUR when present (temporary: backend from main + release
+        web), else the released `codeg-server`.
       '';
     };
 
