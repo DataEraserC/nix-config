@@ -251,6 +251,13 @@ in
         "Templates"
 
         ".gnome"
+        # GNOME Remote Desktop user-session TLS certificate/key. Activation
+        # generates it when missing; keeping it here preserves the certificate
+        # fingerprint across reboots of the ephemeral home.
+        {
+          directory = ".local/share/gnome-remote-desktop";
+          mode = "0700";
+        }
         # rclone configuration and credentials
         ".config/rclone"
 

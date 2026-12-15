@@ -94,6 +94,11 @@ in
       # "negotiate-port" = true; # 目前不知道为什么不起效
       enable = true;
       view-only = false;
+      # GNOME Settings writes these two keys and generates the files when
+      # Desktop Sharing is toggled on; set them here so the user daemon can
+      # start before Settings has ever been opened.
+      tls-cert = "${config.home.homeDirectory}/.local/share/gnome-remote-desktop/certificates/rdp-tls.crt";
+      tls-key = "${config.home.homeDirectory}/.local/share/gnome-remote-desktop/certificates/rdp-tls.key";
     };
 
     # settings."org/gnome/desktop/remote-desktop/rdp/headless" = {
@@ -167,5 +172,27 @@ in
       command = "missioncenter";
       binding = "<Ctrl><Shift>Escape";
     };
+  };
+
+  # GNOME Settings creates the RDP TLS certificate in the same step that
+  # enables the user daemon. Generate it ahead of time for the ephemeral home,
+  # and keep the key private (the Settings-generated key is 0644).
+  home.activation.gnomeRemoteDesktopTls = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    cert_dir="$HOME/.local/share/gnome-remote-desktop/certificates"
+    if [ ! -s "$cert_dir/rdp-tls.crt" ] || [ ! -s "$cert_dir/rdp-tls.key" ]; then
+      run mkdir -p "$cert_dir"
+      run ${pkgs.openssl}/bin/openssl genrsa -traditional -out "$cert_dir/rdp-tls.key" 4096
+      run ${pkgs.openssl}/bin/openssl req -new -x509 -key "$cert_dir/rdp-tls.key" -out "$cert_dir/rdp-tls.crt" -days 3650 -subj "/CN=GNOME/C=US" -sha384
+      run chmod 700 "$cert_dir"
+    fi
+    run chmod 600 "$cert_dir/rdp-tls.key"
+  '';
+
+  # GNOME Settings enables the packaged user unit when Desktop Sharing is
+  # toggled on. The enable symlink lives in the ephemeral home, so create it
+  # here to start the user daemon with the GNOME session after every boot.
+  xdg.configFile."systemd/user/gnome-session.target.wants/gnome-remote-desktop.service" = {
+    source = "${pkgs.gnome-remote-desktop}/share/systemd/user/gnome-remote-desktop.service";
+    force = true;
   };
 }
