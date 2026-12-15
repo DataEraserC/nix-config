@@ -3,6 +3,13 @@
 This file holds rules specific to the DataEraserC fork that do not exist upstream in
 ryan4yin/nix-config; keeping them separate minimizes merge conflicts when syncing from upstream.
 
+## Deploy target: `gnome-wayland`, not `niri`
+
+The desktop in use runs `ai-gnome-wayland`. Deploy it with `just gnome-wayland`, and treat the
+upstream rule "NixOS desktops are `<hostname>-niri` (`just niri`)" as not applying downstream:
+`just niri` deploys `ai-niri`, a secondary variant that has seen no real use here. `just local`
+resolves to `.#ai`, which does not exist.
+
 ## AI contribution disclosure
 
 Upstream [AI Disclosure](./AGENTS.md#ai-disclosure) and the Nixpkgs Automation/AI policy it cites
@@ -16,12 +23,11 @@ rather than being a formatting preference.
 
 ## evalTests memory guard
 
-`just test` evaluates every host on every supported system in one nix process;
-on the idols-ai desktop this OOM-killed the machine once (2026-11-30). The
-downstream `test` recipe therefore refuses to run unless `/proc/meminfo`
-reports at least 16 GiB MemAvailable (measured, not total). Lower the bar for
-one run with `EVAL_TESTS_MIN_GB=n just test`; use `just build-host
-ai-gnome-wayland` (one host) as the light validation while a machine is under
+`just test` evaluates every host on every supported system in one nix process; on the idols-ai
+desktop this OOM-killed the machine once (2026-11-30). The downstream `test` recipe therefore
+refuses to run unless `/proc/meminfo` reports at least 16 GiB MemAvailable (measured, not total).
+Lower the bar for one run with `EVAL_TESTS_MIN_GB=n just test`; use
+`just build-host ai-gnome-wayland` (one host) as the light validation while a machine is under
 memory pressure.
 
 ## Concurrent edits: prefer worktrees
@@ -34,8 +40,8 @@ the main working tree directly is acceptable only when no concurrent modificatio
 
 History rewriting stays inside the worktree too: never run bare `git reset HEAD~1`, `git rebase`, or
 `commit --amend` against the shared main checkout — the tip it names may be another session's commit
-that just landed. Undo your own landed commit with `git revert` instead, and look at `git log
---oneline -3` before committing so you know whose commit the tip is.
+that just landed. Undo your own landed commit with `git revert` instead, and look at
+`git log --oneline -3` before committing so you know whose commit the tip is.
 
 ## Maintained hosts and deploy recipes
 
@@ -144,13 +150,12 @@ it.
 
 ## 不要在 Nix 字符串里内嵌长代码
 
-heredoc 写脚本依赖 Nix 缩进串的公共缩进剥离，代码稍长就踩缩进与语法渲染坑。下游模块里把
-长 bash/python/perl/JS 拆成模块旁的独立脚本文件，插值改传参：构建期占位符（`@var@`）用
+heredoc 写脚本依赖 Nix 缩进串的公共缩进剥离，代码稍长就踩缩进与语法渲染坑。下游模块里把长 bash/python/perl/JS 拆成模块旁的独立脚本文件，插值改传参：构建期占位符（`@var@`）用
 `pkgs.replaceVars` 显式替换（`pkgs.substituteAll` 已被 nixpkgs 移除）或 builder 内
-`substituteInPlace --replace-fail`，运行期参数走 argv。短一行赋值（如 `preBackupCommand`）
-豁免。只改下游新增的文件——上游模块（ryan4yin 作者的提交，如 mihomo 的 config.js 注入）
-不顺手重构，避免合并冲突。实例：dsh 的 `qq-bridge.sh`（replaceVars 传 store 路径）；
-反例里已经外置的 `notify-me.sh`/`power-event-notify.sh`/`multi-instance.sh` 是目标形态。
+`substituteInPlace --replace-fail`，运行期参数走 argv。短一行赋值（如
+`preBackupCommand`）豁免。只改下游新增的文件——上游模块（ryan4yin 作者的提交，如 mihomo 的 config.js 注入）不顺手重构，避免合并冲突。实例：dsh 的
+`qq-bridge.sh`（replaceVars 传 store 路径）；反例里已经外置的
+`notify-me.sh`/`power-event-notify.sh`/`multi-instance.sh` 是目标形态。
 
 ## WebMux / CodeBuddy ACP 下游升级闸门
 
