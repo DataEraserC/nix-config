@@ -1206,17 +1206,27 @@ rec {
       )
   ) homepage.hosts;
 
+  # Virtual addresses, merged into `endpoints` under their own network key. One
+  # sits on no interface and no route: on `work`, modules.port-forwarding DNATs
+  # the laptop's `vip` to whichever overlay target `switch-laptop-net` selects,
+  # so the real overlay IPs stay reachable as themselves. TEST-NET-1 (RFC 5737),
+  # so a missing DNAT rule blackholes instead of escaping to the Internet.
+  virtualAddrs.y9000p2025.vip = "192.0.2.150";
+
   # endpoints.<device>.<network> - the overlay ip of every device on every
   # network it joined, `devices` flattened for consumers that only need an
-  # address (tunnel targets, chainUpstream, ...).
-  endpoints = lib.mapAttrs (_: dev: lib.mapAttrs (_: addr: addr.ip) dev.addrs) devices;
+  # address (tunnel targets, chainUpstream, ...), plus `virtualAddrs`.
+  endpoints = lib.mapAttrs (
+    name: dev: lib.mapAttrs (_: addr: addr.ip) dev.addrs // (virtualAddrs.${name} or { })
+  ) devices;
 
   # ==========================================================================
   # tunnels.work - the port-forward table applied on `work` (wsl-work) by
-  # modules.port-forwarding. Remote hosts come from `endpoints` and remote
-  # ports from `services`, so moving a gateway port stays a one-line edit in
-  # the registry; local ports are `work`'s own addressing (3xxxx = forwarded
-  # from the laptop, 4xxxx = from infiniti) and belong to this table.
+  # modules.port-forwarding. Remote hosts are the laptop's virtual address or
+  # `endpoints` (infiniti), and remote ports come from `services`, so moving a
+  # gateway port stays a one-line edit in the registry; local ports are `work`'s
+  # own addressing (3xxxx = forwarded from the laptop, 4xxxx = from infiniti)
+  # and belong to this table.
   # The homepage module on the forwarding host also reads this table to render
   # local forward links (`forwardPort`); remote ports still come from `services`.
   # ==========================================================================
@@ -1233,10 +1243,11 @@ rec {
           ;
         localPort = base + remotePort;
       };
-      # Every entry targets the laptop (idols-ai), so fix host and base here.
-      # Targets ride the Oray pgy overlay, not the easytier P2P mesh: busy
-      # P2P traffic on easytier made these forwards drop.
-      laptop = mk 30000 endpoints.y9000p2025.oray;
+      # Every laptop entry targets the virtual address, so host and base are
+      # fixed here and the overlay is `switch-laptop-net`'s choice. Its default
+      # is Oray pgy, not the easytier P2P mesh: busy P2P traffic on easytier made
+      # these forwards drop.
+      laptop = mk 30000 endpoints.y9000p2025.vip;
       infiniti = mk 40000 endpoints.infiniti.easytier;
       # Registry lookup by host key; `field` is a dotted path into the
       # service row, e.g. `regAi "new-api" "port"` or `regAi "acb" "ports.console"`.

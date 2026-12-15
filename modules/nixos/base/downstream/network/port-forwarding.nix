@@ -153,7 +153,12 @@ in
           options = {
             virtualAddress = lib.mkOption {
               type = lib.types.str;
-              description = "Target IPv4 address used by tunnel remoteHost rules";
+              description = ''
+                Dedicated virtual IPv4 address the forwards dial. The output
+                DNAT rewrites it to the selected target, so it must be an
+                address no interface or target uses, or the rewrite hijacks a
+                real one.
+              '';
             };
             defaultTarget = lib.mkOption {
               type = lib.types.str;
@@ -201,6 +206,12 @@ in
           || lib.all (tunnel: !unsupportedByNftables tunnel.remoteHost) cfg.tunnels;
         message = "modules.port-forwarding: the nftables ruleset is an IPv4 table (`table ip nat`), so `tunnels.*.remoteHost` cannot be an IPv6 address or a malformed IPv4 literal; nft rejects the whole ruleset. Use the socat implementation to forward to IPv6.";
       }
+      {
+        assertion = lib.all (dt: lib.all (ip: ip != dt.virtualAddress) (lib.attrValues dt.targets)) (
+          lib.attrValues cfg.dynamicTargets
+        );
+        message = "modules.port-forwarding: `dynamicTargets.*.virtualAddress` must not be one of its own target IPs; switching would hijack that real address instead of redirecting a dedicated virtual one.";
+      }
     ];
 
     # A hostname is resolved once when the kernel ruleset loads, so a DNS change
@@ -240,16 +251,13 @@ in
           name: dt:
           let
             defaultIp = dt.targets.${dt.defaultTarget};
-            dnatRule = lib.optionalString (defaultIp != dt.virtualAddress) ''
-              ip daddr ${dt.virtualAddress} dnat to ${defaultIp}
-            '';
           in
           lib.nameValuePair "port-forward-dt-${name}" {
             family = "ip";
             content = ''
               chain output {
                 type nat hook output priority -100; policy accept;
-                ${dnatRule}
+                ip daddr ${dt.virtualAddress} dnat to ${defaultIp}
               }
             '';
           }
@@ -263,22 +271,13 @@ in
         tableName = "port-forward-dt-${name}";
         stateFile = "/run/${tableName}.mode";
         cases = lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (
-            mode: ip:
-            let
-              applyCmd =
-                if ip == dt.virtualAddress then
-                  ""
-                else
-                  "\n  ${pkgs.nftables}/bin/nft add rule ip ${tableName} output ip daddr ${dt.virtualAddress} dnat to ${ip}";
-            in
-            ''
-              ${mode})
-                ${pkgs.nftables}/bin/nft flush chain ip ${tableName} output${applyCmd}
-                printf '%s\n' ${lib.escapeShellArg mode} > ${stateFile}
-                echo "Switched ${name} -> ${mode} (${ip})"
-                ;;''
-          ) dt.targets
+          lib.mapAttrsToList (mode: ip: ''
+            ${mode})
+              ${pkgs.nftables}/bin/nft flush chain ip ${tableName} output
+              ${pkgs.nftables}/bin/nft add rule ip ${tableName} output ip daddr ${dt.virtualAddress} dnat to ${ip}
+              printf '%s\n' ${lib.escapeShellArg mode} > ${stateFile}
+              echo "Switched ${name} -> ${mode} (${ip})"
+              ;;'') dt.targets
         );
         pingChecks = lib.concatStringsSep "\n" (
           lib.mapAttrsToList (mode: ip: ''

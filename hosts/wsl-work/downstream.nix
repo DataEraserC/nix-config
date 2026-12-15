@@ -228,7 +228,10 @@ in
     # so moving a gateway port is a one-line change there.
     tunnels = myvars.networking.tunnels.work;
     dynamicTargets.idols-ai = {
-      virtualAddress = myvars.networking.endpoints.y9000p2025.oray;
+      # The forwards dial a virtual address that is on no interface; the CLI
+      # DNATs it to one of the overlay IPs below, which stay reachable as
+      # themselves.
+      virtualAddress = myvars.networking.endpoints.y9000p2025.vip;
       defaultTarget = "oray";
       targets = {
         inherit (myvars.networking.endpoints.y9000p2025)
