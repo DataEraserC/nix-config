@@ -310,8 +310,10 @@ group {
         # Generic Japan pool: any service that must exit in-country, plus
         # `cmd_jp` probes. The AI groups below keep their own copy on purpose:
         # one of them may need a different region later, and moving it must
-        # not silently move this pool or the other group.
+        # not silently move this pool or the other group. Node tags vary:
+        # DMIT's Tokyo lines say DMITJP instead of 日本.
         filter: name(keyword: '日本')
+        filter: name(keyword: 'DMITJP')
         policy: min_moving_avg
     }
 
@@ -320,6 +322,7 @@ group {
         # so the exit IP matches the account's registered region. Eligibility is
         # gated on the latter, so a same-country exit is the point.
         filter: name(keyword: '日本')
+        filter: name(keyword: 'DMITJP')
         tcp_check_url: 'http://www.gstatic.com/generate_204'
         policy: min_moving_avg
     }
@@ -332,6 +335,7 @@ group {
         # screen. Japan only: the closest supported region from here. Change
         # the keyword to move the pool (美西, 新加坡, ...).
         filter: name(keyword: '日本')
+        filter: name(keyword: 'DMITJP')
         policy: min_moving_avg
     }
 
@@ -427,8 +431,12 @@ group {
     }
 
     usa {
-        filter: name(keyword: 'USA')
-        filter: name(keyword: '美国')
+        # Every US naming style the subscriptions use. `name(keyword: 'USA')`
+        # matched 0 nodes and '美国' only 10 of the 50 present: the rest are
+        # named 美西/美东/洛杉矶/圣何塞/堪萨斯/盐湖城, and DMIT's Los Angeles and
+        # San Jose lines carry LAC/SJ tags instead of a country word (dae log
+        # 2026-12-15).
+        filter: name(regex: 'USA|美[国西东中]|洛杉矶|圣何塞|硅谷|纽约|西雅图|芝加哥|达拉斯|迈阿密|亚特兰大|波士顿|拉斯维加斯|波特兰|凤凰城|圣克拉拉|阿什本|堪萨斯|盐湖城|圣路易斯|丹佛|华盛顿|费城|底特律|奥斯汀|休斯顿|圣地亚哥|DMITLAC|DMITSJ')
         policy: min_avg10
     }
 
@@ -465,6 +473,7 @@ routing {
     pname(cmd_openai_jp) -> openai_jp
     pname(cmd_gemini_jp) -> gemini_jp
     pname(cmd_jp) -> jp
+    pname(cmd_usa) -> usa
 
     # Put it in the front to prevent broadcast, multicast and other packets that should be sent to the LAN from being
     # forwarded by the proxy.
