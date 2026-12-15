@@ -435,12 +435,15 @@ let
     (lib.mkIf config.modules.codearts-intl-acp.enable (acpAgentFamily {
       key = "codearts-intl-acp";
       title = "CodeArts ACP International";
-      # Same kernel process identity as codearts-acp: the intl ELF is also
-      # installed as libexec/codearts-intl/bin/codearts, so the matchable name
-      # is "codearts".
-      processExecutables = [ "codearts" ];
+      # A chat's direct child is the proxy; the kernel runs under it and is
+      # still named "codearts" (the intl ELF is installed as
+      # libexec/codearts-intl/bin/codearts), which the terminal path needs.
+      processExecutables = [
+        "codearts-intl-acp-proxy"
+        "codearts"
+      ];
       app = "codearts-intl-acp";
-      exe = "codearts-intl-acp";
+      exe = "codearts-intl-acp-proxy";
       count = 6;
       acpArgs = [ "acp" ];
       resumeArgs = [ "--session" ];
@@ -454,11 +457,11 @@ let
         {
           match = [ "codearts-intl-acp" ];
           acp = [
-            "codearts-intl-acp"
+            "codearts-intl-acp-proxy"
             "acp"
           ];
           resume = [
-            "codearts-intl-acp"
+            "codearts-intl-acp-proxy"
             "--session"
           ];
           pretrust = [ "codearts-intl-trust" ];
