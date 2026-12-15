@@ -159,7 +159,7 @@ heredoc 写脚本依赖 Nix 缩进串的公共缩进剥离，代码稍长就踩�
 
 ## WebMux / CodeBuddy ACP 下游升级闸门
 
-修改 `modules.webmux`、`codebuddy-acp`、agent accounts、multi-instance 或对应 NUR pin 前，先读
+修改 `modules.webmux`（webmux-acp flake input 的 NixOS 模块，经别名映射到 `services.webmux`）、`codebuddy-acp`、agent accounts、multi-instance 或对应 NUR pin 前，先读
 [NUR 下游需求文档](https://github.com/DataEraserC/nur-packages/blob/main/pkgs/uncategorized-DataEraserC/_docs/webmux-codebuddy-acp-requirements.md)，按
 `NC-*` 及关联 `WM-ACP-*`/`PKG-*`/`CB-*`
 逐项复验并在交付摘要记录结果。该文件是跨仓不变量的单一事实源，本仓库不复制正文。
