@@ -7,7 +7,7 @@
     allCanonical = true;
     agentsWithoutAcpArgs = [ "codex-acp" ];
     codebuddyCount = 9;
-    globalCount = 8;
+    globalCount = 9;
     legacyAliasExcluded = true;
     traeArgs = [
       "acp"
