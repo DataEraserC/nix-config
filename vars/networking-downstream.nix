@@ -125,6 +125,11 @@ rec {
           ip = "10.126.126.154";
           prefixLength = 24;
         };
+        # PgyVisitor's /22, same as the other pgy devices.
+        oray = {
+          ip = "172.16.3.75";
+          prefixLength = 22;
+        };
       };
     };
 

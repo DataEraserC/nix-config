@@ -5,6 +5,7 @@
     10.147.20.154 infiniti_android_cli_zerotier.mayuri.org
     100.95.92.154 infiniti_android_cli_tailscale.mayuri.org
     10.126.126.154 infiniti_android_cli_easytier.mayuri.org
+    172.16.3.75 infiniti_android_cli_oray.mayuri.org
 
     10.147.20.151 mondrian_android_cli_zerotier.mayuri.org
     100.95.92.151 mondrian_android_cli_tailscale.mayuri.org
@@ -25,6 +26,7 @@
       zerotier = "10.147.20.154";
       tailscale = "100.95.92.154";
       easytier = "10.126.126.154";
+      oray = "172.16.3.75";
     };
     mondrian = {
       zerotier = "10.147.20.151";
