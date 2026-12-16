@@ -152,8 +152,9 @@ in
       default = null;
       example = "/run/agenix/ai-gateway-keys.env";
       description = ''
-        KEY=VALUE file holding the local gateway keys (NEW_API_API_KEY,
-        MAGPIE_API_KEY), exported into the unit environment at start. Agent
+        KEY=VALUE file holding the local gateway keys (the pi keys
+        NEW_API_API_KEY_pi and MAGPIE_API_KEY_pi), exported into the unit
+        environment at start. Agent
         sessions started from the page inherit the unit environment and there
         is no login shell to export the variables, so the providers in
         models.json cannot authenticate without it.

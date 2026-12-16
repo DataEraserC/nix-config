@@ -56,7 +56,7 @@
   # name and the magpie address differ. This host runs its own new-api, so the
   # provider is `new-api-work-...`; magpie only runs on the y9000p2025 laptop,
   # so it is reached over the easytier overlay and needs a real gateway key
-  # ($MAGPIE_API_KEY in /etc/agenix/ai-gateway-keys.env).
+  # ($MAGPIE_API_KEY_pi in /etc/agenix/ai-gateway-keys.env).
   modules.pi-coding-agent = {
     enable = true;
     gateway.name = "work";

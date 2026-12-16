@@ -8,8 +8,8 @@
 # ~/.pi/agent/extensions/pi-models-discovery/cache.json.
 #
 # Loopback requests need no magpie gateway key, but pi still sends a bearer
-# token, so $MAGPIE_API_KEY comes from the same agenix secret file that
-# provides $NEW_API_API_KEY (home/base/tui/agents/env.nix exports every line of
+# token, so $MAGPIE_API_KEY_pi comes from the same agenix secret file that
+# provides $NEW_API_API_KEY_pi (home/base/tui/agents/env.nix exports every line of
 # /etc/agenix/ai-gateway-keys.env). A host that reaches magpie over the overlay
 # needs a real gateway key there; on idols-ai any value is accepted.
 { config, lib, ... }:
@@ -39,7 +39,7 @@ in
       name = "magpie (y9000p2025, OpenAI Chat)";
       baseUrl = cfg.baseUrl;
       api = "openai-completions";
-      apiKey = "$MAGPIE_API_KEY";
+      apiKey = "$MAGPIE_API_KEY_pi";
       discoverModels = true;
     };
   };

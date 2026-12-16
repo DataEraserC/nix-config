@@ -11,10 +11,11 @@
   # {"share":"disabled"} into the shell word {share:disabled}. Emit the export
   # by hand so the quotes survive.
   #
-  # Gateway keys for the pi agents: models.json refers to $NEW_API_API_KEY
-  # (new-api) and $MAGPIE_API_KEY (magpie), and secrets/nixos_agenix.nix keeps
-  # /etc/agenix/ai-gateway-keys.env user-readable. One KEY=VALUE line per
-  # gateway, so a key can be added without touching these files. The file is
+  # Gateway keys for the coding agents: pi's models.json refers to
+  # $NEW_API_API_KEY_pi (new-api) and $MAGPIE_API_KEY_pi (magpie), and
+  # secrets/nixos_agenix.nix keeps /etc/agenix/ai-gateway-keys.env
+  # user-readable. One KEY=VALUE line per gateway and client, so a key can be
+  # added without touching these files. The file is
   # read per shell instead of in home.sessionVariablesExtra because home-manager
   # translates the shared session file for fish with babelfish, which cannot
   # translate the dynamic `export "$name=$value"` that a generic KEY=VALUE

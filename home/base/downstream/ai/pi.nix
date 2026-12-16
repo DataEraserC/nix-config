@@ -20,8 +20,8 @@
 # `pi-models-discovery` package fetch GET {baseUrl}/models on first start and
 # cache the result under ~/.pi/agent/extensions/pi-models-discovery/cache.json.
 #
-# The API key is a new-api token, exported as $NEW_API_API_KEY from the agenix
-# secret (`/etc/agenix/ai-gateway-keys.env`, declared in
+# The API key is the pi new-api token, exported as $NEW_API_API_KEY_pi from the
+# agenix secret (`/etc/agenix/ai-gateway-keys.env`, declared in
 # secrets/nixos_agenix.nix) by home/base/tui/agents/env.nix. The `!command`
 # form of apiKey is not usable here: the discovery extension registers the
 # provider before pi's models.json layer resolves such a command.
@@ -67,7 +67,7 @@ in
         name = "new-api (${cfg.gateway.name}, OpenAI Responses)";
         baseUrl = cfg.gateway.baseUrl;
         api = "openai-responses";
-        apiKey = "$NEW_API_API_KEY";
+        apiKey = "$NEW_API_API_KEY_pi";
         discoverModels = true;
       };
 
