@@ -266,6 +266,14 @@ in
           mode = "0400";
           owner = myvars.username;
         };
+        # Access token of the codeg server, read at start into CODEG_TOKEN.
+        # The unit runs as the login user, so the secret must be readable by
+        # that account.
+        "codeg-token" = mkIf (config.modules.codeg.enable or false) {
+          file = "${mysecrets}/codeg-token.age";
+          mode = "0400";
+          owner = myvars.username;
+        };
         "workbuddy2api-api-key" = mkIf config.modules.workbuddy2api.enable {
           file = "${mysecrets}/workbuddy2api-api-key.age";
           mode = "0600";

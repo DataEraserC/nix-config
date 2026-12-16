@@ -162,6 +162,7 @@ in
   modules.codeg.enable = (svc "codeg").enable;
   modules.codeg.host = (svc "codeg").host;
   modules.codeg.port = (svc "codeg").port;
+  modules.codeg.tokenFile = (svc "codeg").tokenFile;
   # Expose the canonical WebMux multi-instance ACP commands in Codeg: the
   # archive server serves one launcher per agent plus the searchable
   # distribution page, and the registration unit upserts them through Codeg's

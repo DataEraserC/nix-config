@@ -16,15 +16,20 @@
 # authentication, so keep it on the LAN/overlay side or behind a TLS proxy.
 #
 # State layout - stateDir = /var/lib/codeg (systemd StateDirectory):
-#   /var/lib/codeg/env          CODEG_TOKEN, generated once (0600)
+#   /var/lib/codeg/env          CODEG_TOKEN, the effective access token (0600)
 #   /var/lib/codeg/data/        SQLite database, uploads, assets, logs
 #
-# The token is read from an EnvironmentFile rather than the unit's
-# environment: a unit file lives in the Nix store, where every local user can
-# read it, and rotating the token must not mean editing the configuration.
+# The token comes from `tokenFile` - the raw value of the agenix `codeg-token`
+# secret - and start copies it into stateDir/env, the one file the service and
+# the agent-registration unit read: a unit file lives in the Nix store, where
+# every local user can read it, and rotating the token must not mean editing
+# the configuration. A host that has not provisioned the secret seeds a token
+# into stateDir/env once, so it starts, and a redeploy never rotates that
+# token.
 # Reading it:
 #   sudo cat /var/lib/codeg/env
 # Resetting it (every browser and CLI must sign in again):
+#   replace the agenix secret and restart codeg, or - on a host without it -
 #   sudo rm /var/lib/codeg/env && sudo systemctl restart codeg
 #
 # `CODEG_STATIC_DIR` is baked into the wrapper by the package; the host and
@@ -66,18 +71,39 @@ let
   userInfo = config.users.users.${cfg.user} or { };
   home = userInfo.home or stateDir;
 
-  tokenFile = "${stateDir}/env";
+  tokenFile = cfg.tokenFile;
+  # Runtime token file: the service and the agent-registration unit both read
+  # it, so `codeg-start` keeps it equal to whatever token is in effect.
+  seedFile = "${stateDir}/env";
 
-  # Seed the token once. The file is the only home of the secret, so a redeploy
-  # never rotates it and never invalidates a signed-in browser.
-  seedToken = pkgs.writeShellScript "codeg-token-init" ''
+  # The agenix token wins whenever the host has it; the seeded copy in
+  # stateDir/env is generated once for a host that has none, so a redeploy
+  # never rotates that token and never invalidates a signed-in browser. The
+  # file is rewritten from the effective token on every start, so rotating the
+  # secret and restarting the unit is all a rotation takes.
+  start = pkgs.writeShellScript "codeg-start" ''
     set -eu
-    umask 077
-    if [ -s ${lib.escapeShellArg tokenFile} ]; then
-      exit 0
+    token=""
+    ${lib.optionalString (tokenFile != null) ''
+      if [ -r ${lib.escapeShellArg tokenFile} ]; then
+        token="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg tokenFile})"
+      fi
+    ''}
+    if [ -z "$token" ] && [ -s ${lib.escapeShellArg seedFile} ]; then
+      token="$(${pkgs.gnused}/bin/sed -n 's/^CODEG_TOKEN=//p' ${lib.escapeShellArg seedFile})"
     fi
-    token="$(${pkgs.coreutils}/bin/tr -dc 'A-Za-z0-9' < /dev/urandom | ${pkgs.coreutils}/bin/head -c 48)"
-    printf 'CODEG_TOKEN=%s\n' "$token" > ${lib.escapeShellArg tokenFile}
+    if [ -z "$token" ]; then
+      ${lib.optionalString (tokenFile != null) ''
+        echo "codeg: ${tokenFile} is not readable, seeding a token into ${seedFile}" >&2
+      ''}
+      token="$(${pkgs.coreutils}/bin/tr -dc 'A-Za-z0-9' < /dev/urandom | ${pkgs.coreutils}/bin/head -c 48)"
+    fi
+    # Private from the first write; the subshell keeps the unit's own umask
+    # for the files the server creates.
+    ( umask 077; printf 'CODEG_TOKEN=%s\n' "$token" > ${lib.escapeShellArg seedFile} )
+    export CODEG_TOKEN="$token"
+    unset token
+    exec ${lib.escapeShellArg codegExe} "$@"
   '';
 in
 {
@@ -107,10 +133,24 @@ in
       type = lib.types.str;
       default = "/var/lib/codeg";
       description = ''
-        Writable directory holding `env` (with the access token) and the
+        Writable directory holding `env` (the effective access token) and the
         upstream data directory. Directories directly below
         <filename>/var/lib</filename> are created by systemd; any other path is
         expected to exist and is granted to the service user.
+      '';
+    };
+
+    tokenFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      example = "/run/agenix/codeg-token";
+      description = ''
+        File holding `CODEG_TOKEN`, the server's only authentication, as its
+        whole content (the agenix `codeg-token` secret, not a `KEY=VALUE`
+        file). Start copies it into <filename>stateDir/env</filename>, the file
+        the service and the agent-registration unit read. When the file is
+        absent a token is generated once into that same file, so a host
+        without the secret still starts and later restarts keep the token.
       '';
     };
 
@@ -134,8 +174,7 @@ in
       type = lib.types.nullOr lib.types.package;
       default =
         nur-DataEraserC.packages.${system}.codeg-server-nightly
-        or nur-DataEraserC.packages.${system}.codeg-server
-        or null;
+          or nur-DataEraserC.packages.${system}.codeg-server or null;
       description = ''
         Package providing `codeg-server`. Prefers `codeg-server-nightly` from
         the DataEraserC NUR when present (temporary: backend from main + release
@@ -239,17 +278,12 @@ in
       ) config.environment.profiles
       ++ [ "/run/wrappers" ];
 
-      preStart = "${seedToken}";
-
       serviceConfig = {
         Type = "simple";
         User = cfg.user;
         Group = cfg.group;
         WorkingDirectory = home;
-        # The leading "-" lets systemd ignore a missing file on the very first
-        # start: ExecStartPre creates it, and subsequent restarts load it.
-        EnvironmentFile = "-${tokenFile}";
-        ExecStart = codegExe;
+        ExecStart = start;
         Restart = "on-failure";
         RestartSec = 5;
       }

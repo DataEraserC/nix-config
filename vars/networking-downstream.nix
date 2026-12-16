@@ -677,19 +677,22 @@ rec {
     };
 
     # Codeg multi-agent workspace server (base/downstream/ai/codeg). Same
-    # posture as WebMux: binds 0.0.0.0 and the access token in
-    # /var/lib/codeg/env is its only authentication.
+    # posture as WebMux: binds 0.0.0.0 and the access token (the agenix
+    # `codeg-token` secret, seeded into /var/lib/codeg/env when the secret is
+    # not provisioned) is its only authentication.
     codeg = {
       hosts = {
         idols-ai = {
           enable = true;
           host = "0.0.0.0";
           port = 1116;
+          tokenFile = "/run/agenix/codeg-token";
         };
         wsl-work = {
           enable = true;
           host = "0.0.0.0";
           port = 1116;
+          tokenFile = "/run/agenix/codeg-token";
         };
       };
       catalog = {

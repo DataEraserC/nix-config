@@ -61,7 +61,7 @@
   "note.our-free-model-standalone": "Upstream requires a loopback bind; the Cloudflare tunnel serves only the /v1 API, and the management page opens same-origin on its host only.",
   "note.agent2api": "API and management panel share one port.",
   "note.webmux": "Persistent browser terminal; the access token lives in /var/lib/webmux/config.toml on its host.",
-  "note.codeg": "Collaborative multi-agent coding workspace; the access token lives in /var/lib/codeg/env on its host.",
+  "note.codeg": "Collaborative multi-agent coding workspace; the access token is the agenix codeg-token secret, or /var/lib/codeg/env when the secret is not provisioned.",
   "note.codeg-agent-archives": "Searchable Codeg agent archives with copy-ready distribution JSON for its custom-agent form.",
   "note.pi-web": "Browser UI for the pi coding agent; the browser password is the agenix pi-web-password secret.",
   "note.open-webui": "Chat frontend for OpenAI-compatible gateways.",
