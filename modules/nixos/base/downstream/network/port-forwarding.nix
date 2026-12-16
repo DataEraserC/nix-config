@@ -259,6 +259,15 @@ in
                 type nat hook output priority -100; policy accept;
                 ip daddr ${dt.virtualAddress} dnat to ${defaultIp}
               }
+
+              # The route lookup for the virtual address picks the default
+              # egress and its source address before the DNAT, so the target
+              # cannot route a reply back; source the flow from the selected
+              # overlay instead.
+              chain postrouting {
+                type nat hook postrouting priority srcnat; policy accept;
+                ct status dnat masquerade
+              }
             '';
           }
         ) cfg.dynamicTargets;
