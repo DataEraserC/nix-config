@@ -74,7 +74,7 @@ let
       null;
   activeConfigFile = "${dataDir}/config/config.active.toml";
 
-  # 开机时桥由 default.target 拉起，早于宿主 DNS 就绪；容器一旦在这个窗口
+  # 桥可能在宿主 DNS 就绪前被拉起（开机后手工启动，或网络切换时）；容器一旦在这个窗口
   # 里创建，rootless netns 就没有上游 DNS，只能删容器重建（见脚本注释）。
   waitDns = pkgs.writeShellApplication {
     name = "acb-wait-dns";
@@ -216,9 +216,7 @@ in
 
     systemd.user.services = {
       "acb-bridge" = {
-        # 用户级 unit 默认不随登录拉起；linger 已开，挂到 default.target
-        # 就能开机自启（此前只能手工 `acbctl up all`）。
-        wantedBy = [ "default.target" ];
+        # 不挂 wantedBy：开机不自启，需要时手动 `systemctl --user start acb-bridge`。
         unitConfig = {
           # 单元名保留 acb-bridge（acbl 静态入口）；实际程序是 acb-launcher。
           Description = "ACB launcher (static acbl)";
