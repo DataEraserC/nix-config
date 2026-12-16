@@ -1168,11 +1168,11 @@
         "systems": "systems_42"
       },
       "locked": {
-        "lastModified": 1795955764,
-        "narHash": "sha256-1dkc/R+cQK3T/85ZrInV2f0m17InUcNdyR9rl0zKvWE=",
+        "lastModified": 1797246390,
+        "narHash": "sha256-AJkWCDTf+KkqT9GMZpEmE05Ej4ofWSUx9Z+F5MjYDGg=",
         "owner": "moraxyc",
         "repo": "deepseek-harness.nix",
-        "rev": "0c9c37afdb5affccac52868e72bea4d88ec6954e",
+        "rev": "9a0e15e9678eff30fbc8a201b19814e81fe13c63",
         "type": "github"
       },
       "original": {
@@ -2190,11 +2190,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793576659,
-        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
         "owner": "hercules-ci",
         "repo": "flake-parts",
-        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
         "type": "github"
       },
       "original": {
@@ -5043,11 +5043,11 @@
         "nixpkgs": "nixpkgs_15"
       },
       "locked": {
-        "lastModified": 1797232957,
-        "narHash": "sha256-aVvBHSNFqc5Ggk5usLnYr8c6/yUx3BW1ckhZNSoGUcs=",
+        "lastModified": 1797409110,
+        "narHash": "sha256-o1H1L9sKcHxlTLM8GECD3ci7nsAMYrZZiK3UVTdt4iU=",
         "owner": "xddxdd",
         "repo": "nix-cachyos-kernel",
-        "rev": "bd6bee82c917133a4992ed83e11306806a46a274",
+        "rev": "2257cdc2ae2709a6eb4f4c1cb00519b80ee6a8b6",
         "type": "github"
       },
       "original": {
@@ -5091,11 +5091,11 @@
         "nixpkgs": "nixpkgs_21"
       },
       "locked": {
-        "lastModified": 1797232957,
-        "narHash": "sha256-aVvBHSNFqc5Ggk5usLnYr8c6/yUx3BW1ckhZNSoGUcs=",
+        "lastModified": 1797409110,
+        "narHash": "sha256-o1H1L9sKcHxlTLM8GECD3ci7nsAMYrZZiK3UVTdt4iU=",
         "owner": "xddxdd",
         "repo": "nix-cachyos-kernel",
-        "rev": "bd6bee82c917133a4992ed83e11306806a46a274",
+        "rev": "2257cdc2ae2709a6eb4f4c1cb00519b80ee6a8b6",
         "type": "github"
       },
       "original": {
@@ -6763,11 +6763,11 @@
     },
     "nixpkgs_15": {
       "locked": {
-        "lastModified": 1797167217,
-        "narHash": "sha256-SLqFLjIXIVGZqYQIufJX9RZ37xT6YQOW2HhmAkyE2RE=",
+        "lastModified": 1797374197,
+        "narHash": "sha256-7pW1Susf0i9cws/FI+EnQHUTZ3ESSM0Xhw6TGPZn5sk=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "3584e7fe41e00d8de92772dde2fd18ea69eb3696",
+        "rev": "769f2ab92916da6447ebc1c8568d247cf60b6dc9",
         "type": "github"
       },
       "original": {
@@ -6875,11 +6875,11 @@
     },
     "nixpkgs_21": {
       "locked": {
-        "lastModified": 1797167217,
-        "narHash": "sha256-SLqFLjIXIVGZqYQIufJX9RZ37xT6YQOW2HhmAkyE2RE=",
+        "lastModified": 1797374197,
+        "narHash": "sha256-7pW1Susf0i9cws/FI+EnQHUTZ3ESSM0Xhw6TGPZn5sk=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "3584e7fe41e00d8de92772dde2fd18ea69eb3696",
+        "rev": "769f2ab92916da6447ebc1c8568d247cf60b6dc9",
         "type": "github"
       },
       "original": {
@@ -7338,11 +7338,11 @@
         "treefmt-nix": "treefmt-nix_5"
       },
       "locked": {
-        "lastModified": 1797356285,
-        "narHash": "sha256-M7tFB1RfukmHank5pyHonaqPBIJxwd7Rt3rIO4Klmlg=",
+        "lastModified": 1797414861,
+        "narHash": "sha256-vnnuvIakSDVi6ieca/reDpyfGrKpH+gv/Hcqt0a3k3I=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "59cd4ec3c77b054e0351ec5b13073a44b0d3aa65",
+        "rev": "e53738b7ffa8860cd28d71357fbfd6c517b874a6",
         "type": "github"
       },
       "original": {
@@ -7400,11 +7400,11 @@
         "treefmt-nix": "treefmt-nix_9"
       },
       "locked": {
-        "lastModified": 1797267111,
-        "narHash": "sha256-5AHRUi3iTEH77gvUtnOjWsca4rFwQOXZw0rn7NXtX6w=",
+        "lastModified": 1797414861,
+        "narHash": "sha256-vnnuvIakSDVi6ieca/reDpyfGrKpH+gv/Hcqt0a3k3I=",
         "owner": "DataEraserC",
         "repo": "nur-packages",
-        "rev": "e6f4e1490bdf40fed6c2ddc6a2a2ef76abeb68f1",
+        "rev": "e53738b7ffa8860cd28d71357fbfd6c517b874a6",
         "type": "github"
       },
       "original": {
