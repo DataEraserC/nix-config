@@ -122,6 +122,119 @@ let
     }tcp dport ${toString tunnel.localPort} dnat to ${tunnel.remoteHost}:${toString tunnel.remotePort}";
 
   nftablesRuleset = lib.concatStringsSep "\n" (map mkNftablesRule cfg.tunnels);
+
+  # Every dynamic-target device shares one table: the postrouting masquerade
+  # exists once, while each device keeps its own output chain for the CLI to
+  # rewrite.
+  nftTable = "port-forward-dt";
+
+  mkSwitchCli =
+    cliName: dynamicTargets:
+    let
+      nft = "${pkgs.nftables}/bin/nft";
+      deviceNames = lib.attrNames dynamicTargets;
+      stateFile = name: "/run/${nftTable}-${name}.mode";
+      modeNames = lib.unique (
+        lib.concatMap (name: lib.attrNames dynamicTargets.${name}.targets) deviceNames
+      );
+      usage = "Usage: ${cliName} [status|${lib.concatStringsSep "|" modeNames}|<device> <target>]";
+      statusCases = lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (name: dt: ''
+          ${name})
+            echo "Active target for ${name}: $(cat ${stateFile name} 2>/dev/null || echo ${lib.escapeShellArg dt.defaultTarget})"
+            ${nft} list chain ip ${nftTable} out-${name} 2>/dev/null || true
+            echo "Probes:"
+            ${lib.concatStringsSep "\n" (
+              lib.mapAttrsToList (mode: ip: ''
+                printf '  %s (%s): ' ${mode} ${ip}
+                if ${pkgs.iputils}/bin/ping -c 1 -W 1 ${ip} >/dev/null 2>&1; then
+                  ${pkgs.iputils}/bin/ping -c 1 -W 1 ${ip} | sed -n 's/.*time=/reachable (/p' | sed 's/ ms.*/ ms)/'
+                else
+                  echo unreachable
+                fi'') dt.targets
+            )}
+            ;;'') dynamicTargets
+      );
+      switchCases = lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (
+          name: dt:
+          lib.concatStringsSep "\n" (
+            lib.mapAttrsToList (mode: ip: ''
+              "${name} ${mode}")
+                ${nft} flush chain ip ${nftTable} out-${name}
+                ${nft} add rule ip ${nftTable} out-${name} ip daddr ${dt.virtualAddress} dnat to ${ip}
+                printf '%s\n' ${lib.escapeShellArg mode} > ${stateFile name}
+                echo "Switched ${name} -> ${mode} (${ip})"
+                ;;'') dt.targets
+          )
+        ) dynamicTargets
+      );
+      switchAllCases = lib.concatStringsSep "\n" (
+        map (mode: ''
+          ${mode})
+            ${lib.concatStringsSep "\n" (
+              map (name: "switch_dev ${name} ${mode}") (
+                lib.filter (name: dynamicTargets.${name}.targets ? ${mode}) deviceNames
+              )
+            )}
+            ;;'') modeNames
+      );
+    in
+    pkgs.writeShellScriptBin cliName ''
+      set -euo pipefail
+
+      status_dev() {
+        case "$1" in
+          ${statusCases}
+          *)
+            echo "unknown device: $1" >&2
+            exit 1
+            ;;
+        esac
+      }
+
+      switch_dev() {
+        case "$1 $2" in
+          ${switchCases}
+          *)
+            return 1
+            ;;
+        esac
+      }
+
+      if [ $# -eq 0 ] || [ "$1" = status ]; then
+        for dev in ${lib.concatStringsSep " " deviceNames}; do
+          status_dev "$dev"
+        done
+        exit 0
+      fi
+
+      if [ "$(id -u)" -ne 0 ]; then
+        exec sudo "$0" "$@"
+      fi
+
+      if [ $# -eq 2 ]; then
+        switch_dev "$1" "$2" || {
+          echo ${lib.escapeShellArg usage} >&2
+          exit 1
+        }
+        exit 0
+      fi
+
+      if [ $# -eq 1 ]; then
+        case "$1" in
+          ${switchAllCases}
+          *)
+            echo ${lib.escapeShellArg usage} >&2
+            exit 1
+            ;;
+        esac
+        exit 0
+      fi
+
+      echo ${lib.escapeShellArg usage} >&2
+      exit 1
+    '';
 in
 {
   options.modules.port-forwarding = {
@@ -168,15 +281,25 @@ in
               type = lib.types.attrsOf lib.types.str;
               description = "Named backend IPv4 addresses (e.g. oray, easytier)";
             };
-            cliName = lib.mkOption {
-              type = lib.types.str;
-              description = "Name of the generated runtime switching CLI binary";
-            };
           };
         }
       );
       default = { };
-      description = "Runtime-switchable target IP mappings via nftables output DNAT";
+      description = ''
+        Runtime-switchable target IP mappings via nftables output DNAT, one
+        entry per device. Each entry owns a virtual address, so the devices
+        stay reachable at the same time.
+      '';
+    };
+
+    switchCli = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Name of the generated CLI binary that switches one device or every
+        device carrying a target, and reports the current state. Null
+        generates none.
+      '';
     };
   };
 
@@ -211,6 +334,14 @@ in
           lib.attrValues cfg.dynamicTargets
         );
         message = "modules.port-forwarding: `dynamicTargets.*.virtualAddress` must not be one of its own target IPs; switching would hijack that real address instead of redirecting a dedicated virtual one.";
+      }
+      {
+        assertion =
+          let
+            vips = lib.mapAttrsToList (_: dt: dt.virtualAddress) cfg.dynamicTargets;
+          in
+          lib.length vips == lib.length (lib.unique vips);
+        message = "modules.port-forwarding: `dynamicTargets.*.virtualAddress` must differ per entry; one virtual address cannot hold two devices at once.";
       }
     ];
 
@@ -247,79 +378,34 @@ in
       })
       (lib.mkIf (cfg.dynamicTargets != { }) {
         enable = true;
-        tables = lib.mapAttrs' (
-          name: dt:
-          let
-            defaultIp = dt.targets.${dt.defaultTarget};
-          in
-          lib.nameValuePair "port-forward-dt-${name}" {
+        tables = {
+          ${nftTable} = {
             family = "ip";
             content = ''
-              chain output {
-                type nat hook output priority -100; policy accept;
-                ip daddr ${dt.virtualAddress} dnat to ${defaultIp}
-              }
+              ${lib.concatStringsSep "\n" (
+                lib.mapAttrsToList (name: dt: ''
+                  chain out-${name} {
+                    type nat hook output priority -100; policy accept;
+                    ip daddr ${dt.virtualAddress} dnat to ${dt.targets.${dt.defaultTarget}}
+                  }
+                '') cfg.dynamicTargets
+              )}
 
-              # The route lookup for the virtual address picks the default
-              # egress and its source address before the DNAT, so the target
-              # cannot route a reply back; source the flow from the selected
-              # overlay instead.
+              # The route lookup for a virtual address picks the default egress
+              # and its source address before the output DNAT, so the target
+              # cannot route a reply back; source the flow from the egress.
               chain postrouting {
                 type nat hook postrouting priority srcnat; policy accept;
                 ct status dnat masquerade
               }
             '';
-          }
-        ) cfg.dynamicTargets;
+          };
+        };
       })
     ];
 
-    environment.systemPackages = lib.mapAttrsToList (
-      name: dt:
-      let
-        tableName = "port-forward-dt-${name}";
-        stateFile = "/run/${tableName}.mode";
-        cases = lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (mode: ip: ''
-            ${mode})
-              ${pkgs.nftables}/bin/nft flush chain ip ${tableName} output
-              ${pkgs.nftables}/bin/nft add rule ip ${tableName} output ip daddr ${dt.virtualAddress} dnat to ${ip}
-              printf '%s\n' ${lib.escapeShellArg mode} > ${stateFile}
-              echo "Switched ${name} -> ${mode} (${ip})"
-              ;;'') dt.targets
-        );
-        pingChecks = lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (mode: ip: ''
-            echo -n "  ${mode} (${ip}): "
-            if ${pkgs.iputils}/bin/ping -c 1 -W 1 ${ip} >/dev/null 2>&1; then
-              ${pkgs.iputils}/bin/ping -c 1 -W 1 ${ip} | sed -n 's/.*time=/reachable (/p' | sed 's/ ms.*/ ms)/'
-            else
-              echo "unreachable"
-            fi'') dt.targets
-        );
-      in
-      pkgs.writeShellScriptBin dt.cliName ''
-        set -euo pipefail
-        MODE="''${1:-status}"
-        if [ "$MODE" = "status" ]; then
-          CURRENT="$(cat ${stateFile} 2>/dev/null || echo ${lib.escapeShellArg dt.defaultTarget})"
-          echo "Active target for ${name}: $CURRENT"
-          ${pkgs.nftables}/bin/nft list table ip ${tableName} 2>/dev/null || true
-          echo "Probes:"
-        ${pingChecks}
-          exit 0
-        fi
-        if [ "$(id -u)" -ne 0 ]; then
-          exec sudo "$0" "$@"
-        fi
-        case "$MODE" in
-        ${cases}
-          *)
-            echo "Usage: ${dt.cliName} [status|${lib.concatStringsSep "|" (lib.attrNames dt.targets)}]" >&2
-            exit 1
-            ;;
-        esac
-      ''
-    ) cfg.dynamicTargets;
+    environment.systemPackages = lib.optional (cfg.switchCli != null && cfg.dynamicTargets != { }) (
+      mkSwitchCli cfg.switchCli cfg.dynamicTargets
+    );
   };
 }

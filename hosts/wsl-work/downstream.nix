@@ -227,21 +227,25 @@ in
     # myvars.networking.services and remote hosts from myvars.networking.endpoints,
     # so moving a gateway port is a one-line change there.
     tunnels = myvars.networking.tunnels.work;
-    dynamicTargets.idols-ai = {
-      # The forwards dial a virtual address that is on no interface; the CLI
-      # DNATs it to one of the overlay IPs below, which stay reachable as
-      # themselves.
-      virtualAddress = myvars.networking.endpoints.y9000p2025.vip;
-      defaultTarget = "oray";
-      targets = {
-        inherit (myvars.networking.endpoints.y9000p2025)
-          oray
-          easytier
-          tailscale
-          zerotier
-          ;
+    # One virtual address per device, so both stay reachable at once. A
+    # device's targets are every overlay it joined in the registry minus the
+    # `vip` itself, so a new network there becomes switchable without an edit
+    # here. The CLI DNATs a device's vip to the chosen target, leaving the real
+    # overlay IPs reachable as themselves.
+    switchCli = "switch-overlay";
+    dynamicTargets = {
+      idols-ai = {
+        virtualAddress = myvars.networking.endpoints.y9000p2025.vip;
+        # Oray pgy, not the easytier P2P mesh: busy P2P traffic on easytier
+        # made these forwards drop.
+        defaultTarget = "oray";
+        targets = lib.removeAttrs myvars.networking.endpoints.y9000p2025 [ "vip" ];
       };
-      cliName = "switch-laptop-net";
+      infiniti = {
+        virtualAddress = myvars.networking.endpoints.infiniti.vip;
+        defaultTarget = "easytier";
+        targets = lib.removeAttrs myvars.networking.endpoints.infiniti [ "vip" ];
+      };
     };
   };
 }
