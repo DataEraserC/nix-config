@@ -14,8 +14,8 @@
     (pkgs.writeShellApplication {
       name = "wslg-restart";
       runtimeInputs = with pkgs; [
-        iproute2 # ss: only listening sockets are listed, which is the probe
-        coreutils # sleep
+        coreutils # sleep, timeout
+        socat # connect(2) probe: ECONNREFUSED while a socket file has no listener
       ];
       text = builtins.readFile ./wslg-restart.sh;
     })
