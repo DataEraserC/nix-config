@@ -34,6 +34,9 @@ in
   # Windows-side Bluetooth radio (Quick Settings toggle) via PowerShell/WinRT.
   modules.win-bluetooth.enable = true;
 
+  # Windows firewall rule allowing this WSL distro to reach Windows sshd.
+  modules.win-sshd-firewall.enable = true;
+
   # Agent documentation tree (/etc/agents): generator + fork rules data.
   # Enabled only on the agent hosts (idols-ai, wsl-work).
   modules.docs-trees.enable = true;

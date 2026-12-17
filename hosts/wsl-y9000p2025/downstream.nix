@@ -24,6 +24,9 @@ in
   # Windows-side Bluetooth radio (Quick Settings toggle) via PowerShell/WinRT.
   modules.win-bluetooth.enable = true;
 
+  # Windows firewall rule allowing this WSL distro to reach Windows sshd.
+  modules.win-sshd-firewall.enable = true;
+
   # Static service overview page (modules/nixos/base/downstream/services/homepage).
   # Port, bind address and enable state come from
   # services.homepage.hosts.wsl-y9000p2025.
