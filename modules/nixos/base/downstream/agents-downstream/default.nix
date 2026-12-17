@@ -42,7 +42,7 @@ in
           '';
         };
         "rules" = {
-          summary = "fork working rules (git delivery, workspace discipline).";
+          summary = "fork working rules (git delivery, secrets location, workspace discipline).";
         };
         "rules/git-delivery" = {
           summary = "commit attribution (`Assisted-by:`).";
@@ -50,6 +50,13 @@ in
         "rules/git-delivery/assisted-by.md" = {
           summary = "AI contribution attribution — the `Assisted-by:` trailer's identity, model, and preservation on amend/rebase.";
           body = ./rules/git-delivery/assisted-by.md;
+        };
+        "rules/nix-secrets" = {
+          summary = "where the downstream private nix-secrets checkout and its public keys live.";
+        };
+        "rules/nix-secrets/location.md" = {
+          summary = "locate the private secrets checkout via the mysecrets input instead of upstream's ~/codes/nix-secrets.";
+          body = ./rules/nix-secrets/location.md;
         };
         "rules/workspace" = {
           summary = "workspace discipline: concurrent edits, worktrees, and /tmp isolation.";
