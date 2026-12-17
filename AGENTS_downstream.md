@@ -72,7 +72,18 @@ Deploy and validate the primary host:
   `outputs/x86_64-linux/tests/codebuddy-acp/expr.nix`); that is fine - they exercise the same shared
   modules, but a host build for acceptance work should use `ai-gnome-wayland`.
 
-## Secrets: the two agenix lists move together
+## Secrets: checkout location and the two agenix lists
+
+Downstream's private secrets repository (`DataEraserC/nix-secrets`) is the nested git checkout at
+the main nix-config checkout's `secrets/` directory, normally `/home/nixos/nix-config/secrets`; the
+`~/codes/nix-secrets` path in upstream [AGENTS.md](./AGENTS.md) and the `nix-config-secrets` skill
+does not exist here. The `mysecrets` input in `flake.nix`
+(`git+file:////home/nixos/nix-config/secrets?shallow=1`) is the source of truth if the location is
+unclear. Read private files from that main path: a task worktree's `secrets/` holds only this
+repository's tracked declarations because the parent repository ignores the untracked private files.
+There, agenix ciphertext lives in `secrets/agenix/` (the `${mysecrets}/agenix` prefix in
+`secrets/nixos*.nix`), public keys in `secrets/public/`, and the declarations (`nixos.nix`,
+`darwin.nix`, `README.md`, `Justfile`) are tracked in this repository.
 
 Upstream keeps two agenix module variants side by side: `secrets/nixos.nix`, imported by the older
 hosts, and `secrets/nixos_agenix.nix`, imported by the `ai*` and `wsl*` hosts. Everything from
@@ -159,7 +170,8 @@ heredoc 写脚本依赖 Nix 缩进串的公共缩进剥离，代码稍长就踩�
 
 ## WebMux / CodeBuddy ACP 下游升级闸门
 
-修改 `modules.webmux`（webmux-acp flake input 的 NixOS 模块，经别名映射到 `services.webmux`）、`codebuddy-acp`、agent accounts、multi-instance 或对应 NUR pin 前，先读
+修改 `modules.webmux`（webmux-acp flake input 的 NixOS 模块，经别名映射到
+`services.webmux`）、`codebuddy-acp`、agent accounts、multi-instance 或对应 NUR pin 前，先读
 [NUR 下游需求文档](https://github.com/DataEraserC/nur-packages/blob/main/pkgs/uncategorized-DataEraserC/_docs/webmux-codebuddy-acp-requirements.md)，按
 `NC-*` 及关联 `WM-ACP-*`/`PKG-*`/`CB-*`
 逐项复验并在交付摘要记录结果。该文件是跨仓不变量的单一事实源，本仓库不复制正文。
