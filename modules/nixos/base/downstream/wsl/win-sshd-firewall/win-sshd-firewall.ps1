@@ -28,18 +28,30 @@ if (-not $adapter) {
     exit 2
 }
 
+function Get-NetworkMask([int]$prefixLength) {
+    return ([uint64]4294967295 -shl (32 - $prefixLength)) -band [uint64]4294967295
+}
+
 function ConvertTo-NetworkCidr([string]$ip, [int]$prefixLength) {
     $octets = $ip.Split(".")
     [uint64]$value = ([uint64]$octets[0] -shl 24) -bor ([uint64]$octets[1] -shl 16) -bor
         ([uint64]$octets[2] -shl 8) -bor [uint64]$octets[3]
-    [uint64]$mask = ([uint64]4294967295 -shl (32 - $prefixLength)) -band [uint64]4294967295
-    [uint64]$network = $value -band $mask
+    [uint64]$network = $value -band (Get-NetworkMask $prefixLength)
     return "{0}.{1}.{2}.{3}/{4}" -f (($network -shr 24) -band 0xFF),
         (($network -shr 16) -band 0xFF), (($network -shr 8) -band 0xFF),
         ($network -band 0xFF), $prefixLength
 }
 
+function ConvertTo-DottedMask([int]$prefixLength) {
+    [uint64]$mask = Get-NetworkMask $prefixLength
+    return "{0}.{1}.{2}.{3}" -f (($mask -shr 24) -band 0xFF),
+        (($mask -shr 16) -band 0xFF), (($mask -shr 8) -band 0xFF), ($mask -band 0xFF)
+}
+
 $wslSubnet = ConvertTo-NetworkCidr $adapter.IPAddress $adapter.PrefixLength
+# Windows stores a remote range as address/dotted-mask (172.24.224.0/255.255.240.0);
+# accept the CIDR spelling too in case another Windows build keeps it.
+$wslRanges = @($wslSubnet, "$($wslSubnet.Split('/')[0])/$(ConvertTo-DottedMask $adapter.PrefixLength)")
 
 # Returns $null when the rule matches, otherwise the reason it does not.
 function Get-RuleProblem {
@@ -63,7 +75,7 @@ function Get-RuleProblem {
     }
 
     $remote = @(($rule | Get-NetFirewallAddressFilter | Select-Object -First 1).RemoteAddress)
-    if ($remote.Count -ne 1 -or $remote[0] -ne $wslSubnet) {
+    if ($remote.Count -ne 1 -or $remote[0] -notin $wslRanges) {
         return "rule $ruleName does not match WSL subnet $wslSubnet"
     }
 
