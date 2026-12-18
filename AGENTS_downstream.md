@@ -10,6 +10,17 @@ upstream rule "NixOS desktops are `<hostname>-niri` (`just niri`)" as not applyi
 `just niri` deploys `ai-niri`, a secondary variant that has seen no real use here. `just local`
 resolves to `.#ai`, which does not exist.
 
+## Do not enable `programs.nix-ld`
+
+Never enable `programs.nix-ld` (or add `NIX_LD`/`NIX_LD_LIBRARY_PATH` wiring) in any host, module,
+or package change to make a binary run. nix-ld is a user-only escape hatch for running upstream
+prebuilt binaries by hand, not a packaging or host-configuration mechanism: depending on it hides
+the real fix and breaks wherever nix-ld is not enabled. Fix the package or application instead —
+`autoPatchelfHook`/`patchelf` with store RPATH, an FHS wrapper such as `antigravity-ide-fhs`, or a
+package-private bwrap namespace binding the Nix loader to the hardcoded interpreter path (the same
+hard rule as the `nur-packages` downstream rules). Pre-existing enables in the WSL hosts and the
+agent profile are not precedent; do not add new ones or extend those.
+
 ## AI contribution disclosure
 
 Upstream [AI Disclosure](./AGENTS.md#ai-disclosure) and the Nixpkgs Automation/AI policy it cites
