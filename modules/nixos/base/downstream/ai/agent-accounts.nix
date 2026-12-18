@@ -823,6 +823,8 @@ let
       ];
       seedFiles = {
         ".gemini/antigravity-cli/cache/antigravity-keyring-unavailable" = "4102444800\n";
+        # antigravity 1.6 moved the marker to the shared ~/.gemini cache.
+        ".gemini/cache/antigravity-keyring-unavailable" = "4102444800\n";
       };
       persist = [
         {
@@ -843,7 +845,11 @@ let
     #                               Local Storage, logs, single-instance lock)
     #   ~/.antigravity-ide          dataFolderName: argv.json + extensions
     #   ~/.config/antigravity       Google credential scope
-    #   ~/.gemini                   shared Antigravity harness state
+    #   ~/.gemini                   shared Antigravity harness state, including
+    #                               the downloaded harness and its login
+    # The downloaded harness reads the login from the desktop keyring through
+    # the bound session bus, like the CLI, and falls back to a file token under
+    # ~/.gemini when the cache/antigravity-keyring-unavailable marker is recent.
     # `~/.config/Antigravity IDE` has a space in its name, which the spec file
     # handles (it is one |-separated field, never shell words). The IDE is
     # its own app (state key "antigravity-ide"), independent of the `agy`
@@ -858,6 +864,9 @@ let
         ".config/antigravity"
         ".gemini"
       ];
+      seedFiles = {
+        ".gemini/cache/antigravity-keyring-unavailable" = "4102444800\n";
+      };
       userDataDir = ".config/Antigravity IDE";
       # `~/.gemini` is not repeated here either: the hosts'
       # preservation-downstream.nix already preserves it unconditionally (the

@@ -9,7 +9,11 @@ let
   agyLine = lib.findFirst (line: lib.hasPrefix "agy|" line) "" specLines;
   agyFields = lib.splitString "|" agyLine;
   markerRel = ".gemini/antigravity-cli/cache/antigravity-keyring-unavailable";
+  sharedMarkerRel = ".gemini/cache/antigravity-keyring-unavailable";
   markerField = lib.findFirst (field: lib.hasPrefix "+${markerRel}=" field) "" agyFields;
+  ideLine = lib.findFirst (line: lib.hasPrefix "antigravity-ide|" line) "" specLines;
+  ideFields = lib.splitString "|" ideLine;
+  ideMarkerField = lib.findFirst (field: lib.hasPrefix "+${sharedMarkerRel}=" field) "" ideFields;
   wrapper = lib.findFirst (p: (p.name or "") == "multi-instance") null cfg.environment.systemPackages;
   wrapperText = if wrapper == null then "" else builtins.readFile "${wrapper}/bin/multi-instance";
 in
@@ -18,7 +22,12 @@ in
   markerSeeded = cfg.modules.multi-instance.apps.agy.seedFiles ? ${markerRel};
   markerHasFutureTimestamp =
     cfg.modules.multi-instance.apps.agy.seedFiles.${markerRel} == "4102444800\n";
+  sharedMarkerSeeded =
+    cfg.modules.multi-instance.apps.agy.seedFiles ? ${sharedMarkerRel}
+    && cfg.modules.multi-instance.apps.antigravity-ide.seedFiles ? ${sharedMarkerRel};
+  ideMarkerSeeded = cfg.modules.multi-instance.apps.antigravity-ide.seedFiles ? ${sharedMarkerRel};
   specEncodesSeed = markerField != "" && lib.hasInfix "=" markerField;
+  ideSpecEncodesSeed = ideMarkerField != "" && lib.hasInfix "=" ideMarkerField;
   configDirIsolated = lib.elem ".config/antigravity" agyFields;
   configDirPersisted = lib.elem {
     directory = ".config/antigravity";

@@ -21,6 +21,7 @@
       ];
       seedFiles = {
         ".gemini/antigravity-cli/cache/antigravity-keyring-unavailable" = "4102444800\n";
+        ".gemini/cache/antigravity-keyring-unavailable" = "4102444800\n";
       };
       desktop = null;
       instances = null;
@@ -34,6 +35,9 @@
         ".config/antigravity"
         ".gemini"
       ];
+      seedFiles = {
+        ".gemini/cache/antigravity-keyring-unavailable" = "4102444800\n";
+      };
       userDataDir = ".config/Antigravity IDE";
       desktop = {
         label = "Antigravity IDE";

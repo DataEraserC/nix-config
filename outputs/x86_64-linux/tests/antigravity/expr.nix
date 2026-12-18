@@ -50,6 +50,7 @@ in
       executable = app.antigravity-ide.executable;
       stateDirectoryKey = app.antigravity-ide.stateDirectoryKey;
       paths = app.antigravity-ide.paths;
+      seedFiles = app.antigravity-ide.seedFiles;
       userDataDir = app.antigravity-ide.userDataDir;
       desktop = app.antigravity-ide.desktop;
       # 2 multi-instance launchers (the `global` account is the direct run).
@@ -62,7 +63,11 @@ in
         lib.splitString "|" (builtins.head (linesWithPrefix "agy|"))
       )
     );
-    ideSpec = builtins.head (linesWithPrefix "antigravity-ide|");
+    ideSpec = lib.concatStringsSep "|" (
+      lib.filter (field: !lib.hasPrefix "+" field) (
+        lib.splitString "|" (builtins.head (linesWithPrefix "antigravity-ide|"))
+      )
+    );
     # `.gemini` is NOT in the multi-instance table: every agent host already
     # preserves it in preservation-downstream.nix, so a second declaration
     # would produce a duplicate mount unit. The IDE's three private trees are
