@@ -283,18 +283,32 @@ let
 
     # It overwrites --user-data-dir, so ~/.config/LobsterAI is the only profile
     # path; ~/lobsterai is the default working directory it creates at startup.
+    # Remote phone access stores its safeStorage-encrypted identity in
+    # ~/.config/LobsterAI-remote-identity, next to userData rather than inside
+    # it, and restored history in ~/.config/LobsterAI-remote-restores; both
+    # must follow the instance so a reboot does not orphan the database state.
     # OpenClaw builds use the fixed /tmp/openclaw and /tmp/openclaw-<uid>
     # directories, so those are isolated per instance; the gateway lock already
     # lives under the instance's state directory.
     lobsterai = {
       paths = [
         ".config/LobsterAI"
+        ".config/LobsterAI-remote-identity"
+        ".config/LobsterAI-remote-restores"
         "lobsterai"
       ];
       isolatedTmpPaths = openclawTmpPaths;
       persist = [
         {
           directory = ".config/LobsterAI";
+          mode = "0700";
+        }
+        {
+          directory = ".config/LobsterAI-remote-identity";
+          mode = "0700";
+        }
+        {
+          directory = ".config/LobsterAI-remote-restores";
           mode = "0700";
         }
         "lobsterai"
