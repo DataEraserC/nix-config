@@ -54,6 +54,14 @@
 # fingerprint (Freebuff's enhanced fingerprint, for example) then see a
 # different device per instance instead of one shared by every account.
 #
+# One field may start with +: "+relpath=source" seeds a file into the instance
+# state on first launch. Programs that keep credentials in the desktop
+# keyring share it across instances because the session bus lives in
+# /run/user/$uid, which is bound into every sandbox; a program's own marker
+# file in its state can select its file-based credential store instead. The
+# source is a read-only Nix store file; an existing destination is left
+# alone, so the program's later writes stay per-instance.
+#
 # By default the whole instance store is a tmpfs inside the sandbox, so an
 # instance never sees another's state and a launcher started inside another
 # launcher gets an empty store. With MULTI_INSTANCE_HIDE_STORE=0 the host store
@@ -182,6 +190,7 @@ isolated_tmp=()
 env_dirs=()
 paired=()
 identity=()
+seed_files=()
 for field in "${fields[@]:3}"; do
   case $field in
     @*) data=${field#@} ;;
@@ -189,6 +198,7 @@ for field in "${fields[@]:3}"; do
     ^*) paired+=("${field#^}") ;;
     '!'*) identity+=("${field#!}") ;;
     %*) isolated_tmp+=("${field#%}") ;;
+    +*) seed_files+=("${field#+}") ;;
     *) paths+=("$field") ;;
   esac
 done
@@ -223,6 +233,32 @@ for rel in "${paths[@]}"; do
   # grants group/other any access, and every directory here holds credentials.
   install -d -m 700 "$dir/$rel"
   mounts+=(--bind "$dir/$rel" "$HOME/$rel")
+done
+
+# Per-instance files present before the first launch; see the header. Seeded
+# into the host store directory that the state-path binds expose, only when
+# missing, so a file the program has already written is never replaced.
+for entry in "${seed_files[@]}"; do
+  rel=${entry%%=*}
+  src=${entry#*=}
+  case $rel in
+    '' | /* | .. | ../* | */.. | */../*)
+      echo "multi-instance: seed file path must be a relative path under \$HOME: $rel" >&2
+      exit 2
+      ;;
+  esac
+  case $src in
+    /?*) ;;
+    *)
+      echo "multi-instance: seed file source must be an absolute path: $src" >&2
+      exit 2
+      ;;
+  esac
+  dst=$dir/$rel
+  if [ ! -e "$dst" ]; then
+    install -d -m 700 "$(dirname "$dst")"
+    install -m 600 "$src" "$dst"
+  fi
 done
 
 # Per-instance system identity files; see the header. The copy lives inside the

@@ -15,7 +15,13 @@
     agy = {
       executable = "agy";
       stateDirectoryKey = "antigravity-cli";
-      paths = [ ".gemini" ];
+      paths = [
+        ".gemini"
+        ".config/antigravity"
+      ];
+      seedFiles = {
+        ".gemini/antigravity-cli/cache/antigravity-keyring-unavailable" = "4102444800\n";
+      };
       desktop = null;
       instances = null;
     };
@@ -36,12 +42,12 @@
       };
       instances = 2;
     };
-    agySpec = "agy|agy|antigravity-cli|.gemini";
+    agySpec = "agy|agy|antigravity-cli|.gemini|.config/antigravity";
     ideSpec = "antigravity-ide|antigravity-ide|antigravity-ide|.config/Antigravity IDE|.antigravity-ide|.config/antigravity|.gemini|@.config/Antigravity IDE";
     idePreserved = [
+      ".config/antigravity"
       ".config/Antigravity IDE"
       ".antigravity-ide"
-      ".config/antigravity"
     ];
     geminiInMultiInstance = false;
   };

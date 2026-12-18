@@ -41,6 +41,7 @@ in
       executable = app.agy.executable;
       stateDirectoryKey = app.agy.stateDirectoryKey;
       paths = app.agy.paths;
+      seedFiles = app.agy.seedFiles;
       desktop = app.agy.desktop;
       # CLI-only: no desktop launcher instances.
       instances = cfg.modules.multi-instance.instances.agy or null;
@@ -54,7 +55,13 @@ in
       # 2 multi-instance launchers (the `global` account is the direct run).
       instances = cfg.modules.multi-instance.instances.antigravity-ide;
     };
-    agySpec = builtins.head (linesWithPrefix "agy|");
+    # Strip the seeded-file field: its value is an opaque Nix store path, and
+    # multi-instance-agy-isolation checks that field directly.
+    agySpec = lib.concatStringsSep "|" (
+      lib.filter (field: !lib.hasPrefix "+" field) (
+        lib.splitString "|" (builtins.head (linesWithPrefix "agy|"))
+      )
+    );
     ideSpec = builtins.head (linesWithPrefix "antigravity-ide|");
     # `.gemini` is NOT in the multi-instance table: every agent host already
     # preserves it in preservation-downstream.nix, so a second declaration

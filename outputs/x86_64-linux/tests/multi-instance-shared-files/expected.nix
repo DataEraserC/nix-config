@@ -6,7 +6,7 @@
   keepsDownstreamPointer = true;
   keyedByStateKey = true;
   notMemoryFile = true;
-  specHasNoFifthPrefix = true;
+  specHasSeedPrefix = true;
   lobsteraiEntryDeployed = true;
   lobsteraiSourceIsGlobalRules = true;
 }

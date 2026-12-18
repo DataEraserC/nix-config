@@ -79,6 +79,23 @@ let
         '';
       };
 
+      seedFiles = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = { };
+        example = {
+          ".config/Some App/keyring-unavailable" = "4102444800\n";
+        };
+        description = ''
+          Files seeded into each instance's state directory on first launch,
+          keyed by a path relative to $HOME below one of `paths`, with the
+          content as value. A program that stores credentials in the shared
+          system keyring offers no switch to move them; a marker file in its
+          own state can select the program's file-based credential store
+          instead. Seeding only creates a missing file, so later writes by the
+          program stay in the instance directory.
+        '';
+      };
+
       isolatedTmpPaths = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
@@ -229,8 +246,10 @@ let
   # directory when it has one, =-prefixed per-instance environment variables
   # naming state directories, ^-prefixed pairings that read-only bind another
   # app's same-instance directory, !-prefixed absolute system identity
-  # files (e.g. /etc/machine-id) replaced by a per-instance copy, and
-  # %-prefixed per-instance paths under /tmp. Aliases
+  # files (e.g. /etc/machine-id) replaced by a per-instance copy,
+  # %-prefixed per-instance paths under /tmp, and +-prefixed
+  # `<relative path>=<store path>` files seeded into the instance state on
+  # first launch. Aliases
   # expand to the same canonical
   # app data; they never create a second app, launcher or persistence
   # declaration. Keeping it a file, not shell arguments, means a path with a
@@ -249,6 +268,9 @@ let
       ++ lib.concatMap (p: [ "^${p.stateKey}:${p.path}" ]) app.pair
       ++ lib.concatMap (path: [ "!${path}" ]) app.identityFiles
       ++ lib.concatMap (path: [ "%${path}" ]) app.isolatedTmpPaths
+      ++ lib.mapAttrsToList (
+        path: content: "+${path}=${pkgs.writeText "multi-instance-seed" content}"
+      ) app.seedFiles
     );
   canonicalSpecLines = lib.mapAttrsToList (name: specLine name name) cfg.apps;
   aliasSpecLines = lib.concatLists (

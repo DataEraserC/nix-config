@@ -24,7 +24,7 @@ in
   keyedByStateKey = lib.hasPrefix "${lib.removePrefix "/etc/" root}/codebuddy/" rel;
   notMemoryFile =
     !(cfg.environment.etc ? "${lib.removePrefix "/etc/" root}/codebuddy/.codebuddy/CODEBUDDY.md");
-  specHasNoFifthPrefix = !(lib.hasInfix "|+" spec);
+  specHasSeedPrefix = lib.hasInfix "|+.gemini/antigravity-cli/cache/antigravity-keyring-unavailable=" spec;
   lobsteraiEntryDeployed = lobsteraiEntry != null;
   lobsteraiSourceIsGlobalRules =
     lobsteraiRulesText == builtins.readFile ../../../../agents/global-rules.md;
