@@ -570,6 +570,29 @@ routing {
     domain(geosite:github) -> proxy-avoid-rate-limits
     domain(geosite:docker) -> proxy-avoid-rate-limits
 
+    ### Media
+    # Claimed before the Google block below on purpose: geosite:google carries a
+    # bare `youtube` entry, so once that block routes the whole geosite to the
+    # Japan pool, YouTube web would ride along and leave video on a pool that
+    # exists to keep one exit country rather than to carry bandwidth.
+    domain(geosite:netflix) -> media
+    domain(geosite:youtube) -> media
+
+    ### Google
+    # The whole Google family exits in Japan: search/Gmail/Drive/Play, Google One,
+    # account / policy / payment pages, and the AI surface (AI Studio, Gemini API,
+    # Cloud Code / Antigravity) that is gated on the exit country matching the
+    # account's. geosite:google covers almost all of it: a bare `google` entry
+    # (the .google TLD wildcard, which carries antigravity.google and the Gemini
+    # pages), a bare `googleapis.com`, and the antigravity / cloudcode-pa /
+    # Scholar hosts outright. `proxy` used to hold this and rotated through
+    # 香港 / 新加坡 / 韩国 within hours (dae log 2026-12-18), which is what kept
+    # bouncing the AI pages to available-regions. one.google.com is the exception
+    # - it sits in no geosite list at all, so it keeps its own rule below.
+    # Two neighbours stay above on purpose: `media` (bare `youtube`) and the
+    # `proxy_bw` bulk rules (bare `gcr.io` - container pulls are heavy).
+    domain(geosite:google) -> gemini_jp
+
     ### OpenAI
     # The exit region decides whether OpenAI serves the request at all, so these
     # go to the Japan pool instead of proxy (see the openai_jp group).
@@ -577,6 +600,9 @@ routing {
     domain(suffix: openai.com, suffix: chatgpt.com, suffix: oaistatic.com, suffix: oaiusercontent.com) -> openai_jp
 
     ### Gemini
+    # geosite:google as a whole now leaves through gemini_jp (see the Google block
+    # above), so these pins are belt-and-braces: they keep the exit right if that
+    # block is ever narrowed, and ai.google.dev is not in geosite:google at all.
     domain(suffix: gemini.google.com, suffix: bard.google.com, suffix: ai.google.dev) -> gemini_jp
     # AI Studio has no geosite entry of its own, so without these rules its pages
     # and the Gemini API endpoint fell through to domain(geosite:google) -> proxy;
@@ -644,10 +670,6 @@ routing {
     domain(geosite:steam@cn) -> direct
     domain(geosite:steam) -> proxy
 
-    ### Media
-    domain(geosite:netflix) -> media
-    domain(geosite:youtube) -> media
-
     ### Proxy
     domain(suffix: linkedin.com) -> proxy
     domain(keyword:'linkedin') -> proxy
@@ -679,11 +701,9 @@ routing {
     domain(geosite:linkedin) -> proxy
     domain(geosite:twitter) -> proxy
     domain(geosite:telegram) -> proxy
-    domain(geosite:google) -> proxy
     domain(geosite:apple) -> proxy
     domain(geosite:category-container) -> proxy_bw
     domain(geosite:category-dev) -> proxy
-    domain(geosite:google-scholar) -> proxy
     domain(geosite:category-scholar-!cn) -> proxy
 
     # --- Fallback rules ---#
