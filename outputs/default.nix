@@ -363,6 +363,21 @@ rec {
         pkgs = nixpkgs.legacyPackages.${system};
         inherit lib;
       };
+      multi-instance-tmp = import ./x86_64-linux/tests/multi-instance-tmp/runtime.nix {
+        config =
+          (nixosConfigurations.ai-niri.extendModules {
+            modules = [
+              {
+                modules.multi-instance.apps.tmp-demo = {
+                  paths = [ ".tmp-demo" ];
+                  isolatedTmpPaths = [ "/tmp/mi-demo-{uid}" ];
+                };
+              }
+            ];
+          }).config;
+        pkgs = nixpkgs.legacyPackages.${system};
+        inherit lib;
+      };
     }
   );
 

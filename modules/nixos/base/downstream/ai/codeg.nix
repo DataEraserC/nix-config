@@ -223,10 +223,9 @@ in
 
     # The delegation broker's Unix socket lives in the host /tmp root (codeg
     # keeps it out of its per-launch scratch TMPDIR so it survives the launch).
-    # Agents started through multi-instance get a fresh per-instance tmpfs
-    # /tmp, which hides it; codeg-mcp then fails every broker round-trip with
-    # ENOENT. Declare the socket pattern here — the endpoint's owner — so the
-    # launcher binds it back without knowing anything about codeg.
+    # Declare the socket pattern here — the endpoint's owner — so the launcher
+    # explicitly binds it at its own path and codeg-mcp can connect from agents
+    # started through multi-instance.
     modules.multi-instance.tmpPassthrough = lib.mkIf config.modules.multi-instance.enable (
       lib.mkAfter [ "/tmp/codeg-delegation-*.sock" ]
     );

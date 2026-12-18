@@ -26,6 +26,15 @@
 let
   cfg = config.modules.agent-accounts;
 
+  # OpenClaw's fixed per-user temp directories on the shared host /tmp. The
+  # runtime prefers /tmp/openclaw and falls back to /tmp/openclaw-<uid>, so both
+  # must be per-instance to keep OpenClaw-based builds from sharing locks or
+  # temp files between accounts.
+  openclawTmpPaths = [
+    "/tmp/openclaw"
+    "/tmp/openclaw-{uid}"
+  ];
+
   codebuddyApp = {
     executable = "codebuddy-acp";
     stateDirectoryKey = "codebuddy";
@@ -57,12 +66,16 @@ let
     # ByteDance's terminal agent for the Doubao assistant. Login, sessions and
     # the bundled Chromium profile live under ~/.local/share/doubao_cli
     # (XDG_DATA_HOME), so one bind mount per account gives each its own login.
+    # It keeps its local service sockets and locks in /tmp/dcli-<uid>
+    # (js-service.sock, crash-monitor.sock, ...); isolate that directory per
+    # instance so accounts do not collide on the shared host /tmp.
     # CLI-only: the WebMux bindings come from the ACP family in
     # acp-agent-accounts (one global account plus two multi-instance accounts).
     doubao-cli = {
       executable = "doubao";
       stateDirectoryKey = "doubao";
       paths = [ ".local/share/doubao_cli" ];
+      isolatedTmpPaths = [ "/tmp/dcli-{uid}" ];
       persist = [
         {
           directory = ".local/share/doubao_cli";
@@ -270,13 +283,15 @@ let
 
     # It overwrites --user-data-dir, so ~/.config/LobsterAI is the only profile
     # path; ~/lobsterai is the default working directory it creates at startup.
-    # Its OpenClaw gateway keeps a startup-migration lock and state database under
-    # /tmp, which is private per instance, so no further entry is needed here.
+    # OpenClaw builds use the fixed /tmp/openclaw and /tmp/openclaw-<uid>
+    # directories, so those are isolated per instance; the gateway lock already
+    # lives under the instance's state directory.
     lobsterai = {
       paths = [
         ".config/LobsterAI"
         "lobsterai"
       ];
+      isolatedTmpPaths = openclawTmpPaths;
       persist = [
         {
           directory = ".config/LobsterAI";
@@ -586,6 +601,7 @@ let
         ".openclaw"
         ".hermes"
       ];
+      isolatedTmpPaths = openclawTmpPaths;
       persist = [
         {
           directory = ".config/office-raccoon";

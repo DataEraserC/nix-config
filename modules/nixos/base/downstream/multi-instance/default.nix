@@ -6,10 +6,12 @@
 # A program's state paths are listed once, in `apps.<name>.paths`. Each instance
 # gets a directory under `stateRoot`, named by `stateDirectoryKey` (which defaults
 # to the app key), bind-mounted over every one of those paths with bubblewrap, so
-# no package is patched or wrapped. Each instance also gets a private /tmp,
-# because a program that derives a lock name from a state path
-# sees the same path in every instance. The instance store itself is replaced by
-# a tmpfs inside the sandbox, so one instance never sees the others.
+# no package is patched or wrapped. `/tmp` is the host's `/tmp`, bound writable
+# so files written there are visible at the same path on the host; paths listed
+# in `apps.<name>.isolatedTmpPaths` get their own per-instance directory instead,
+# because a program that derives a lock or socket name from a state path sees the
+# same path in every instance. The instance store itself is replaced by a tmpfs
+# inside the sandbox, so one instance never sees the others.
 #
 # The sandbox remaps paths; it is not a confinement boundary. $HOME stays
 # writable at its real path, so absolute work-directory paths, git config and
@@ -74,6 +76,23 @@ let
           State paths the program hardcodes under $HOME and cannot be told to
           move, e.g. ".config/Some App". One per element; each instance gets its
           own copy of every one of them.
+        '';
+      };
+
+      isolatedTmpPaths = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "/tmp/dcli-{uid}" ];
+        description = ''
+          Absolute paths under `/tmp` that must be per-instance even though
+          `/tmp` itself is the shared host directory. Each instance gets its own
+          persistent directory under
+          `<stateRoot>/<stateDirectoryKey>/<instance>/tmp/...` bind-mounted over
+          each path, so different instances do not see each other's locks or
+          sockets while launches of the same instance share them. `{uid}`
+          expands to the numeric user id at launch. Use this only for
+          program-fixed paths that conflict across instances; general `/tmp`
+          stays shared so files written there are visible at the same host path.
         '';
       };
 
@@ -209,8 +228,9 @@ let
   # followed by the canonical app's state paths, an @-prefixed user data
   # directory when it has one, =-prefixed per-instance environment variables
   # naming state directories, ^-prefixed pairings that read-only bind another
-  # app's same-instance directory, and !-prefixed absolute system identity
-  # files (e.g. /etc/machine-id) replaced by a per-instance copy. Aliases
+  # app's same-instance directory, !-prefixed absolute system identity
+  # files (e.g. /etc/machine-id) replaced by a per-instance copy, and
+  # %-prefixed per-instance paths under /tmp. Aliases
   # expand to the same canonical
   # app data; they never create a second app, launcher or persistence
   # declaration. Keeping it a file, not shell arguments, means a path with a
@@ -228,6 +248,7 @@ let
       ++ lib.mapAttrsToList (name: value: "=${name}=${value}") app.env
       ++ lib.concatMap (p: [ "^${p.stateKey}:${p.path}" ]) app.pair
       ++ lib.concatMap (path: [ "!${path}" ]) app.identityFiles
+      ++ lib.concatMap (path: [ "%${path}" ]) app.isolatedTmpPaths
     );
   canonicalSpecLines = lib.mapAttrsToList (name: specLine name name) cfg.apps;
   aliasSpecLines = lib.concatLists (
@@ -380,19 +401,20 @@ in
       default = [ ];
       example = [ "/tmp/codeg-delegation-*.sock" ];
       description = ''
-        Absolute paths or shell globs under `/tmp` that are bound back into the
-        per-instance tmpfs, so a host-owned endpoint stays reachable from the
-        sandbox. Each entry is expanded against the host `/tmp` at launch time
-        and every match is bound at its own path; a glob with no match is
-        skipped. The module itself contributes the desktop session's X11 and
-        ICE socket directories with `mkBefore`; append with `mkAfter` to keep
-        them.
+        Absolute paths or shell globs under `/tmp` that are bound at their own
+        paths inside the sandbox, so a host-owned endpoint stays explicitly
+        reachable. `/tmp` itself is the shared host directory, so these paths
+        are already visible; the option keeps the desktop session's X11 and ICE
+        socket bindings and documents shared IPC endpoints declared by their
+        owning module. Each entry is expanded against the host `/tmp` at launch
+        time and every match is bound at its own path; a glob with no match is
+        skipped. The module itself contributes the X11 and ICE directories with
+        `mkBefore`; append with `mkAfter` to keep them.
 
         This is for endpoints the sandboxed program must CONNECT to, not
-        scratch space: unlike TMPDIR (recreated empty per instance), these
-        paths are shared IPC whose identity is the host inode. A module that
-        owns such an endpoint declares its own pattern here, keeping the
-        launcher free of program-specific knowledge.
+        scratch space: shared IPC whose identity is the host inode. Per-instance
+        paths in `apps.*.isolatedTmpPaths` are bound after this list and win if
+        a path appears in both.
       '';
     };
 
@@ -527,6 +549,23 @@ in
             lib.attrValues cfg.apps
           );
           message = "modules.multi-instance.apps: `paths` are relative to $HOME, so they cannot start with /";
+        }
+        {
+          assertion = lib.all (
+            app:
+            lib.all (
+              path:
+              lib.hasPrefix "/tmp/" path
+              && !lib.hasSuffix "/" path
+              && !lib.hasInfix ".." path
+              && !lib.hasInfix "|" path
+              && !lib.hasInfix "*" path
+              && !lib.hasInfix "?" path
+              && !lib.hasInfix "[" path
+              && !lib.hasInfix "]" path
+            ) app.isolatedTmpPaths
+          ) (lib.attrValues cfg.apps);
+          message = "modules.multi-instance.apps: `isolatedTmpPaths` must be absolute paths under /tmp without .., |, globs, or a trailing /";
         }
         {
           assertion = lib.all (

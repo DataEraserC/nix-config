@@ -73,11 +73,16 @@
 # directory to mount the file into. Keying by state key means aliases and
 # renamed apps inherit the same injection.
 #
-# /tmp is a fresh tmpfs per instance, not the host's: a program that derives a
-# lock or socket name from a state path gets the same name in every instance —
-# the path is redirected, not rewritten — so on a shared /tmp the second instance
-# finds the first instance's lock and refuses to start. The X11 and X session
-# manager sockets belong to the desktop session and are mounted back in.
+# /tmp is the host's /tmp, bound writable, so files an agent writes to
+# /tmp/<name> are visible at the same path on the host (ACP clients hand those
+# paths to the user). A program that derives a lock or socket name from a state
+# path gets the same fixed name in every instance, so `<app>.isolatedTmpPaths`
+# lists such paths; each instance binds its own persistent directory from
+# <instance>/tmp/... over them before the instance store is hidden. Different
+# instances stay isolated while launches of the same instance share the
+# directory (e.g. doubao-cli's /tmp/dcli-<uid> socket). A `{uid}` placeholder
+# in a listed path expands to the numeric user id. The X11 and ICE sockets and
+# any tmpPassthrough entries are bound at their own paths as well.
 #
 # Usage
 #   multi-instance <app> <instance> <command> [args...]
@@ -173,6 +178,7 @@ executable=${fields[1]}
 state_key=${fields[2]}
 data=
 paths=()
+isolated_tmp=()
 env_dirs=()
 paired=()
 identity=()
@@ -182,6 +188,7 @@ for field in "${fields[@]:3}"; do
     =*) env_dirs+=("${field#=}") ;;
     ^*) paired+=("${field#^}") ;;
     '!'*) identity+=("${field#!}") ;;
+    %*) isolated_tmp+=("${field#%}") ;;
     *) paths+=("$field") ;;
   esac
 done
@@ -268,6 +275,26 @@ case $hide_store in
   0) root_mount=(--dir "$root" --bind "$root" "$root") ;;
 esac
 
+# Per-instance paths under /tmp; see the header. The source lives in the
+# instance store under tmp/, and is bound before root_mount because
+# hideInstanceStore replaces the store with a tmpfs. The source directory is
+# owner-only: it holds sockets and lock files.
+uid=$(id -u)
+isolated_tmp_mounts=()
+for path in "${isolated_tmp[@]}"; do
+  path=${path//\{uid\}/$uid}
+  case $path in
+    /tmp/?*) ;;
+    *)
+      echo "multi-instance: isolated tmp path must be under /tmp: $path" >&2
+      exit 2
+      ;;
+  esac
+  src=$dir/tmp/${path#/tmp/}
+  install -d -m 700 "$src"
+  isolated_tmp_mounts+=(--bind "$src" "$path")
+done
+
 # The same directory under a per-instance path, for the user data directory
 # whose name the program's single-instance lock is derived from; see the header.
 # It lives inside the instance-store mount below: a tmpfs by default, or the
@@ -312,19 +339,18 @@ if [ ${#paired[@]} -gt 0 ]; then
 fi
 
 runtime=()
-if [ -d "/run/user/$(id -u)" ]; then
-  runtime=(--bind "/run/user/$(id -u)" "/run/user/$(id -u)")
+if [ -d "/run/user/$uid" ]; then
+  runtime=(--bind "/run/user/$uid" "/run/user/$uid")
 fi
 
-# /tmp starts empty in the sandbox; see the header. Host-owned endpoints the
-# program must connect to are bound back at their own paths, from a
+# /tmp is the host's /tmp, bound writable; see the header. Host-owned endpoints
+# the program must connect to are also bound at their own paths, from a
 # colon-separated list of paths/globs the module layer supplies (the defaults
-# are the desktop session's X11 and ICE socket directories). Unlike TMPDIR
-# below, these are shared IPC: the host inode IS the endpoint, so binding is
-# the only faithful passthrough. A glob with no match is skipped; a socket
-# that appears after launch is not picked up (the caller starts the server
-# first).
-tmp=(--tmpfs /tmp)
+# are the desktop session's X11 and ICE socket directories). These are shared
+# IPC: the host inode IS the endpoint, so binding is the faithful passthrough. A
+# glob with no match is skipped; a socket that appears after launch is not
+# picked up by this loop (the shared /tmp still shows it).
+tmp=(--bind /tmp /tmp)
 oldIFS=$IFS
 IFS=:
 # Intentional word splitting: each colon-separated entry is a path or glob to
@@ -344,14 +370,11 @@ for pattern in "${passthrough[@]}"; do
   done
 done
 
-# The caller's temporary directory must exist inside the sandbox too. A caller
-# that creates a per-session directory under the host /tmp and exports it as
-# TMPDIR (codeg does) loses it to the fresh tmpfs above, and runtimes that
-# extract embedded libraries into $TMPDIR (Bun) then abort at startup. Recreate
-# the path, empty, inside this instance's tmpfs: the directory name keeps the
-# caller's per-session split, the tmpfs keeps the per-instance split. No bind:
-# the host directory may sit in a mount namespace this launcher cannot see,
-# and scratch files are private to whichever side wrote them, not shared state.
+# The caller's temporary directory must exist inside the sandbox too. Since
+# /tmp is the host's directory, a caller-created per-session directory under it
+# is already visible; recreate the path when it is missing so runtimes that
+# extract embedded libraries into $TMPDIR (Bun) do not abort at startup. --dir
+# creates a missing directory and leaves an existing directory's contents alone.
 for var in TMPDIR TMP TEMP; do
   val=${!var:-}
   case $val in
@@ -392,6 +415,7 @@ exec bwrap \
   --dev-bind /dev /dev \
   --bind "$HOME" "$HOME" \
   "${tmp[@]}" \
+  "${isolated_tmp_mounts[@]}" \
   "${cwd[@]}" \
   "${mounts[@]}" \
   "${identity_mounts[@]}" \

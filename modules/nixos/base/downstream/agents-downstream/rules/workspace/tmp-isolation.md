@@ -1,3 +1,10 @@
-# /tmp is isolated and non-persistent
+# /tmp is host-visible and transient
 
-`/tmp` MUST be treated as completely isolated from the user's environment and wholly non-persistent: its contents are not visible to the user and do not survive across sessions. Agents MUST NOT place under `/tmp` anything that must be persisted or delivered — including but not limited to deliverables and outputs handed to the user (generated documents, spreadsheets, PDFs, images, and the like), or any file that must remain visible across sessions. Write such files to a path inside the workspace, or another location known to persist and visible to the user. Reserve `/tmp` for transient scratch data whose loss is of no consequence.
+`/tmp` inside the agent environment is the host's `/tmp`: files written to `/tmp/<name>` are visible
+and openable at the same path on the host, so deliverables handed to the user may be written there.
+They do not survive reboot or host temporary-file cleanup; keep anything that must persist in the
+workspace or another persistent, user-visible location.
+
+Some program-private paths under `/tmp` are isolated per instance by `multi-instance` (for example
+`/tmp/dcli-<uid>` and `/tmp/openclaw*`) and are NOT visible on the host at that path. Never put
+deliverables there.
