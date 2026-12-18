@@ -53,6 +53,15 @@ let
       done
       return 1
     }
+    count_binds() {
+      local dest=$1 i n=0
+      for ((i = 0; i < ''${#args[@]}; i++)); do
+        if [ "''${args[$i]}" = --bind ] && [ "''${args[$((i + 2))]:-}" = "$dest" ]; then
+          n=$((n + 1))
+        fi
+      done
+      printf '%s\n' "$n"
+    }
 
     uid=$(id -u)
     isolated_dest="/tmp/mi-demo-$uid"
@@ -72,6 +81,17 @@ let
         esac
         test -d "$src"
         test "$(stat -c %a "$src")" = 700
+        test "$(find_bind_index /tmp)" -lt "$(find_bind_index "$isolated_dest")"
+        test "$(find_bind_index "$isolated_dest")" -lt "$(find_flagarg --tmpfs "$MULTI_INSTANCE_ROOT")"
+        ;;
+      cwd-tmp)
+        # Launched from /tmp: the shared /tmp bind must come before the isolated
+        # bind, and no cwd bind may cover the isolated path afterwards.
+        test "$(find_mount --bind /tmp)" = /tmp
+        src=$(find_mount --bind "$isolated_dest")
+        test "$src" = "$MULTI_INSTANCE_ROOT/tmp-demo/1/tmp/mi-demo-$uid"
+        test -d "$src"
+        test "$(count_binds /tmp)" = 1
         test "$(find_bind_index /tmp)" -lt "$(find_bind_index "$isolated_dest")"
         test "$(find_bind_index "$isolated_dest")" -lt "$(find_flagarg --tmpfs "$MULTI_INSTANCE_ROOT")"
         ;;
@@ -121,6 +141,7 @@ pkgs.runCommandLocal "multi-instance-tmp-test"
     BWRAP_CASE=isolated-1 ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
     BWRAP_CASE=isolated-1 ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
     BWRAP_CASE=isolated-2 ${pkgs.bash}/bin/bash ${launcher} tmp-demo 2 tmp-demo
+    (cd /tmp && BWRAP_CASE=cwd-tmp ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo)
 
     MULTI_INSTANCE_TMP_PASSTHROUGH="$PWD/passthrough/x11:$PWD/passthrough/codeg-delegation-*.sock" \
       BWRAP_CASE=passthrough ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
@@ -129,7 +150,7 @@ pkgs.runCommandLocal "multi-instance-tmp-test"
     TMPDIR=/var/tmp/mi-outside \
       BWRAP_CASE=tmpdir-outside ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
 
-    expected=$(printf 'shared-tmp\nisolated-1\nisolated-1\nisolated-2\npassthrough\ntmpdir\ntmpdir-outside')
+    expected=$(printf 'shared-tmp\nisolated-1\nisolated-1\nisolated-2\ncwd-tmp\npassthrough\ntmpdir\ntmpdir-outside')
     test "$(cat "$BWRAP_TRACE")" = "$expected"
     touch "$out"
   ''

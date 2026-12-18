@@ -114,8 +114,10 @@ test "$(cat "$MULTI_INSTANCE_ROOT/tmp-probe/1/tmp/mi-probe-iso-$$-$uid_value/mar
 test ! -e "$isolated_tmp/marker"
 test "$(cat "$isolated_tmp/from-host")" = host-only
 
-PROBE_DELIVERABLE="$deliverable_tmp" PROBE_ISO="$isolated_tmp" PROBE_MODE=second \
-TMPDIR="$inherited_tmpdir" bash "$launcher" tmp-probe 1 tmp-app
+# Launch from /tmp: a cwd bind after the isolated mounts would cover them with
+# the host /tmp.
+(cd /tmp && PROBE_DELIVERABLE="$deliverable_tmp" PROBE_ISO="$isolated_tmp" PROBE_MODE=second \
+TMPDIR="$inherited_tmpdir" bash "$launcher" tmp-probe 1 tmp-app)
 PROBE_DELIVERABLE="$deliverable_tmp" PROBE_ISO="$isolated_tmp" PROBE_MODE=other \
 TMPDIR="$inherited_tmpdir" bash "$launcher" tmp-probe 2 tmp-app
 test "$(cat "$MULTI_INSTANCE_ROOT/tmp-probe/1/tmp/mi-probe-iso-$$-$uid_value/marker")" = second

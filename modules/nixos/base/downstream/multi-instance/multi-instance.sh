@@ -383,12 +383,13 @@ for var in TMPDIR TMP TEMP; do
 done
 
 # A bind of a parent directory hides every mount made under it, so $PWD is bound
-# only when it is outside $HOME: started from $HOME (a plain shell, or a desktop
-# entry, which both run in $HOME), binding it again after the instance mounts
-# would cover every one of them and the program would open the real profile.
+# immediately after the read-only root, before any other mount. Skip $HOME
+# (started from $HOME, a plain shell or a desktop entry, --bind "$HOME" owns it)
+# and /tmp: /tmp is the shared host directory, and paths under it declared in
+# isolatedTmpPaths must stay per-instance.
 cwd=()
 case $PWD/ in
-  "$HOME"/*) ;;
+  "$HOME"/* | /tmp/*) ;;
   *) cwd=(--bind "$PWD" "$PWD") ;;
 esac
 
@@ -411,12 +412,12 @@ exec bwrap \
   --die-with-parent \
   --unshare-uts --unshare-ipc --unshare-user-try \
   --ro-bind / / \
+  "${cwd[@]}" \
   --proc /proc \
   --dev-bind /dev /dev \
   --bind "$HOME" "$HOME" \
   "${tmp[@]}" \
   "${isolated_tmp_mounts[@]}" \
-  "${cwd[@]}" \
   "${mounts[@]}" \
   "${identity_mounts[@]}" \
   "${shared_mounts[@]}" \
