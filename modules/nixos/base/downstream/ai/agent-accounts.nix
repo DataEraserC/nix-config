@@ -283,18 +283,32 @@ let
 
     # It overwrites --user-data-dir, so ~/.config/LobsterAI is the only profile
     # path; ~/lobsterai is the default working directory it creates at startup.
+    # Remote phone access stores its safeStorage-encrypted identity in
+    # ~/.config/LobsterAI-remote-identity, next to userData rather than inside
+    # it, and restored history in ~/.config/LobsterAI-remote-restores; both
+    # must follow the instance so a reboot does not orphan the database state.
     # OpenClaw builds use the fixed /tmp/openclaw and /tmp/openclaw-<uid>
     # directories, so those are isolated per instance; the gateway lock already
     # lives under the instance's state directory.
     lobsterai = {
       paths = [
         ".config/LobsterAI"
+        ".config/LobsterAI-remote-identity"
+        ".config/LobsterAI-remote-restores"
         "lobsterai"
       ];
       isolatedTmpPaths = openclawTmpPaths;
       persist = [
         {
           directory = ".config/LobsterAI";
+          mode = "0700";
+        }
+        {
+          directory = ".config/LobsterAI-remote-identity";
+          mode = "0700";
+        }
+        {
+          directory = ".config/LobsterAI-remote-restores";
           mode = "0700";
         }
         "lobsterai"
@@ -786,13 +800,37 @@ let
     # ~/.gemini/config/ for the shared Google login and
     # ~/.gemini/antigravity-cli/ for the CLI's settings.json, sessions and
     # logs. One bind mount over ~/.gemini gives each account its own login.
+    #
+    # By default the OAuth token lives in the desktop keyring, reached through
+    # the session bus in /run/user/$uid, which every sandbox binds; each
+    # instance would read the same token and open the same account. agy's own
+    # `cache/antigravity-keyring-unavailable` marker makes it use its
+    # file-based store instead (`antigravity-oauth-token`, below the isolated
+    # ~/.gemini). The marker value is the last keyring-failure time and the
+    # bypass lasts an hour; a far-future timestamp keeps it active. The marker
+    # is inside the isolated state, so it never affects bare `agy`.
+    #
+    # ~/.config/antigravity holds the credential-user-scope file and the
+    # plugin secret store, so it is per-instance as well.
     # CLI-only: no launcher entry. The WebMux/Codeg bindings come from the
     # acp-agent-accounts table.
     agy = {
       executable = "agy";
       stateDirectoryKey = "antigravity-cli";
-      paths = [ ".gemini" ];
-      # No persist entry: every agent host already preserves ~/.gemini
+      paths = [
+        ".gemini"
+        ".config/antigravity"
+      ];
+      seedFiles = {
+        ".gemini/antigravity-cli/cache/antigravity-keyring-unavailable" = "4102444800\n";
+      };
+      persist = [
+        {
+          directory = ".config/antigravity";
+          mode = "0700";
+        }
+      ];
+      # No persist entry for ~/.gemini: every agent host already preserves it
       # unconditionally in its preservation-downstream.nix (it is shared with
       # the IDE below), and a second declaration would generate a duplicate
       # mount unit.
