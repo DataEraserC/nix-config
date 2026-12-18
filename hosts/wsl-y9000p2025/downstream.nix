@@ -97,4 +97,8 @@ in
 
   # Route CLI traffic through the local / LAN SOCKS proxies.
   modules.proxychains.enable = true;
+
+  # Google Antigravity CLI (`agy`), upstream nixpkgs antigravity-cli:
+  # modlens's antigravity-cli vision provider spawns it from PATH.
+  modules.agy.enable = true;
 }

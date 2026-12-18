@@ -60,6 +60,7 @@ let
     marvis = 4;
     codearts-agent = 2;
     doubao-desktop = 2;
+    antigravity-ide = 2;
   };
 
   # One wrapped account form: `multi-instance <app> <instance> <exe> [args]`.
@@ -336,6 +337,26 @@ let
         }
       ];
     })
+    # Google Antigravity CLI (`agy`, upstream nixpkgs antigravity-cli): the
+    # terminal agent for Antigravity 2. Only the wrapped multi-instance form is
+    # declared here. Bare `agy` is already a built-in WebMux adapter (key
+    # "agy") plus Codeg's built-in Google Antigravity agent, and an external
+    # declaration whose match argv names a built-in executable is rejected for
+    # shadowing it - so the global account is those built-ins over the plain
+    # CLI, and instances 1 and 2 get their own ~/.gemini login. `agy acp` is
+    # the CLI's own stdio ACP server; `--conversation` reopens a TUI session.
+    # `icon` is a supported launch-config key (WebMux ships "antigravity").
+    (lib.mkIf config.modules.agy.enable (acpAgentFamily {
+      key = "agy-cli";
+      title = "Antigravity CLI ACP";
+      icon = "antigravity";
+      processExecutables = [ "agy" ];
+      app = "agy";
+      exe = "agy";
+      acpArgs = [ "acp" ];
+      resumeArgs = [ "--conversation" ];
+      count = 2;
+    }))
     # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
     # from the desktop deb fully headless (one engine per --acp run on
     # loopback behind a per-run token) and speaks ACP over stdio; Martty is

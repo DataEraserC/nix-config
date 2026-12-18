@@ -181,6 +181,10 @@ in
   # brings both halves: the adapter and the `codex` CLI its resume path uses.
   # ~/.codex is preserved by preservation.nix.
   modules.codex-acp.enable = true;
+  # Google Antigravity CLI (`agy`), upstream nixpkgs antigravity-cli: modlens's
+  # antigravity-cli vision provider spawns it from PATH. It used to come from
+  # the home TUI profile; it lives in its own downstream module now.
+  modules.agy.enable = true;
 
   # Pi Web browser UI, bound to 0.0.0.0:1115: the web front end of the login
   # user's ~/.pi/agent, with the agenix browser password and gateway keys.

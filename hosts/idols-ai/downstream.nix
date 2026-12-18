@@ -380,11 +380,14 @@ in
   # ~/RaccoonWork, ~/.openclaw, ~/.hermes, ~/.config/MobileClaw,
   # ~/.config/com.cmss.mobileclaw-desktop, ~/Documents/MobileClaw,
   # ~/.qwenworkcn, ~/.config/QwenWorkCN, ~/.config/Marvis,
-  # ~/.local/share/doubao_cli, ~/.local/share/doubao-desktop) is persisted
-  # unconditionally in
+  # ~/.local/share/doubao_cli, ~/.local/share/doubao-desktop,
+  # antigravity-cli/agy and antigravity-ide state via
+  # modules/nixos/base/downstream/ai/agent-accounts.nix: ~/.gemini,
+  # ~/.config/Antigravity IDE, ~/.antigravity-ide, ~/.config/antigravity) is
+  # persisted unconditionally in
   # preservation-downstream.nix, so re-enabling one keeps the login and history
   # already on disk.
-  # See modules/nixos/base/downstream/ai/{codebuddy-acp,codex-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,traecli,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork,doubao-cli,doubao-desktop}.nix.
+  # See modules/nixos/base/downstream/ai/{codebuddy-acp,codex-acp,freebuff,codearts,codearts-agent,workbuddy,workbuddy-ai,lobsterai,trae-cn,trae-intl,traecli,zcode,zcode-acp,qoder,qoder-ide,qoder-cn,qoder-cn-ide,qodercli,qoderclicn,autoclaw-cn,autoclaw-intl,xiaohuanxiong,xiaohuanxiong-acp,qwenwork,doubao-cli,doubao-desktop,antigravity-cli,antigravity-ide}.nix.
   modules.codebuddy-acp.enable = true;
   modules.doubao-cli.enable = true;
   modules.doubao-desktop.enable = true;
@@ -419,6 +422,13 @@ in
   # login).
   modules.codex-acp.enable = true;
   modules.qwenwork.enable = true;
+  # Google Antigravity 2: the CLI (`agy`, upstream nixpkgs antigravity-cli) and
+  # the Antigravity IDE (a VS Code fork, upstream antigravity-ide). Both are
+  # unfree nixpkgs packages and are wired by the downstream modules instead of
+  # the home TUI profile. The CLI is also modlens's vision provider; both get
+  # one global account plus two multi-instance accounts (agent-accounts).
+  modules.agy.enable = true;
+  modules.antigravity-ide.enable = true;
   # Tencent Marvis: Linux builds ship only through the Kylin/UOS/deepin
   # stores, and nur-DataEraserC repacks the UOS deb. Gate on the attribute so
   # a flake.lock that predates that NUR commit still evaluates.

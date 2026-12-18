@@ -780,6 +780,70 @@ let
         wmclass = "Marvis";
       };
     };
+
+    # Google Antigravity CLI (`agy`), the terminal agent for Antigravity 2.
+    # State (OAuth login, config, sessions and logs) lives under ~/.gemini:
+    # ~/.gemini/config/ for the shared Google login and
+    # ~/.gemini/antigravity-cli/ for the CLI's settings.json, sessions and
+    # logs. One bind mount over ~/.gemini gives each account its own login.
+    # CLI-only: no launcher entry. The WebMux/Codeg bindings come from the
+    # acp-agent-accounts table.
+    agy = {
+      executable = "agy";
+      stateDirectoryKey = "antigravity-cli";
+      paths = [ ".gemini" ];
+      # No persist entry: every agent host already preserves ~/.gemini
+      # unconditionally in its preservation-downstream.nix (it is shared with
+      # the IDE below), and a second declaration would generate a duplicate
+      # mount unit.
+    };
+
+    # Google Antigravity IDE: a VS Code fork whose assistant harness is the
+    # same Antigravity one the CLI uses. State is spread over four paths, all
+    # hardcoded under $HOME:
+    #   ~/.config/Antigravity IDE   Electron/Chromium user data (Cookies,
+    #                               Local Storage, logs, single-instance lock)
+    #   ~/.antigravity-ide          dataFolderName: argv.json + extensions
+    #   ~/.config/antigravity       Google credential scope
+    #   ~/.gemini                   shared Antigravity harness state
+    # `~/.config/Antigravity IDE` has a space in its name, which the spec file
+    # handles (it is one |-separated field, never shell words). The IDE is
+    # its own app (state key "antigravity-ide"), independent of the `agy`
+    # CLI's "antigravity-cli" accounts. The icon and window class follow the
+    # package's own .desktop file (Icon=antigravity-ide,
+    # StartupWMClass=Antigravity IDE).
+    antigravity-ide = {
+      executable = "antigravity-ide";
+      paths = [
+        ".config/Antigravity IDE"
+        ".antigravity-ide"
+        ".config/antigravity"
+        ".gemini"
+      ];
+      userDataDir = ".config/Antigravity IDE";
+      # `~/.gemini` is not repeated here either: the hosts'
+      # preservation-downstream.nix already preserves it unconditionally (the
+      # same tree the `agy` CLI above uses).
+      persist = [
+        {
+          directory = ".config/Antigravity IDE";
+          mode = "0700";
+        }
+        {
+          directory = ".antigravity-ide";
+          mode = "0700";
+        }
+        {
+          directory = ".config/antigravity";
+          mode = "0700";
+        }
+      ];
+      desktop = {
+        label = "Antigravity IDE";
+        icon = "antigravity-ide";
+        wmclass = "Antigravity IDE";
+      };
+    };
   };
 in
 {
@@ -813,7 +877,7 @@ in
         have a launcher: workbuddy, workbuddy-ai, lobsterai, trae-cn, trae,
         zcode, qoder, qoder-ide, qoder-cn, qoder-cn-ide,
         autoclaw-cn, autoclaw-intl, xiaohuanxiong, mobileclaw, qwenwork,
-        marvis, codearts-agent.
+        marvis, codearts-agent, antigravity-ide.
       '';
     };
   };
