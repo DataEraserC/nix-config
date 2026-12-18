@@ -95,12 +95,16 @@ in
       # opencode2api (config.json, model caches, server key)
       {
         directory = "/var/lib/opencode2api";
+        user = "opencode2api";
+        group = "opencode2api";
         mode = "0700";
       }
 
       # omniroute (SQLite database, generated server.env secrets, logs)
       {
         directory = "/var/lib/omniroute";
+        user = "omniroute";
+        group = "omniroute";
         mode = "0700";
       }
 
@@ -108,12 +112,16 @@ in
       # encryption key, request logs)
       {
         directory = "/var/lib/agent2api";
+        user = "agent2api";
+        group = "agent2api";
         mode = "0700";
       }
 
       # our-free-model-standalone (account pool, credentials, settings, API key)
       {
         directory = "/var/lib/our-free-model-standalone";
+        user = "our-free-model-standalone";
+        group = "our-free-model-standalone";
         mode = "0700";
       }
 
@@ -507,6 +515,10 @@ in
     "Z /var/lib/workbuddy2api - workbuddy2api workbuddy2api - -"
     "Z /var/lib/new-api - new-api new-api - -"
     "Z /var/lib/magpie - magpie magpie - -"
+    "Z /var/lib/opencode2api - opencode2api opencode2api - -"
+    "Z /var/lib/omniroute - omniroute omniroute - -"
+    "Z /var/lib/agent2api - agent2api agent2api - -"
+    "Z /var/lib/our-free-model-standalone - our-free-model-standalone our-free-model-standalone - -"
     # Sunshine state is shared by the login and greeter instances. Only the
     # group has to be converged; owner and modes stay as each instance wrote
     # them.
