@@ -603,6 +603,20 @@ routing {
     # sits above domain(geosite:google) below, so that rule no longer sees it.
     domain(keyword:'cloudcode-pa') -> gemini_jp
 
+    # Antigravity itself (not just its Cloud Code backend): antigravity.google is
+    # the docs / installer / OAuth landing page, and the product has its own API
+    # family on antigravity-pa.googleapis.com and antigravity.googleapis.com.
+    # None of the three had a rule: geosite:google carries a bare `google` entry
+    # (a .google TLD wildcard, so ai.google / flow.google / antigravity.google all
+    # ride it), a bare `googleapis.com`, and the two hosts outright, so every one
+    # of them matched `domain(geosite:google)` further down.
+    # Result: the whole product landed on `proxy`, whose min_moving_avg currently
+    # holds 韩国KR-HY2 and rotated through 香港18hh-hy2 / 新加坡SG-HY2 within 12h
+    # (`journalctl -u dae`, 2026-12-18) - the same region churn that broke Code
+    # Assist. Keep the product on the Japan exit with its backend.
+    domain(suffix: antigravity.google) -> gemini_jp
+    domain(keyword:'antigravity') -> gemini_jp
+
     # Account region transfer (policies.google.com/country-association-form) and
     # the account/payment pages it posts through: keep them on the Japan exit so
     # the transfer request originates from the country the account is moved to.
@@ -613,6 +627,13 @@ routing {
     domain(keyword:'myaccount') -> gemini_jp
     domain(suffix: pay.google.com) -> gemini_jp
     domain(suffix: payments.google.com) -> gemini_jp
+
+    # Google One subscription entry point. one.google.com appears in no geosite
+    # list at all (not even `google`, and not geolocation-!cn), so it fell through
+    # to `!dip(geoip:cn) -> proxy` while pay/payments above already exit in Japan.
+    # A purchase page and its checkout backend on different countries show the
+    # wrong regional price/plan, so pin it next to them.
+    domain(suffix: one.google.com) -> gemini_jp
 
     # Steam
     # from https://hky.moe/archives/471/
