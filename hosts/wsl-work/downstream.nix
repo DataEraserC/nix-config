@@ -241,13 +241,15 @@ in
       idols-ai = {
         virtualAddress = myvars.networking.endpoints.y9000p2025.vip;
         # Oray pgy, not the easytier P2P mesh: busy P2P traffic on easytier
-        # made these forwards drop. Same default for every device.
+        # made these forwards drop.
         defaultTarget = "oray";
         targets = lib.removeAttrs myvars.networking.endpoints.y9000p2025 [ "vip" ];
       };
       infiniti = {
         virtualAddress = myvars.networking.endpoints.infiniti.vip;
-        defaultTarget = "oray";
+        # easytier, not oray: pgy cannot build the work-to-phone path, its
+        # P2P and relay attempts both fail, so oray times out here.
+        defaultTarget = "easytier";
         targets = lib.removeAttrs myvars.networking.endpoints.infiniti [ "vip" ];
       };
     };
