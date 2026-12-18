@@ -33,8 +33,9 @@ Markdown with no Nix dependency; this module only wires it into place.
 | Cross-tool | `~/.agents/AGENTS.md`          |
 | dsh        | `~/.dsh/AGENTS.md`             |
 
-`rules_downstream.nix` adds downstream-specific targets, including TRAE CLI at `~/.trae/AGENTS.md`
-and LobsterAI's embedded dsh at `~/.config/LobsterAI/dsh-profile/AGENTS.md`.
+`rules_downstream.nix` adds downstream-specific targets, including TRAE CLI at `~/.trae/AGENTS.md`,
+LobsterAI's embedded dsh at `~/.config/LobsterAI/dsh-profile/AGENTS.md`, and Box-Agent/Raccoon
+Work's default workspace at `~/RaccoonWork/AGENTS.md`.
 
 dsh reads both `~/.dsh/AGENTS.md` (`$DSH_HOME`) and, from `0.2.1-alpha.2` on, `~/.agents/AGENTS.md`
 (`$DSH_AGENTS_HOME`); identical content renders once.

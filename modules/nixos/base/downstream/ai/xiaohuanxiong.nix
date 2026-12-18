@@ -19,6 +19,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   nur-DataEraserC,
   ...
@@ -33,5 +34,15 @@ in
     environment.systemPackages = [
       nur-DataEraserC.packages.${pkgs.stdenv.hostPlatform.system}.xiaohuanxiong
     ];
+
+    # Box-Agent code-mode sessions load AGENTS.md from the workspace root, and
+    # Raccoon Work's default workspace is ~/RaccoonWork. The multi-instance
+    # sandbox binds an instance directory over ~/RaccoonWork, hiding the Home
+    # Manager projection, so inject the same rules read-only into the shared
+    # tree keyed by stateDirectoryKey ("xiaohuanxiong").
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/xiaohuanxiong/RaccoonWork/AGENTS.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
   };
 }
