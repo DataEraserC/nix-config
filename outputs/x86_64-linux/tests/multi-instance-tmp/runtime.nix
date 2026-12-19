@@ -108,6 +108,9 @@ let
           exit 1
         fi
         ;;
+      masked)
+        test "$(find_mount --ro-bind "/tmp/mi-masked-$uid")" = /dev/null
+        ;;
       *)
         exit 2
         ;;
@@ -136,8 +139,10 @@ pkgs.runCommandLocal "multi-instance-tmp-test"
     export MULTI_INSTANCE_HIDE_STORE=1
     mkdir -p "$HOME" "$MULTI_INSTANCE_SHARED_ROOT" "$PWD/passthrough/x11"
     : > "$PWD/passthrough/codeg-delegation-42.sock"
+    touch "/tmp/mi-masked-$(id -u)"
 
     BWRAP_CASE=shared-tmp ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
+    BWRAP_CASE=masked ${pkgs.bash}/bin/bash ${launcher} mask-demo 1 tmp-demo
     BWRAP_CASE=isolated-1 ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
     BWRAP_CASE=isolated-1 ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
     BWRAP_CASE=isolated-2 ${pkgs.bash}/bin/bash ${launcher} tmp-demo 2 tmp-demo
@@ -150,7 +155,7 @@ pkgs.runCommandLocal "multi-instance-tmp-test"
     TMPDIR=/var/tmp/mi-outside \
       BWRAP_CASE=tmpdir-outside ${pkgs.bash}/bin/bash ${launcher} tmp-demo 1 tmp-demo
 
-    expected=$(printf 'shared-tmp\nisolated-1\nisolated-1\nisolated-2\ncwd-tmp\npassthrough\ntmpdir\ntmpdir-outside')
+    expected=$(printf 'shared-tmp\nmasked\nisolated-1\nisolated-1\nisolated-2\ncwd-tmp\npassthrough\ntmpdir\ntmpdir-outside')
     test "$(cat "$BWRAP_TRACE")" = "$expected"
     touch "$out"
   ''

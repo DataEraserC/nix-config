@@ -11,6 +11,7 @@ let
   markerRel = ".gemini/antigravity-cli/cache/antigravity-keyring-unavailable";
   sharedMarkerRel = ".gemini/cache/antigravity-keyring-unavailable";
   markerField = lib.findFirst (field: lib.hasPrefix "+${markerRel}=" field) "" agyFields;
+  busField = "~/run/user/{uid}/bus";
   ideLine = lib.findFirst (line: lib.hasPrefix "antigravity-ide|" line) "" specLines;
   ideFields = lib.splitString "|" ideLine;
   ideMarkerField = lib.findFirst (field: lib.hasPrefix "+${sharedMarkerRel}=" field) "" ideFields;
@@ -28,10 +29,14 @@ in
   ideMarkerSeeded = cfg.modules.multi-instance.apps.antigravity-ide.seedFiles ? ${sharedMarkerRel};
   specEncodesSeed = markerField != "" && lib.hasInfix "=" markerField;
   ideSpecEncodesSeed = ideMarkerField != "" && lib.hasInfix "=" ideMarkerField;
+  sessionBusMasked = cfg.modules.multi-instance.apps.agy.maskedPaths == [ "/run/user/{uid}/bus" ];
+  specEncodesSessionBusMask = lib.elem busField agyFields;
+  ideSessionBusNotMasked = cfg.modules.multi-instance.apps.antigravity-ide.maskedPaths == [ ];
   configDirIsolated = lib.elem ".config/antigravity" agyFields;
   configDirPersisted = lib.elem {
     directory = ".config/antigravity";
     mode = "0700";
   } cfg.modules.multi-instance.preserveDirectories;
   launcherSeedsFiles = lib.hasInfix "seed_files" wrapperText;
+  launcherMasksPaths = lib.hasInfix "mask_mounts" wrapperText;
 }

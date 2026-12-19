@@ -6,7 +6,11 @@
   ideMarkerSeeded = true;
   specEncodesSeed = true;
   ideSpecEncodesSeed = true;
+  sessionBusMasked = true;
+  specEncodesSessionBusMask = true;
+  ideSessionBusNotMasked = true;
   configDirIsolated = true;
   configDirPersisted = true;
   launcherSeedsFiles = true;
+  launcherMasksPaths = true;
 }

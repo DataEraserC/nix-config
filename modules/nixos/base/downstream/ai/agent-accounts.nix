@@ -803,12 +803,14 @@ let
     #
     # By default the OAuth token lives in the desktop keyring, reached through
     # the session bus in /run/user/$uid, which every sandbox binds; each
-    # instance would read the same token and open the same account. agy's own
-    # `cache/antigravity-keyring-unavailable` marker makes it use its
-    # file-based store instead (`antigravity-oauth-token`, below the isolated
-    # ~/.gemini). The marker value is the last keyring-failure time and the
-    # bypass lasts an hour; a far-future timestamp keeps it active. The marker
-    # is inside the isolated state, so it never affects bare `agy`.
+    # instance would read the same token and open the same account. The
+    # session bus socket is masked so the keyring is unreachable, and agy's
+    # own `cache/antigravity-keyring-unavailable` marker keeps it from trying
+    # the keyring first. Its token then stays in the isolated file store
+    # (`antigravity-oauth-token`, below the isolated ~/.gemini). The marker
+    # value is the last keyring-failure time and the bypass lasts an hour; a
+    # far-future timestamp keeps it active. The marker is inside the isolated
+    # state, so it never affects bare `agy`.
     #
     # ~/.config/antigravity holds the credential-user-scope file and the
     # plugin secret store, so it is per-instance as well.
@@ -821,6 +823,7 @@ let
         ".gemini"
         ".config/antigravity"
       ];
+      maskedPaths = [ "/run/user/{uid}/bus" ];
       seedFiles = {
         ".gemini/antigravity-cli/cache/antigravity-keyring-unavailable" = "4102444800\n";
         # antigravity 1.6 moved the marker to the shared ~/.gemini cache.

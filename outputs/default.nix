@@ -372,6 +372,10 @@ rec {
                   paths = [ ".tmp-demo" ];
                   isolatedTmpPaths = [ "/tmp/mi-demo-{uid}" ];
                 };
+                modules.multi-instance.apps.mask-demo = {
+                  paths = [ ".mask-demo" ];
+                  maskedPaths = [ "/tmp/mi-masked-{uid}" ];
+                };
               }
             ];
           }).config;

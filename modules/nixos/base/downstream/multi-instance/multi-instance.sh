@@ -54,6 +54,13 @@
 # fingerprint (Freebuff's enhanced fingerprint, for example) then see a
 # different device per instance instead of one shared by every account.
 #
+# One field may start with ~: "~/abs/path" hides a host endpoint from the
+# sandbox; {uid} expands to the numeric user id. A file or socket is replaced
+# by /dev/null, a directory gets an empty tmpfs, and a missing path is skipped.
+# Use it for shared IPC that would link accounts, such as the session bus
+# socket through which programs reach the desktop keyring. Mounted after the
+# /run/user/$uid bind so it also covers paths below it.
+#
 # One field may start with +: "+relpath=source" seeds a file into the instance
 # state on first launch. Programs that keep credentials in the desktop
 # keyring share it across instances because the session bus lives in
@@ -190,6 +197,7 @@ isolated_tmp=()
 env_dirs=()
 paired=()
 identity=()
+masked=()
 seed_files=()
 for field in "${fields[@]:3}"; do
   case $field in
@@ -198,6 +206,7 @@ for field in "${fields[@]:3}"; do
     ^*) paired+=("${field#^}") ;;
     '!'*) identity+=("${field#!}") ;;
     %*) isolated_tmp+=("${field#%}") ;;
+    '~'*) masked+=("${field#\~}") ;;
     +*) seed_files+=("${field#+}") ;;
     *) paths+=("$field") ;;
   esac
@@ -379,6 +388,25 @@ if [ -d "/run/user/$uid" ]; then
   runtime=(--bind "/run/user/$uid" "/run/user/$uid")
 fi
 
+# Host endpoints hidden from the sandbox; see the header. These mounts follow
+# the runtime bind so a path below /run/user/$uid is actually covered.
+mask_mounts=()
+for path in "${masked[@]}"; do
+  path=${path//\{uid\}/$uid}
+  case $path in
+    /?*) ;;
+    *)
+      echo "multi-instance: masked path must be an absolute path: $path" >&2
+      exit 2
+      ;;
+  esac
+  if [ -d "$path" ]; then
+    mask_mounts+=(--tmpfs "$path")
+  elif [ -e "$path" ]; then
+    mask_mounts+=(--ro-bind /dev/null "$path")
+  fi
+done
+
 # /tmp is the host's /tmp, bound writable; see the header. Host-owned endpoints
 # the program must connect to are also bound at their own paths, from a
 # colon-separated list of paths/globs the module layer supplies (the defaults
@@ -465,4 +493,5 @@ exec bwrap \
   --setenv MULTI_INSTANCE "$app/$instance" \
   "${env_args[@]}" \
   "${runtime[@]}" \
+  "${mask_mounts[@]}" \
   -- "${payload[@]}"

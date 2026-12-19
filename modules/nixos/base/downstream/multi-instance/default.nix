@@ -126,6 +126,20 @@ let
         '';
       };
 
+      maskedPaths = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "/run/user/{uid}/bus" ];
+        description = ''
+          Absolute paths made inaccessible inside every instance's sandbox. A
+          file or socket is replaced by `/dev/null`; a directory gets an empty
+          tmpfs. `{uid}` expands to the numeric user id at launch. Use it for a
+          host endpoint that would otherwise link accounts, such as the D-Bus
+          session socket backing the desktop keyring. The path is skipped when
+          it does not exist.
+        '';
+      };
+
       userDataDir = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
@@ -247,7 +261,8 @@ let
   # naming state directories, ^-prefixed pairings that read-only bind another
   # app's same-instance directory, !-prefixed absolute system identity
   # files (e.g. /etc/machine-id) replaced by a per-instance copy,
-  # %-prefixed per-instance paths under /tmp, and +-prefixed
+  # %-prefixed per-instance paths under /tmp, ~-prefixed absolute paths
+  # made inaccessible in the sandbox, and +-prefixed
   # `<relative path>=<store path>` files seeded into the instance state on
   # first launch. Aliases
   # expand to the same canonical
@@ -268,6 +283,7 @@ let
       ++ lib.concatMap (p: [ "^${p.stateKey}:${p.path}" ]) app.pair
       ++ lib.concatMap (path: [ "!${path}" ]) app.identityFiles
       ++ lib.concatMap (path: [ "%${path}" ]) app.isolatedTmpPaths
+      ++ lib.concatMap (path: [ "~${path}" ]) app.maskedPaths
       ++ lib.mapAttrsToList (
         path: content: "+${path}=${pkgs.writeText "multi-instance-seed" content}"
       ) app.seedFiles
