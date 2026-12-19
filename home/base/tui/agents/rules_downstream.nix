@@ -49,6 +49,8 @@ in
     # Box-Agent's code-mode sessions read AGENTS.md from the workspace root;
     # ~/RaccoonWork is Raccoon Work's default workspace.
     "RaccoonWork/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink rules;
+    # Antigravity CLI (`agy`) and IDE read user-level global rules from ~/.gemini/GEMINI.md.
+    ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink rules;
   };
 
   xdg.configFile = {

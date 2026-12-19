@@ -28,6 +28,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   ...
 }:
@@ -51,6 +52,16 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = lib.optional (cfg.package != null) cfg.package;
+
+    # The multi-instance sandbox binds an empty instance directory over
+    # ~/.gemini, hiding the home-manager projection of the single-file global
+    # rules. Deploy them into the shared injection tree keyed by
+    # stateDirectoryKey ("antigravity-cli"), so every account reads the same
+    # rule file and discovers /etc/agents/downstream/.
+    environment.etc = lib.mkIf config.modules.multi-instance.enable {
+      "${lib.removePrefix "/etc/" config.modules.multi-instance.sharedRoot}/antigravity-cli/.gemini/GEMINI.md".text =
+        builtins.readFile (mylib.relativeToRoot "agents/global-rules.md");
+    };
 
     assertions = [
       {
