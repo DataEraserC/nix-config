@@ -101,6 +101,8 @@ in
           "agy"
           "1"
           "agy"
+          "--add-dir"
+          "/nix"
           "acp"
         ]
       &&
@@ -109,6 +111,8 @@ in
           "agy"
           "1"
           "agy"
+          "--add-dir"
+          "/nix"
           "--conversation"
         ]
       && command.launcher == "bwrap"
@@ -127,6 +131,8 @@ in
           "agy"
           "2"
           "agy"
+          "--add-dir"
+          "/nix"
           "acp"
         ]
       &&
@@ -135,6 +141,8 @@ in
           "agy"
           "2"
           "agy"
+          "--add-dir"
+          "/nix"
           "--conversation"
         ]
       && command.launcher == "bwrap"

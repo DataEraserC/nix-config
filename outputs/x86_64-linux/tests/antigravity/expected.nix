@@ -46,7 +46,7 @@
       };
       instances = 2;
     };
-    agySpec = "agy|agy|antigravity-cli|.gemini|.config/antigravity";
+    agySpec = "agy|agy|antigravity-cli|.gemini|.config/antigravity|~/run/user/{uid}/bus";
     ideSpec = "antigravity-ide|antigravity-ide|antigravity-ide|.config/Antigravity IDE|.antigravity-ide|.config/antigravity|.gemini|@.config/Antigravity IDE";
     idePreserved = [
       ".config/antigravity"

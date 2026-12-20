@@ -353,8 +353,19 @@ let
       processExecutables = [ "agy" ];
       app = "agy";
       exe = "agy";
-      acpArgs = [ "acp" ];
-      resumeArgs = [ "--conversation" ];
+      # exebox mounts only FHS paths into its Linux sandbox root, so on NixOS
+      # the CA-bundle symlinks and the nixpkgs ELF interpreter under /nix/store
+      # are unreachable (DS-032). Adding /nix makes exebox bind-mount it.
+      acpArgs = [
+        "--add-dir"
+        "/nix"
+        "acp"
+      ];
+      resumeArgs = [
+        "--add-dir"
+        "/nix"
+        "--conversation"
+      ];
       count = 2;
     }))
     # MobileClaw ACP: the Go bridge runs the OpenCode-fork engine extracted
