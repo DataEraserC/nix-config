@@ -313,6 +313,9 @@ in
         ".local/share/acb"
         # bridge/dsh runtime logs (StateDirectory alone does not survive reboot)
         ".local/state/acb"
+        # CCB 本地仓库服务：配置/密钥与运行状态
+        ".config/ccb"
+        ".local/state/ccb"
 
         # ======================================
         # Instant Messaging

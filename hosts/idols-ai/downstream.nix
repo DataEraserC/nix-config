@@ -141,6 +141,8 @@ in
     relayPort = (svc "acb").ports.relay;
     secretsFile = config.age.secrets."acb.env".path;
   };
+  # CCB（ChatChatBridge）：本地 release 二进制 + 用户目录配置/状态，开机自启。
+  modules.ccb.enable = true;
   # ntfy notifications on network up/down events(NM dispatcher, shared script)
   modules.network-event-notify = {
     enable = true;
