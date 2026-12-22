@@ -7,7 +7,6 @@
   nur-ryan4yin,
   nur-linyinfeng,
   nur-DataEraserC,
-  nur-DataEraserC-not-follow,
   nur-ataraxiaSjel,
   hyprland-plugins,
   hyprland,

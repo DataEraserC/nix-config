@@ -572,10 +572,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nur-DataEraserC-not-follow = {
-      url = "github:DataEraserC/nur-packages";
-    };
-
     winpodx = {
       url = "github:kernalix7/winpodx";
       inputs.nixpkgs.follows = "nixpkgs";

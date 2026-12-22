@@ -5,7 +5,6 @@
   nur-linyinfeng,
   nur-xddxdd,
   nur-DataEraserC,
-  nur-DataEraserC-not-follow,
   ...
 }:
 {

@@ -2,7 +2,6 @@
   pkgs,
   pkgs-stable,
   nur-DataEraserC,
-  nur-DataEraserC-not-follow,
   pkgs-latest,
   fakedroid,
   Snowpkgs,
