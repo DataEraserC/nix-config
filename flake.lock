@@ -871,11 +871,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798017672,
-        "narHash": "sha256-IvD/RYKXBOJ3oHoM40WfIIbReNQIkAT6hh03sUJMd0w=",
+        "lastModified": 1798019679,
+        "narHash": "sha256-TAx8ppBXJt0SJ7Qd27XeIF8HKSoiRNVxTcivmcYsZ40=",
         "owner": "DataEraserC",
         "repo": "content-extractor",
-        "rev": "c5d768beaa472d7bc175a479b2a9e800909b7fd2",
+        "rev": "febdf21916c66ce3c0c7e84fb43ec7362b3e809f",
         "type": "github"
       },
       "original": {
