@@ -3,6 +3,8 @@
   lib,
   pkgs,
   myvars,
+  content-extractor,
+  nur-DataEraserC,
   ...
 }:
 # CCB（ChatChatBridge）本地仓库服务。
@@ -15,6 +17,8 @@ let
   home = config.users.users.${myvars.username}.home;
   userProfileBin = "/etc/profiles/per-user/${myvars.username}/bin";
   basePath = "/run/current-system/sw/bin:${userProfileBin}:/run/wrappers/bin";
+  contentExtractorPlugin = content-extractor.packages.${pkgs.system}.ccb-plugin;
+  cuaCli = nur-DataEraserC.packages.${pkgs.system}.cua-cli;
 in
 {
   options.modules.ccb = {
@@ -40,6 +44,14 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # External CCB plugins installed through Nix:
+    # - content-extractor plugin + cua CLI (the cua-sandbox plugin itself runs
+    #   from the local ChatChatBridge release build, like the gateway).
+    environment.systemPackages = [
+      contentExtractorPlugin
+      cuaCli
+    ];
+
     systemd.user.services.ccb-gateway = {
       description = "CCB gateway (ChatChatBridge, local release build)";
       wantedBy = [ "default.target" ];
